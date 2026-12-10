@@ -9,12 +9,19 @@ import sqlite3
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
+
+from portraits.net.client import HttpStatusError, TooManyRedirectsError
 from portraits.sources.loc_names import LocName, NameNotFoundError, fetch_name, heading_name
 from portraits.sources.loc_names import search_names as search_loc_names
-from portraits.sources.wikidata import WikidataPerson, normalise_name, search_people
+from portraits.sources.wikidata import WikidataError, WikidataPerson, normalise_name, search_people
 
 TOOL = "resolved_by_tool"  # SRC-06's word for ids and years the tool found
 TO_ADD = ["wikidata_qid", "lcnaf_id", "dates"]
+# A source that didn't answer, or answered with an error or unreadable JSON: that teacher's
+# enrichment fails, and the sync records it and goes on to the next (the list is committed).
+ENRICH_ERRORS = (httpx.HTTPError, TooManyRedirectsError, HttpStatusError, WikidataError,
+                 json.JSONDecodeError)
 CSV_COLUMNS = ["name", "aliases", "dates", "wikidata_qid", "lcnaf_id", "evidence", "to_add"]
 
 
