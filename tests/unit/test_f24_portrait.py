@@ -83,3 +83,43 @@ def test_f24_a_wrong_sized_version_or_mask_is_a_mistake(tmp_path):
     with pytest.raises(ValueError):
         publish_portrait(ctx, dataclasses.replace(draft, mask=draft.mask[1:]))
     assert H.count(ctx.db, "SELECT count(*) FROM portraits") == 0
+
+
+def test_f24_a_float_copy_and_mask_are_scaled_not_cast(tmp_path):
+    """The local chain's copy (EnhancedCopy.rgb) and the matte are float32 0..1."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from portraits.pipeline.portrait import publish_portrait
+
+    ctx = H.make_ctx(tmp_path)
+    cid = H.add_candidate(ctx.db, TID)
+    draft = H.make_draft(TID, cid)
+    copy8 = draft.enhanced
+    draft = dataclasses.replace(draft, enhanced=copy8.astype(np.float32) / 255,
+                                mask=draft.mask.astype(np.float32))
+    pid = publish_portrait(ctx, draft).portrait_id
+    base = f"portraits/{TID}/{pid}/"
+    got = np.asarray(Image.open(io.BytesIO(ctx.store.get(base + "enhanced.png"))).convert("RGB"))
+    np.testing.assert_array_equal(got, copy8)
+    mask = np.asarray(Image.open(io.BytesIO(ctx.store.get(base + "mask.png"))))
+    np.testing.assert_array_equal(mask, np.round(np.clip(draft.mask, 0, 1) * 255))
+
+
+def test_f24_a_uint8_mask_is_kept_as_it_is(tmp_path):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    from portraits.pipeline.portrait import publish_portrait
+
+    ctx = H.make_ctx(tmp_path)
+    cid = H.add_candidate(ctx.db, TID)
+    draft = H.make_draft(TID, cid)
+    mask8 = np.round(np.clip(draft.mask, 0, 1) * 255).astype(np.uint8)
+    pid = publish_portrait(ctx, dataclasses.replace(draft, mask=mask8)).portrait_id
+    mask = np.asarray(Image.open(io.BytesIO(ctx.store.get(f"portraits/{TID}/{pid}/mask.png"))))
+    np.testing.assert_array_equal(mask, mask8)

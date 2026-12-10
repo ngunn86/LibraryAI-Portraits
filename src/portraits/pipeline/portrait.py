@@ -148,9 +148,20 @@ def _check_draft(draft: Draft) -> tuple[str, str]:
     return fmt, ext
 
 
+def _to_uint8(array: np.ndarray) -> np.ndarray:
+    """uint8 as it is; a float array (0..1, as the local chain's copy and the matte are) scaled
+    by 255, rounded and clipped."""
+    a = np.asarray(array)
+    if a.dtype == np.uint8:
+        return a
+    if not np.issubdtype(a.dtype, np.floating):
+        raise ValueError(f"an image must be uint8 or float 0..1, got {a.dtype}")
+    return np.round(np.clip(a.astype(np.float64), 0, 1) * 255).astype(np.uint8)
+
+
 def _png(array: np.ndarray, mode: str) -> bytes:
     buf = io.BytesIO()
-    Image.fromarray(np.ascontiguousarray(array, dtype=np.uint8), mode).save(buf, "PNG")
+    Image.fromarray(np.ascontiguousarray(_to_uint8(array)), mode).save(buf, "PNG")
     return buf.getvalue()
 
 
@@ -164,8 +175,7 @@ def _encode(draft: Draft, ext: str) -> dict[str, tuple[str, bytes]]:
         out[name] = (f"{name}.png", encode_png(draft.images[name]))
     if draft.enhanced is not None:
         out["enhanced"] = ("enhanced.png", _png(draft.enhanced, "RGB"))
-    mask = np.round(np.clip(np.asarray(draft.mask, np.float64), 0, 1) * 255)
-    out["mask"] = ("mask.png", _png(mask, "L"))
+    out["mask"] = ("mask.png", _png(draft.mask, "L"))
     return out
 
 
