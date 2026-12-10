@@ -67,3 +67,12 @@ def test_f51_unit_the_local_file_may_switch_the_edit_fallback_off_but_not_set_a_
     with pytest.raises(ConfigError) as caught:
         load_settings(local_file=local)
     assert "worker_card.max_minutes_per_night" in str(caught.value)
+
+
+def test_f51_unit_the_loopback_error_shows_only_scheme_host_and_port():
+    url = "http://user:" + "pw" + "@10.0.0.5:8080/v1?x=1"
+    with pytest.raises(ConfigError) as caught:
+        load_settings(overrides={"models.local.endpoint": url})
+    message = str(caught.value)
+    assert "http://10.0.0.5:8080" in message
+    assert "user" not in message and "/v1" not in message

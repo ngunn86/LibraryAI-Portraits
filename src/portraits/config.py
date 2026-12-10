@@ -524,6 +524,16 @@ def _is_loopback_url(url: str) -> bool:
         return False
 
 
+def _origin(url: str) -> str:
+    """scheme://host:port only, so an error never shows credentials or a path."""
+    parts = urlsplit(url)
+    try:
+        port = f":{parts.port}" if parts.port else ""
+    except ValueError:
+        port = ""
+    return f"{parts.scheme}://{parts.hostname or ''}{port}"
+
+
 def _check_values(data: dict, env: Env) -> None:
     s = Settings(data)
     v = s.value
@@ -540,7 +550,7 @@ def _check_values(data: dict, env: Env) -> None:
     _need(v("library.poll_page_size") > 0, "library.poll_page_size must be above 0")
 
     for name in ("models.local.endpoint", "models.comfyui.endpoint"):
-        _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {v(name)}")
+        _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {_origin(v(name))}")
     _need(v("models.cloud.endpoint").startswith("https://"), "models.cloud.endpoint must be https://")
     _need(v("models.retries") >= 0, "models.retries must be 0 or more")
     for step, block in v("models.steps").items():
