@@ -5,9 +5,8 @@ Every name these helpers take from F-51 (`portraits.config`) is in this one file
 that renames a setting changes one place:
 - `load_settings(local_file=...)` and `read_env(path)`, as F-51's card fixes them;
 - the local settings file's keys `library.api_base` and `models.cloud.enabled` (fixed by F-51);
-- `models.local.base_url`: the local model endpoint's address (F-51's card says "the local
-  endpoint's address on loopback" without fixing the key; this is the plainest name, after the
-  endpoint table in brain/spec/architecture.md, whose name for it is `local`).
+- `models.local.endpoint`: the local model endpoint's address (conductor's ruling, 2026-12-09,
+  after F-51 was built).
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ def make_env_and_settings(
     tmp_path: Path,
     monkeypatch,
     *,
-    model_base_url: str | None = None,
+    model_endpoint: str | None = None,
     cloud: bool = False,
     library_api: str | None = None,
 ):
@@ -47,8 +46,8 @@ def make_env_and_settings(
     toml: list[str] = []
     if library_api is not None:
         toml += ["[library]", f'api_base = "{library_api}"', ""]
-    if model_base_url is not None:
-        toml += ["[models.local]", f'base_url = "{model_base_url}"', ""]
+    if model_endpoint is not None:
+        toml += ["[models.local]", f'endpoint = "{model_endpoint}"', ""]
     if cloud:
         toml += ["[models.cloud]", "enabled = true", ""]
     local_file = tmp_path / "local.toml"

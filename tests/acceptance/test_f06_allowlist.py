@@ -17,7 +17,7 @@ Shapes these tests fix (with tests/acceptance/test_f06_requests.py and test_f06_
   Hosts compare without regard to case; the host is the URL's real host (so
   `https://www.wikidata.org@example.com/` is `example.com`).
 - Loopback is allowed only at the local model endpoint's own host and port, from settings
-  (the key the helpers write is `models.local.base_url`; see tests/fixtures/f06/f06_helpers.py,
+  (the key the helpers write is `models.local.endpoint`; see tests/fixtures/f06/f06_helpers.py,
   the one place that names F-51's settings keys).
 - `openrouter.ai` is allowed only while `models.cloud.enabled` is on (and the key is present).
 - The library's API host comes from `library.api_base`.
@@ -33,6 +33,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+
 from portraits.net.client import HostNotAllowedError, make_http_client
 
 
@@ -174,7 +175,7 @@ def test_f06_loopback_is_allowed_only_at_the_local_model_endpoints_host_and_port
 ):
     with h.StandInModelServer() as server:
         base = f"http://127.0.0.1:{server.port}/v1"
-        settings, env = h.make_env_and_settings(tmp_path, monkeypatch, model_base_url=base)
+        settings, env = h.make_env_and_settings(tmp_path, monkeypatch, model_endpoint=base)
         client = make_http_client(settings, env, clock=h.FakeClock(), cache_dir=tmp_path / "cache")
 
         models = client.get_json(f"{base}/models")

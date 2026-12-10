@@ -31,6 +31,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+
 from portraits.net.client import HostNotAllowedError, NoRecordingError, make_http_client
 
 
@@ -221,7 +222,7 @@ def test_f06_the_record_command_names_a_missing_record_file(tmp_path):
 def test_f06_the_record_command_records_a_cards_urls_for_replay(tmp_path, monkeypatch):
     with h.StandInModelServer() as server:
         base = f"http://127.0.0.1:{server.port}/v1"
-        settings, env = h.make_env_and_settings(tmp_path, monkeypatch, model_base_url=base)
+        settings, env = h.make_env_and_settings(tmp_path, monkeypatch, model_endpoint=base)
         card_dir = tmp_path / "tests" / "fixtures" / "f98"
         card_dir.mkdir(parents=True)
         url = f"{base}/models"

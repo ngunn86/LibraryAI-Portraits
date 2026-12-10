@@ -36,9 +36,9 @@ from pathlib import Path
 
 import httpx
 import pytest
-from portraits.net.client import HostNotAllowedError, TooManyRedirectsError, make_http_client
 
 import portraits
+from portraits.net.client import HostNotAllowedError, TooManyRedirectsError, make_http_client
 
 
 def _helpers():
