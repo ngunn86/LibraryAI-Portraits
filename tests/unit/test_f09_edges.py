@@ -1,0 +1,102 @@
+"""F-09 builder's unit tests: preview widths, titles, metadata text and the registry's errors."""
+
+from __future__ import annotations
+
+import sys
+import textwrap
+
+import pytest
+
+from portraits.sources import commons
+from portraits.sources.registry import FoundCandidate, load_sources
+
+
+@pytest.mark.parametrize(
+    ("size", "expected"),
+    [
+        ((1600, 1600), None),  # fits: the file is its own preview
+        ((1200, 1500), None),
+        ((2400, 3000), 1280),  # 1280 x 1600 exactly
+        ((4000, 3000), 1280),
+        ((3000, 4500), 960),
+        ((1800, 2400), 960),  # 1280 would be 1707 tall
+        ((1200, 2400), 500),  # 960 would be 1920 tall
+        ((1700, 1000), 1280),  # wide: never a width as large as the file
+        ((1000, 20000), 60),  # very tall: 60 x 1200
+    ],
+)
+def test_f09_preview_width(size, expected):
+    assert commons.preview_width(*size) == expected
+
+
+def test_f09_file_title_forms():
+    assert commons.file_title("Charles Fillmore.jpg") == "File:Charles Fillmore.jpg"
+    assert commons.file_title("File:Charles_Fillmore.jpg") == "File:Charles Fillmore.jpg"
+    assert commons.file_title(" file:Charles Fillmore.jpg ") == "File:Charles Fillmore.jpg"
+
+
+def test_f09_metadata_text():
+    meta = {
+        "A": {"value": "<a href='x'>Fred</a> <i>Hart</i>sook"},
+        "B": {"value": "Line one<br/>line two &amp; three"},
+        "C": {"value": "   "},
+        "D": {"value": 7},
+        "E": "not a dict",
+    }
+    assert commons._text(meta, "A") == "Fred Hartsook"
+    assert commons._text(meta, "B") == "Line one line two & three"
+    assert commons._text(meta, "C") is None
+    assert commons._text(meta, "D") is None
+    assert commons._text(meta, "E") is None
+    assert commons._text(meta, "missing") is None
+
+
+def test_f09_found_candidate_marks_candidates():
+    assert FoundCandidate(source="x", source_id="1", verdict="tier2").is_candidate
+    assert not FoundCandidate(source="x", source_id="1", verdict="held").is_candidate
+
+
+def _with_folder(monkeypatch, tmp_path, files: dict[str, str]):
+    import portraits.sources.registered as registered
+
+    for name, body in files.items():
+        (tmp_path / f"{name}.py").write_text(textwrap.dedent(body), encoding="utf-8")
+        sys.modules.pop(f"{registered.__name__}.{name}", None)
+    monkeypatch.setattr(registered, "__path__", [str(tmp_path)])
+    return [f"{registered.__name__}.{name}" for name in files]
+
+
+STAND_IN = """
+from portraits.sources.registry import RegisteredSource
+SOURCE = RegisteredSource(name="same", hosts=("www.loc.gov",),
+                          find=lambda c, t: [], fetch_by_id=lambda c, i: None)
+"""
+
+
+def test_f09_a_module_without_source_is_an_error(monkeypatch, tmp_path):
+    names = _with_folder(monkeypatch, tmp_path, {"f09u_nosource": "X = 1\n", "_f09u_skip": ""})
+    try:
+        with pytest.raises(TypeError, match="f09u_nosource"):
+            load_sources()
+    finally:
+        for name in names:
+            sys.modules.pop(name, None)
+
+
+def test_f09_two_sources_with_one_name_is_an_error(monkeypatch, tmp_path):
+    names = _with_folder(monkeypatch, tmp_path, {"f09u_one": STAND_IN, "f09u_two": STAND_IN})
+    try:
+        with pytest.raises(ValueError, match="same"):
+            load_sources()
+    finally:
+        for name in names:
+            sys.modules.pop(name, None)
+
+
+def test_f09_underscore_modules_are_skipped(monkeypatch, tmp_path):
+    names = _with_folder(monkeypatch, tmp_path, {"_f09u_private": "raise RuntimeError\n"})
+    try:
+        assert load_sources() == []
+    finally:
+        for name in names:
+            sys.modules.pop(name, None)
