@@ -122,3 +122,58 @@ def test_f06_a_retry_after_date_is_honoured(tmp_path):
     )
     assert client.get("https://www.wikidata.org/x").status == 200
     assert abs((times[1] - times[0]) - 60.0) < 1e-6, (start, times)
+
+
+def test_f06_record_mode_never_saves_a_failed_answer(tmp_path):
+    client = make_http_client(
+        load_settings(),
+        Env.for_tests(),
+        mode="record",
+        fixture_dir=tmp_path,
+        transport=httpx.MockTransport(lambda r: httpx.Response(503)),
+        clock=_Clock(),
+        cache_dir=tmp_path / "c",
+    )
+    assert client.get("https://www.wikidata.org/x").status == 503
+    assert not (tmp_path / "recorded").exists() or not any((tmp_path / "recorded").iterdir())
+
+
+def test_f06_the_record_command_counts_a_failed_answer_as_failed(tmp_path, monkeypatch):
+    from portraits.net import record
+
+    card = tmp_path / "tests" / "fixtures" / "f97"
+    card.mkdir(parents=True)
+    (card / "record.json").write_text(json.dumps(["https://www.wikidata.org/x"]))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("USER_AGENT_CONTACT", "f06-unit@example.invalid")
+    real = record.make_http_client
+
+    def fake(settings, env, **kw):
+        return real(
+            settings,
+            env,
+            transport=httpx.MockTransport(lambda r: httpx.Response(429)),
+            clock=_Clock(),
+            **kw,
+        )
+
+    monkeypatch.setattr(record, "make_http_client", fake)
+    assert record.main(["F-97"]) == 1
+    assert not (card / "recorded").exists() or not any((card / "recorded").iterdir())
+
+
+def test_f06_remote_hosts_are_reached_only_over_https(tmp_path):
+    import pytest
+
+    from portraits.net.client import HostNotAllowedError
+
+    client = make_http_client(
+        load_settings(),
+        Env.for_tests(),
+        transport=httpx.MockTransport(lambda r: httpx.Response(200)),
+        clock=_Clock(),
+        cache_dir=tmp_path / "c",
+    )
+    with pytest.raises(HostNotAllowedError) as caught:
+        client.get("http://www.loc.gov/pictures/item/1/")
+    assert "www.loc.gov" in str(caught.value)

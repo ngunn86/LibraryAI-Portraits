@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
 
 import httpx
 
-from portraits.config import Env, Settings, paths, user_agent
+from portraits.config import SECRET_NAMES, Env, Settings, paths, user_agent
 
 MODES = ("live", "record", "replay")
 MAX_REDIRECTS = 5
@@ -181,6 +181,8 @@ class _Allowlist:
                 raise HostNotAllowedError(f"{host}:{port} is not a local model endpoint")
         elif host not in self.hosts:
             raise HostNotAllowedError(f"{host} is not on the allowlist (SRC-01)")
+        elif scheme != "https":
+            raise HostNotAllowedError(f"{host} is reached only over https")
         return host
 
 
@@ -285,8 +287,12 @@ def _is_captcha(resp: Response) -> bool:
     return "text/html" in ctype and b"captcha" in resp.body.lower()
 
 
-def _should_retry(resp: Response) -> bool:
+def is_failed_answer(resp: Response) -> bool:
+    """A 429, a 5xx or a CAPTCHA page: retried, and never cached or recorded."""
     return resp.status == 429 or resp.status >= 500 or _is_captcha(resp)
+
+
+_should_retry = is_failed_answer
 
 
 class HttpClient:
@@ -313,11 +319,7 @@ class HttpClient:
         self.record_dir = Path(fixture_dir) / "recorded" if fixture_dir is not None else None
         self._allow = _Allowlist(settings, env)
         self._agent = user_agent(settings, env)
-        self._secrets = [
-            env.get(n)
-            for n in ("GITHUB_TOKEN", "LIBRARY_PORTRAITS_KEY", "OPENROUTER_API_KEY")
-            if env.get(n)
-        ]
+        self._secrets = [env.get(n) for n in SECRET_NAMES if env.get(n)]
         self._pacing = settings.value("sources.pacing")
         self._pacers: dict[str, _Pacer] = {}
         self._pacers_lock = threading.Lock()
@@ -340,7 +342,7 @@ class HttpClient:
         resp = self._get_following(url, headers)
         if lifetime > 0 and resp.ok and not _is_captcha(resp):
             self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, fetched=True)
-        if self.mode == "record":
+        if self.mode == "record" and not is_failed_answer(resp):
             secrets = self._secrets + self._header_secrets(headers)
             assert self.record_dir is not None
             _write_json(self.record_dir / _record_name(url), _to_doc(url, resp, secrets))
