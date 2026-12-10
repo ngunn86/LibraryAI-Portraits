@@ -1,0 +1,14 @@
+{
+ "card": "F-31",
+ "made": "by hand (2026-12-09): www.wikidata.org was not reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900003101&srnamespace=0&srlimit=50",
+  "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900003103&srnamespace=0&srlimit=50",
+  "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900003104&srnamespace=0&srlimit=50",
+  "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900003199&srnamespace=0&srlimit=50",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003101&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003103&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003104&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003199&props=labels|aliases|claims&languages=en|mul"
+ ]
+}

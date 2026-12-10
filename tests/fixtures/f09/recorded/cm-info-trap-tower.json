@@ -1,0 +1,45 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Unity Village tower.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99201": {
+     "pageid": 99201,
+     "ns": 6,
+     "title": "File:Unity Village tower.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 2500000,
+       "width": 3000,
+       "height": 2000,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Unity_Village_tower.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Unity_Village_tower.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99201",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Unity Village tower",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "C. Uploader",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

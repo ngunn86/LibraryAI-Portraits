@@ -1,0 +1,31 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=File:Charles Fillmore at Unity Farm.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99003": {
+     "pageid": 99003,
+     "ns": 6,
+     "title": "File:Charles Fillmore at Unity Farm.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Charles_Fillmore_at_Unity_Farm.jpg/960px-Charles_Fillmore_at_Unity_Farm.jpg",
+       "thumbwidth": 960,
+       "thumbheight": 1440,
+       "responsiveUrls": {},
+       "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Charles_Fillmore_at_Unity_Farm.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_at_Unity_Farm.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99003"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
