@@ -37,6 +37,7 @@ __all__ = [
 # SRC-03's rules, strongest first; R3's rules (name_dates, lcnaf_id, ...) share the last rank.
 _RULE_RANK = {"wikidata_p18": 0, "commons_p180": 1}
 _BEST_KNOWN_RULE = "wikidata_p18"
+_TIERS = {"tier1": 1, "tier2": 2}  # a candidate's licence tier, from its verdict
 
 
 class OriginalChanged(Exception):
@@ -253,7 +254,7 @@ def gather_photographs(ctx: Any, teacher: Any) -> list[Photograph]:
                 source=cand.source,
                 source_id=cand.source_id,
                 matched_by=cand.matched_by,
-                licence_tier=int(cand.licence_tier or 2),
+                licence_tier=_TIERS[cand.verdict],
                 width=cand.width,
                 height=cand.height,
                 file_url=cand.file_url,
