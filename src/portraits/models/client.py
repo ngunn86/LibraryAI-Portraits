@@ -522,4 +522,3 @@ class ModelClient:
 def make_model_client(ctx: Any) -> ModelClient:
     """The model client for `ctx`; refuses a local endpoint off loopback (ConfigError)."""
     return ModelClient(ctx)
-
