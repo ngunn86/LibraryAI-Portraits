@@ -162,3 +162,15 @@ def test_f17_unit_the_month_cap_counts_the_month_of_the_call_when_given():
     assert check_caps(db, settings, **args).ok
     verdict = check_caps(db, settings, **args, now=h.T0)
     assert verdict.ok is False and verdict.cap == "month"
+
+
+def test_f17_unit_the_month_cap_never_guesses_the_month_from_the_wall_clock():
+    from portraits.config import load_settings
+    from portraits.db.store import open_test_db
+    from portraits.models.ledger import check_caps
+
+    db, settings = open_test_db(), load_settings()
+    args = {"estimate_usd": 0.5, "budget": "regular", "teacher_id": None, "run_id": None}
+    with pytest.raises(ValueError, match="now"):
+        check_caps(db, settings, **args)
+    assert check_caps(db, settings, **args, now=h.T0).ok

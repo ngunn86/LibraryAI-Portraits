@@ -111,11 +111,12 @@ def _sum(db: sqlite3.Connection, where: str, params: tuple) -> float:
 
 
 def _run_started(db: sqlite3.Connection, run_id: int | None) -> datetime:
+    """The run's start, for the month cap when no `now` is given; never the wall clock."""
     row = None
     if run_id is not None:
         row = db.execute("SELECT started FROM runs WHERE run_id = ?", (run_id,)).fetchone()
     if row is None or not row[0]:
-        return datetime.now(UTC)
+        raise ValueError(f"the month cap needs `now` or a started run, not run_id {run_id!r}")
     started = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
     if started.tzinfo is None:
         started = started.replace(tzinfo=UTC)
