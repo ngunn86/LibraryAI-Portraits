@@ -186,13 +186,12 @@ def export_suggestions_csv(conn: sqlite3.Connection) -> str:
 
 def _accept(conn: sqlite3.Connection, row: dict, person: WikidataPerson, linked: LocName) -> None:
     """Fill only what's missing; the list's own ids and years are never overwritten (the caller
-    checked they equal what was found). When the list gave the Wikidata id, the ids are left as
-    the list has them (`ids_from` stays `list`) and only the years are filled; when it gave
-    only the LoC id, the tool adds the Wikidata id (`resolved_by_tool`), which the sync keeps
-    while the list's LoC id stays the same."""
+    checked they equal what was found). An id the tool adds beside one the list gave (the LoC
+    id beside a list Q-id, IN-13, or the Q-id beside a list LoC id) makes `ids_from`
+    `resolved_by_tool`; the sync keeps it while the list's id stays the same."""
     qid, lcnaf, ids_from = row["wikidata_qid"], row["lcnaf_id"], row["ids_from"]
-    if not qid:
-        qid, lcnaf, ids_from = person.qid, lcnaf or linked.lcnaf_id, TOOL
+    if not qid or not lcnaf:
+        qid, lcnaf, ids_from = qid or person.qid, lcnaf or linked.lcnaf_id, TOOL
     born, died, dates_from = row["born"], row["died"], row["dates_from"]
     if born is None or died is None:
         # Any year the teacher had already agrees (search_people checked it).
