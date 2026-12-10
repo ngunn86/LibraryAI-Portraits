@@ -1,0 +1,32 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900000911|Q9900000912&props=labels&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900000911": {
+    "type": "item",
+    "id": "Q9900000911",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Frame semantics"
+     }
+    }
+   },
+   "Q9900000912": {
+    "type": "item",
+    "id": "Q9900000912",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "The Case for Case"
+     }
+    }
+   }
+  },
+  "success": 1
+ }
+}
