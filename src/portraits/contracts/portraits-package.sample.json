@@ -1,0 +1,397 @@
+{
+  "_note": "Sample documents of contract \"nexus portraits package 1\" (draft 1, 2026-12-09). Ids, links, hashes and sizes are illustrations, not real records. packages[0]: a first portrait from the tool's own run. packages[1]: a remake on the library's try_again (request_id), taking over from a waiting portrait (replaces_waiting), carrying the library's date correction forward. answers: one done, one refused, one conflict. Checked by check_contracts.py.",
+  "packages": [
+    {
+      "contract": "nexus portraits package 1",
+      "package": "charles-fillmore-1-v1",
+      "made": "2026-12-21T03:41:02-05:00",
+      "supersedes": null,
+      "request_id": null,
+      "teacher": {
+        "teacher_id": "charles-fillmore",
+        "name": "Charles Fillmore",
+        "aliases": [
+          "Charles Sherlock Fillmore"
+        ],
+        "born": 1854,
+        "died": 1948,
+        "wikidata_qid": "Q5076387",
+        "lcnaf_id": "n50012345",
+        "ids_from": "list",
+        "dates_from": "list"
+      },
+      "portrait": {
+        "portrait_id": "charles-fillmore-1",
+        "photograph_id": "cand-loc-2004672143",
+        "replaces": null,
+        "replaces_waiting": null,
+        "approx_date": {
+          "value": 1895,
+          "precision": "circa",
+          "from": "source"
+        },
+        "best_known": {
+          "value": true,
+          "from": "tool"
+        },
+        "created": "2026-12-21T03:40:12-05:00",
+        "recipe_version": "0.5.0",
+        "recipe_hash": "3f9a1c07be52",
+        "attempt": 1,
+        "enhanced_used": true,
+        "made_with": {
+          "enhance_route": "local_chain",
+          "models": {
+            "check": "qwen3.8-27b",
+            "upscale": "realesrgan-x4plus",
+            "cutout": "birefnet-hr-matting"
+          },
+          "cost_usd": 0
+        },
+        "check": {
+          "result": "passed",
+          "notes": "Face and shoulders whole; outline even; dots read well at 500 px."
+        }
+      },
+      "source": {
+        "source": "loc",
+        "source_id": "2004672143",
+        "item_url": "https://www.loc.gov/item/2004672143/",
+        "file_url": "https://tile.loc.gov/storage-services/service/pnp/example/2004672143.tif",
+        "title": "Charles Fillmore",
+        "creator": null,
+        "date": "c. 1895",
+        "licence": "No known restrictions on publication",
+        "licence_kind": "no_known_restrictions",
+        "licence_url": "https://www.loc.gov/rr/print/res/rights.html",
+        "licence_tier": 1,
+        "credit": "Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication.",
+        "matched_by": "name_dates",
+        "matched_to": "Fillmore, Charles, 1854-1948",
+        "match_evidence": "The catalogue's name heading and life dates match the teacher (1854-1948).",
+        "medium": "photograph"
+      },
+      "files": [
+        {
+          "name": "original.tif",
+          "role": "original",
+          "sha256": "1a87767d9b8d2f1dcbe5d876e4cdb66fb31dcbc03250d64e469a32e452284d97",
+          "bytes": 39400112,
+          "format": "tiff",
+          "width": 3200,
+          "height": 4100,
+          "licence": "No known restrictions on publication",
+          "licence_kind": "no_known_restrictions",
+          "licence_url": "https://www.loc.gov/rr/print/res/rights.html",
+          "credit": "Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "original-view.png",
+          "role": "original-view",
+          "sha256": "d49f800bb99178a9be63280bbbc7ddb962f550961e66e1112165505e534b8643",
+          "bytes": 2810444,
+          "format": "png",
+          "width": 1249,
+          "height": 1600,
+          "licence": "No known restrictions on publication",
+          "licence_kind": "no_known_restrictions",
+          "licence_url": "https://www.loc.gov/rr/print/res/rights.html",
+          "credit": "Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "white-1000.png",
+          "role": "white-1000",
+          "sha256": "f3811842e9ad4f7074399c003c4b9cddc6f52f702b34bc51420d92c59f5c2d25",
+          "bytes": 156082,
+          "format": "png",
+          "width": 1000,
+          "height": 1000,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "white-500.png",
+          "role": "white-500",
+          "sha256": "d875282998c063249c1b3a3aa16cb84dcaceafb1eb1769700d247b6a1b068bf4",
+          "bytes": 90113,
+          "format": "png",
+          "width": 500,
+          "height": 500,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "bw-1000.png",
+          "role": "bw-1000",
+          "sha256": "5b21d040810e31c81b210fb6da45a57622b9deb51522be7d11527704eda36d37",
+          "bytes": 170646,
+          "format": "png",
+          "width": 1000,
+          "height": 1000,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "bw-500.png",
+          "role": "bw-500",
+          "sha256": "c07a6b24a58f493ccffea03ce970389a18f5fbfc4dc7690dfc0d2c81f3ef296d",
+          "bytes": 117533,
+          "format": "png",
+          "width": 500,
+          "height": 500,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "enhanced.png",
+          "role": "enhanced",
+          "sha256": "da6ef20c19decbe93a42e427fc05124ae92af274148161e28e605aa2720c4506",
+          "bytes": 4120332,
+          "format": "png",
+          "width": 3200,
+          "height": 4100,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "AI-assisted restoration by New Thought Nexus, adapted from: Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        },
+        {
+          "name": "mask.png",
+          "role": "mask",
+          "sha256": "981dbe16777f48926481935022a7fd50fcbf7c0ef6b70cb0fedb0142289fb370",
+          "bytes": 61210,
+          "format": "png",
+          "width": 3200,
+          "height": 4100,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Cut-out mask by New Thought Nexus, adapted from: Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication."
+        }
+      ]
+    },
+    {
+      "contract": "nexus portraits package 1",
+      "package": "charles-fillmore-4-v1",
+      "made": "2026-12-22T02:15:40-05:00",
+      "supersedes": null,
+      "request_id": "lib-out-000187",
+      "teacher": {
+        "teacher_id": "charles-fillmore",
+        "name": "Charles Fillmore",
+        "aliases": [
+          "Charles Sherlock Fillmore"
+        ],
+        "born": 1854,
+        "died": 1948,
+        "wikidata_qid": "Q5076387",
+        "lcnaf_id": "n50012345",
+        "ids_from": "list",
+        "dates_from": "list"
+      },
+      "portrait": {
+        "portrait_id": "charles-fillmore-4",
+        "photograph_id": "cand-commons-charles-fillmore-example",
+        "replaces": null,
+        "replaces_waiting": "charles-fillmore-2",
+        "approx_date": {
+          "value": 1920,
+          "precision": "circa",
+          "from": "library"
+        },
+        "best_known": {
+          "value": false,
+          "from": "tool"
+        },
+        "created": "2026-12-22T02:14:58-05:00",
+        "recipe_version": "0.5.0",
+        "recipe_hash": "3f9a1c07be52",
+        "attempt": 2,
+        "enhanced_used": true,
+        "made_with": {
+          "enhance_route": "edit_fallback",
+          "models": {
+            "check": "qwen3.8-27b",
+            "edit": "qwen-image-edit-2511",
+            "cutout": "birefnet-hr-matting"
+          },
+          "cost_usd": 0
+        },
+        "check": {
+          "result": "passed",
+          "notes": "Remake on the library's note: the left ear is now inside the outline."
+        }
+      },
+      "source": {
+        "source": "commons",
+        "source_id": "File:Charles Fillmore (example).jpg",
+        "item_url": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_(example).jpg",
+        "file_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Charles_Fillmore_(example).jpg",
+        "title": "Charles Fillmore (example)",
+        "creator": null,
+        "date": "circa 1920",
+        "licence": "Public domain",
+        "licence_kind": "public_domain",
+        "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "licence_tier": 1,
+        "credit": "Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain.",
+        "matched_by": "commons_p180",
+        "matched_to": "Q5076387",
+        "match_evidence": "The file's depicts (P180) is the teacher's Wikidata item.",
+        "medium": "photograph"
+      },
+      "files": [
+        {
+          "name": "original.jpg",
+          "role": "original",
+          "sha256": "555da92253b1e39857e23e4b1429995c2eaafa0bfea6e302cdc8b87c7a2b4582",
+          "bytes": 812331,
+          "format": "jpeg",
+          "width": 900,
+          "height": 1200,
+          "licence": "Public domain",
+          "licence_kind": "public_domain",
+          "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "credit": "Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "original-view.png",
+          "role": "original-view",
+          "sha256": "492fd56bebf816e0d92bea84cef5aaa0c8d8bda0ca551d03e5c74955873c0382",
+          "bytes": 2810444,
+          "format": "png",
+          "width": 1200,
+          "height": 1600,
+          "licence": "Public domain",
+          "licence_kind": "public_domain",
+          "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "credit": "Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "white-1000.png",
+          "role": "white-1000",
+          "sha256": "f3797a8b798fd9809e7385e30871d300f2094da9f38eda83c1b7da061ec3bdf8",
+          "bytes": 156082,
+          "format": "png",
+          "width": 1000,
+          "height": 1000,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "white-500.png",
+          "role": "white-500",
+          "sha256": "ffafc3c9eeb914b2cfd9c1ed688a1fb97fa44ed17eaac619663a2b438380a318",
+          "bytes": 90113,
+          "format": "png",
+          "width": 500,
+          "height": 500,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "bw-1000.png",
+          "role": "bw-1000",
+          "sha256": "0a1bc086fba549dcb3da8760b8aa034ae25084b8ba1e41dd69b76441c4f37ba6",
+          "bytes": 170646,
+          "format": "png",
+          "width": 1000,
+          "height": 1000,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "bw-500.png",
+          "role": "bw-500",
+          "sha256": "92934215f0d7da4b322e1fc9ed3748b3cac5246a5a1d522d93a016d1848428c5",
+          "bytes": 117533,
+          "format": "png",
+          "width": 500,
+          "height": 500,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Portrait by New Thought Nexus, adapted from: Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "enhanced.png",
+          "role": "enhanced",
+          "sha256": "d6d286687f2866342fd0f831acda35154a9c59f3b829eca8dee29181ebc046ad",
+          "bytes": 4120332,
+          "format": "png",
+          "width": 3600,
+          "height": 4800,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "AI-assisted restoration by New Thought Nexus, adapted from: Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        },
+        {
+          "name": "mask.png",
+          "role": "mask",
+          "sha256": "0258614ab333ee61550ed62ccab29b2d0df9fdceb2e954466fceb2c8c30fd20d",
+          "bytes": 61210,
+          "format": "png",
+          "width": 900,
+          "height": 1200,
+          "licence": "CC0 1.0",
+          "licence_kind": "cc0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Cut-out mask by New Thought Nexus, adapted from: Charles Fillmore, about 1920. Unknown photographer. Wikimedia Commons. Public domain."
+        }
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "contract": "nexus portraits answer 1",
+      "item_id": "lib-out-000187",
+      "item_kind": "try_again",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-2",
+      "outcome": "done",
+      "result_portrait_id": "charles-fillmore-4",
+      "refused_reason": null,
+      "message": "A new draft is in the queue in place of charles-fillmore-2.",
+      "at": "2026-12-22T02:15:41-05:00"
+    },
+    {
+      "contract": "nexus portraits answer 1",
+      "item_id": "lib-out-000188",
+      "item_kind": "try_again",
+      "teacher_id": "emma-curtis-hopkins",
+      "portrait_id": "emma-curtis-hopkins-1",
+      "outcome": "refused",
+      "result_portrait_id": null,
+      "refused_reason": "crop_note",
+      "message": "The note asks for a closer crop, which one recipe can't change. Try another original instead.",
+      "at": "2026-12-22T02:16:03-05:00"
+    },
+    {
+      "contract": "nexus portraits answer 1",
+      "item_id": "lib-out-000190",
+      "item_kind": "approve",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-2",
+      "outcome": "conflict",
+      "result_portrait_id": null,
+      "refused_reason": null,
+      "message": "charles-fillmore-2 was already replaced by charles-fillmore-4.",
+      "at": "2026-12-22T02:30:00-05:00"
+    }
+  ]
+}
