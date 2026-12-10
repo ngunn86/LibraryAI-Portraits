@@ -1,0 +1,27 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Horatio+W.+Dresser&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "q": "Horatio W. Dresser",
+  "count": 1,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": [
+   {
+    "suggestLabel": "Dresser, Horatio W., 1866-1954",
+    "uri": "http://id.loc.gov/authorities/names/n80003502",
+    "aLabel": "Dresser, Horatio W., 1866-1954",
+    "token": "n80003502",
+    "vLabel": "",
+    "code": "",
+    "rank": ""
+   }
+  ]
+ }
+}

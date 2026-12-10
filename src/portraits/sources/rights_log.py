@@ -15,7 +15,8 @@ from portraits.db.store import utc_iso
 SOURCES = ("commons", "loc", "wellcome")
 VERDICTS = ("tier1", "tier2", "held", "refused")
 
-# SRC-08: a candidate without these is refused (the source and its id are checked as the key).
+# SRC-08: a candidate without these is refused (the source and its id are checked as the key);
+# a held one may lack its credit, since it is not used until the owner allows it (F-61).
 NEVER_BLANK = ("item_url", "licence", "credit")
 
 # The latest record's judgement replaces the earlier one as a whole, even where it gives None,
@@ -161,6 +162,9 @@ def _facts(entry: RightsEntry) -> dict[str, Any]:
     facts = {name: getattr(entry, name) for name in _FACTS}
     facts = {k: (None if _blank(v) else v) for k, v in facts.items()}
     missing = [name for name in NEVER_BLANK if facts[name] is None]
+    if entry.verdict == "held":
+        # A credit is needed only to use an original; a held one keeps its verdict (F-61).
+        missing = [name for name in missing if name != "credit"]
     if missing and entry.verdict != "refused":
         facts["verdict"] = "refused"
         facts["licence_tier"] = None

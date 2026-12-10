@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore BY-SA 1.0 (f54).jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99054004": {
+     "pageid": 99054004,
+     "ns": 6,
+     "title": "File:Charles Fillmore BY-SA 1.0 (f54).jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 300000,
+       "width": 900,
+       "height": 1200,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Charles_Fillmore_BY-SA_1.0_(f54).jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_BY-SA_1.0_(f54).jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99054004",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "B. Uploader",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1920",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 1.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/1.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

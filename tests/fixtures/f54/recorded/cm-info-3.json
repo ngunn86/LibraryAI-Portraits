@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore NC (f54).jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99054003": {
+     "pageid": 99054003,
+     "ns": 6,
+     "title": "File:Charles Fillmore NC (f54).jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 500000,
+       "width": 1100,
+       "height": 1400,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Charles_Fillmore_NC_(f54).jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_NC_(f54).jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99054003",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown photographer",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1930",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-NC 2.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-nc/2.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
