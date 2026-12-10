@@ -1,0 +1,99 @@
+{
+  "contract": "nexus portraits outbox 1",
+  "items": [
+    {
+      "id": "lib-out-000183",
+      "cursor": "000183",
+      "at": "2026-12-21T09:02:11Z",
+      "kind": "approve",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-1",
+      "package": "charles-fillmore-1-v1",
+      "by": "admin-1"
+    },
+    {
+      "id": "lib-out-000184",
+      "cursor": "000184",
+      "at": "2026-12-21T09:02:40Z",
+      "kind": "set_main",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-1",
+      "by": "admin-1"
+    },
+    {
+      "id": "lib-out-000185",
+      "cursor": "000185",
+      "at": "2026-12-21T09:04:05Z",
+      "kind": "turn_down",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-3",
+      "reason": "not_this_teacher",
+      "note": "This is his brother.",
+      "by": "admin-1"
+    },
+    {
+      "id": "lib-out-000186",
+      "cursor": "000186",
+      "at": "2026-12-21T09:05:30Z",
+      "kind": "correct",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-2",
+      "field": "approx_date",
+      "value": 1920,
+      "by": "admin-1"
+    },
+    {
+      "id": "lib-out-000187",
+      "cursor": "000187",
+      "at": "2026-12-21T09:06:12Z",
+      "kind": "try_again",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-2",
+      "note": "The line cuts off the left ear.",
+      "by": "admin-1"
+    },
+    {
+      "id": "lib-out-000188",
+      "cursor": "000188",
+      "at": "2026-12-21T09:10:44Z",
+      "kind": "try_again",
+      "teacher_id": "emma-curtis-hopkins",
+      "portrait_id": "emma-curtis-hopkins-1",
+      "note": "Crop closer, the face is too small.",
+      "by": "admin-2"
+    },
+    {
+      "id": "lib-out-000189",
+      "cursor": "000189",
+      "at": "2026-12-21T09:12:03Z",
+      "kind": "another_original",
+      "teacher_id": "emma-curtis-hopkins",
+      "portrait_id": "emma-curtis-hopkins-2",
+      "note": "Too damaged; find another photograph.",
+      "by": "admin-2"
+    },
+    {
+      "id": "lib-out-000191",
+      "cursor": "000191",
+      "at": "2026-12-21T09:15:20Z",
+      "kind": "try_link",
+      "teacher_id": "phineas-quimby",
+      "portrait_id": null,
+      "link": "https://commons.wikimedia.org/wiki/File:Phineas_Quimby_(example).jpg",
+      "by": "admin-1"
+    },
+    {
+      "id": "lib-out-000192",
+      "cursor": "000192",
+      "at": "2026-12-21T09:16:02Z",
+      "kind": "correct",
+      "teacher_id": "charles-fillmore",
+      "portrait_id": "charles-fillmore-1",
+      "field": "best_known",
+      "value": true,
+      "by": "admin-1"
+    }
+  ],
+  "next_cursor": "000192",
+  "more": false
+}

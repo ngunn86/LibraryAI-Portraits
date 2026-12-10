@@ -177,17 +177,23 @@ def test_f01_help_from_python_m_and_the_console_script(how):
     assert sorted(_listed_commands(done.stdout)) == sorted(COMMANDS)
 
 
-def test_f01_unbuilt_command_says_not_built_yet(capsys):
-    assert main(["sync"]) == 1
+# The placeholder tests use an empty stand-in commands package, so every command is unbuilt
+# however many real command modules later cards add (conductor's ruling, after F-01's merge).
+
+
+def test_f01_unbuilt_command_says_not_built_yet(standin, capsys):
+    package, _ = standin
+    assert main(["sync"], package=package) == 1
     captured = capsys.readouterr()
     assert "not built yet" in captured.out + captured.err
 
 
 @pytest.mark.parametrize("name", COMMANDS)
 @pytest.mark.parametrize("flag_first", [False, True])
-def test_f01_unbuilt_command_json(capsys, name, flag_first):
+def test_f01_unbuilt_command_json(standin, capsys, name, flag_first):
+    package, _ = standin
     argv = ["--json", name] if flag_first else [name, "--json"]
-    assert main(argv) == 1
+    assert main(argv, package=package) == 1
     out = capsys.readouterr().out
     assert out.count("\n") == 1
     answer = json.loads(out)
@@ -197,14 +203,15 @@ def test_f01_unbuilt_command_json(capsys, name, flag_first):
     assert "not built yet" in answer["error"]["message"]
 
 
-def test_f01_usage_error_exits_2(capsys):
-    assert main(["trial", "--no-such-flag"]) == 2
-    assert main(["no-such-command"]) == 2
+def test_f01_usage_error_exits_2(standin, capsys):
+    package, _ = standin
+    assert main(["trial", "--no-such-flag"], package=package) == 2
+    assert main(["no-such-command"], package=package) == 2
     capsys.readouterr()
-    assert main(["trial", "--no-such-flag", "--json"]) == 2
+    assert main(["trial", "--no-such-flag", "--json"], package=package) == 2
     answer = json.loads(capsys.readouterr().out)
     assert answer["ok"] is False and answer["error"]["code"] == "usage"
-    assert main(["--json"]) == 2
+    assert main(["--json"], package=package) == 2
     out = capsys.readouterr().out
     assert out.count("\n") == 1
     answer = json.loads(out)
@@ -295,8 +302,27 @@ def test_f01_a_broken_command_module_breaks_only_itself(standin, capsys):
     assert "Traceback" not in captured.out + captured.err
 
 
+def test_f01_broken_command_answers_its_load_error_whatever_the_arguments(standin, capsys):
+    package, folder = standin
+    _add(folder, "doctor", "raise RuntimeError('half-written doctor')\n")
+    _add(folder, "widget", "import no_such_module_anywhere\n")
+    assert main(["doctor", "--help"], package=package) == 0
+    assert "--network" in capsys.readouterr().out
+    for argv in (["doctor", "--network", "--json"], ["doctor", "--bogus", "--json"],
+                 ["widget", "--any", "thing", "--json"]):
+        assert main(argv, package=package) == 1, argv
+        answer = json.loads(capsys.readouterr().out)
+        assert answer["ok"] is False and answer["command"] == argv[0]
+        assert answer["error"]["code"] == "error"
+        assert "could not be loaded" in answer["error"]["message"]
+    assert main(["doctor", "--bogus"], package=package) == 1
+    assert "half-written doctor" in capsys.readouterr().err
+
+
 def test_f01_real_commands_package_loads():
-    assert isinstance(load_commands(), dict)
+    commands = load_commands()
+    assert isinstance(commands, dict)
+    assert [n for n, c in commands.items() if c.load_error] == []
 
 
 def test_f01_module_replaces_the_placeholder_and_gets_the_ctx_factory(standin, capsys):
