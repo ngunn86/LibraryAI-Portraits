@@ -184,3 +184,24 @@ def test_f04_put_cached_refuses_none():
     conn = open_test_db()
     with pytest.raises(ValueError):
         put_cached(conn, "k", None)
+
+
+def test_f04_a_connection_from_open_db_works_in_another_thread(tmp_path):
+    from portraits.db.queue import enqueue
+    from portraits.db.store import open_test_db
+
+    conn = open_test_db(tmp_path / "threads.db")
+    got: list[int] = []
+    errors: list[BaseException] = []
+
+    def work() -> None:
+        try:
+            got.append(enqueue(conn, "teacher", {"n": 1}))
+        except BaseException as exc:
+            errors.append(exc)
+
+    t = threading.Thread(target=work)
+    t.start()
+    t.join(timeout=30)
+    assert errors == []
+    assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == len(got) == 1

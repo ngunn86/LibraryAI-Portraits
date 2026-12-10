@@ -24,7 +24,8 @@ def utc_iso(when: datetime | None = None) -> str:
 def open_db(path: str | os.PathLike) -> sqlite3.Connection:
     """Open the database: WAL (for a file), foreign keys on, a busy timeout, rows by name."""
     name = str(path)
-    conn = sqlite3.connect(name, timeout=BUSY_TIMEOUT_S)
+    # check_same_thread=False: work runs in worker threads (conductor ruling for F-17)
+    conn = sqlite3.connect(name, timeout=BUSY_TIMEOUT_S, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     if name != ":memory:":
