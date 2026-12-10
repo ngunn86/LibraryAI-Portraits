@@ -14,6 +14,12 @@ class NetworkRefused(OSError):
 
 _SECRETS = ("GITHUB_TOKEN", "LIBRARY_PORTRAITS_KEY", "OPENROUTER_API_KEY", "USER_AGENT_CONTACT")
 
+# A proxy on loopback would let a `loopback` test tunnel out to any host, so none is set.
+_PROXIES = tuple(
+    v for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
+    for v in (name, name.lower())
+)
+
 # Set per test by the autouse fixture below: True only for tests marked `loopback`.
 _allow_loopback = False
 
@@ -24,6 +30,10 @@ _real = {
     "sendmsg": socket.socket.sendmsg,
     "create_connection": socket.create_connection,
     "getaddrinfo": socket.getaddrinfo,
+    "gethostbyname": socket.gethostbyname,
+    "gethostbyname_ex": socket.gethostbyname_ex,
+    "gethostbyaddr": socket.gethostbyaddr,
+    "getnameinfo": socket.getnameinfo,
 }
 
 
@@ -88,6 +98,23 @@ def _getaddrinfo(host, *args, **kwargs):
     raise NetworkRefused(f"tests run offline: name lookup of {host!r} refused")
 
 
+def _lookup(name):
+    real = _real[name]
+
+    def guarded(host, *args, **kwargs):
+        if _is_loopback(host):
+            return real(host, *args, **kwargs)
+        raise NetworkRefused(f"tests run offline: name lookup of {host!r} refused")
+
+    return guarded
+
+
+def _getnameinfo(sockaddr, flags):
+    if _is_loopback(sockaddr[0]):
+        return _real["getnameinfo"](sockaddr, flags)
+    raise NetworkRefused(f"tests run offline: name lookup of {sockaddr!r} refused")
+
+
 def pytest_configure(config):
     # Installed once for the whole session, so imports at collection time are covered too.
     socket.socket.connect = _connect
@@ -96,13 +123,25 @@ def pytest_configure(config):
     socket.socket.sendmsg = _sendmsg
     socket.create_connection = _create_connection
     socket.getaddrinfo = _getaddrinfo
+    socket.gethostbyname = _lookup("gethostbyname")
+    socket.gethostbyname_ex = _lookup("gethostbyname_ex")
+    socket.gethostbyaddr = _lookup("gethostbyaddr")
+    socket.getnameinfo = _getnameinfo
+
+
+def pytest_unconfigure(config):
+    for name in ("connect", "connect_ex", "sendto", "sendmsg"):
+        setattr(socket.socket, name, _real[name])
+    for name in ("create_connection", "getaddrinfo", "gethostbyname", "gethostbyname_ex",
+                 "gethostbyaddr", "getnameinfo"):
+        setattr(socket, name, _real[name])
 
 
 @pytest.fixture(autouse=True)
 def _offline(request, monkeypatch, tmp_path):
     global _allow_loopback
     _allow_loopback = request.node.get_closest_marker("loopback") is not None
-    for name in _SECRETS:
+    for name in _SECRETS + _PROXIES:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("PORTRAITS_ENV_FILE", str(tmp_path / "missing-env"))
     monkeypatch.setenv("PORTRAITS_LOCAL_SETTINGS", str(tmp_path / "missing-local.toml"))
