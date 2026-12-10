@@ -35,7 +35,7 @@ def wellcome_candidates(client: Any, teacher: Any) -> list[FoundCandidate]:
     once each; refused and held ones included, marked by `verdict`. No id and no dates: no
     request."""
     lcnaf_id = _clean(getattr(teacher, "lcnaf_id", None))
-    born, died = _year(getattr(teacher, "born", None)), _year(getattr(teacher, "died", None))
+    born, died = _int(getattr(teacher, "born", None)), _int(getattr(teacher, "died", None))
     if not lcnaf_id and (born is None or died is None):
         return []
     name = _clean(getattr(teacher, "name", None))
@@ -292,13 +292,6 @@ def _clean(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
     return value.strip() or None
-
-
-def _year(value: Any) -> int | None:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
 
 
 def _int(value: Any) -> int | None:
