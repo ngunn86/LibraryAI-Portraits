@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "note": "the line cuts off the left ear",
+      "answer": {"kind": "restoration", "summary": "the cut-out loses the left ear"}
+    },
+    {
+      "note": "zoom in on the face",
+      "answer": {"kind": "crop", "summary": "a closer framing of the face"}
+    },
+    {
+      "note": "make the white line thinner",
+      "answer": {"kind": "outline", "summary": "a thinner outline"}
+    },
+    {
+      "note": "this is the wrong person",
+      "answer": {"kind": "other", "summary": "the photograph shows someone else"}
+    }
+  ]
+}

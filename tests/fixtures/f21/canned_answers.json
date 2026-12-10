@@ -1,0 +1,44 @@
+{
+  "_comment": "Hand-made answers in the shapes of prototype/prompts/draftcheck.md (v1) and compare.md (v1); not from a model.",
+  "draft_pass": {
+    "outline": {"score": 5, "pass": true, "note": "thin and smooth, just outside the hair"},
+    "cutout": {"score": 4, "pass": true, "note": "no background left; both ears kept"},
+    "texture": {"score": 5, "pass": true, "note": "even round dots, no moire"},
+    "likeness": {"score": 4, "pass": true, "note": "same face, expression and age as image 1"},
+    "crop": {"score": 4, "pass": true, "note": "head near the top, shoulders off the bottom"},
+    "pass": true,
+    "notes": "A clean draft in the house style."
+  },
+  "draft_pass_with_try_again": {
+    "outline": {"score": 5, "pass": true, "note": "thin and smooth"},
+    "cutout": {"score": 5, "pass": true, "note": "the left ear is inside the line now"},
+    "texture": {"score": 4, "pass": true, "note": "even dots"},
+    "likeness": {"score": 4, "pass": true, "note": "recognisably the same person"},
+    "crop": {"score": 4, "pass": true, "note": "framed like the examples"},
+    "try_again": {"score": 5, "pass": true, "note": "the line no longer cuts off the left ear"},
+    "pass": true,
+    "notes": "The library's note is addressed."
+  },
+  "draft_fail_try_again_only": {
+    "outline": {"score": 5, "pass": true, "note": "thin and smooth"},
+    "cutout": {"score": 4, "pass": true, "note": "clean"},
+    "texture": {"score": 4, "pass": true, "note": "even dots"},
+    "likeness": {"score": 4, "pass": true, "note": "the same person"},
+    "crop": {"score": 4, "pass": true, "note": "framed like the examples"},
+    "try_again": {"score": 2, "pass": false, "note": "the line still cuts off the left ear"},
+    "pass": true,
+    "notes": "Good otherwise, but the note is not addressed."
+  },
+  "compare_pass": {
+    "pass": true,
+    "score": 4,
+    "differences": ["slightly heavier outline", "framing a little lower"],
+    "notes": "Same style and likeness."
+  },
+  "compare_fail": {
+    "pass": false,
+    "score": 2,
+    "differences": ["dots much finer", "outline missing on the left shoulder"],
+    "notes": "A reader would see a different style."
+  }
+}

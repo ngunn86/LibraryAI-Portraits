@@ -1,0 +1,66 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works/f34qmb03?include=identifiers,images,subjects,contributors,production",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "f34qmb03",
+  "title": "P. Quimby, seated",
+  "alternativeTitles": [],
+  "workType": {
+   "id": "k",
+   "label": "Pictures",
+   "type": "Format"
+  },
+  "identifiers": [
+   {
+    "identifierType": {
+     "id": "sierra-system-number",
+     "label": "Sierra system number",
+     "type": "IdentifierType"
+    },
+    "value": "b9934b03",
+    "type": "Identifier"
+   }
+  ],
+  "contributors": [],
+  "subjects": [
+   {
+    "id": null,
+    "identifiers": [],
+    "label": "Quimby, Phineas, 1802-1866",
+    "concepts": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Quimby, Phineas, 1802-1866",
+      "type": "Person"
+     }
+    ],
+    "type": "Subject"
+   }
+  ],
+  "production": [
+   {
+    "label": "1862",
+    "places": [],
+    "agents": [],
+    "dates": [
+     {
+      "label": "1862",
+      "type": "Period"
+     }
+    ],
+    "type": "ProductionEvent"
+   }
+  ],
+  "images": [
+   {
+    "id": "f34im003",
+    "type": "Image"
+   }
+  ],
+  "type": "Work"
+ }
+}

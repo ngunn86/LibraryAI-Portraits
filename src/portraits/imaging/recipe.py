@@ -27,6 +27,10 @@ class PortraitInput:
     `face`: anything with `box` [x0, y0, x1, y1] and five `landmarks` (F-12's `FaceResult`);
     `mask`: the cut-out, > 0.5 the figure; `enhanced`: an F-30 copy, or None; `framing`: a 2 x 3
     transform to the frame that replaces the automatic crop, or None.
+
+    The copy must be aligned to the descreened working grey of this same crop (the whole original
+    when it is at most `max_working_px`, else F-12's working region for the crop in use, `framing`
+    included); a copy aligned to a grey of another shape is not blended.
     """
 
     original: np.ndarray
@@ -79,6 +83,13 @@ def _copy_to_blend(
     alignment = enhanced.alignment
     if alignment.refused or alignment.matrix is None:
         return None, f"the enhanced copy's alignment was refused: {alignment.reason or 'no reason'}"
+    if tuple(alignment.grey_shape) != tuple(grey.shape[:2]):
+        # aligned to another grey (say the automatic crop's region when framing is given):
+        # its matrix would place the copy out of position in this frame
+        return None, (
+            f"the enhanced copy was aligned to a grey of {tuple(alignment.grey_shape)}, "
+            f"not this crop's working grey of {tuple(grey.shape[:2])}"
+        )
     drift = local_drift(grey, copy_grey(enhanced.rgb), alignment, face_box_grey, cell_px, recipe)
     if drift > recipe["enhance_max_drift_cells"]:
         why = f"face drift {drift:.2f} cells is over enhance_max_drift_cells"

@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore at his desk.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98002": {
+     "pageid": 98002,
+     "ns": 6,
+     "title": "File:Charles Fillmore at his desk.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 640000,
+       "width": 1200,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Charles_Fillmore_at_his_desk.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_at_his_desk.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98002",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore at his desk",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown photographer",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1925",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/publicdomain/zero/1.0/",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

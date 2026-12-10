@@ -1,0 +1,35 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003802&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 2
+   },
+   "search": [
+    {
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins portrait.jpg",
+     "pageid": 98101,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins 1888 BY-SA-1.jpg",
+     "pageid": 98102,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    }
+   ]
+  }
+ }
+}
