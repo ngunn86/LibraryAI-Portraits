@@ -160,3 +160,20 @@ def test_f06_the_record_command_counts_a_failed_answer_as_failed(tmp_path, monke
     monkeypatch.setattr(record, "make_http_client", fake)
     assert record.main(["F-97"]) == 1
     assert not (card / "recorded").exists() or not any((card / "recorded").iterdir())
+
+
+def test_f06_remote_hosts_are_reached_only_over_https(tmp_path):
+    import pytest
+
+    from portraits.net.client import HostNotAllowedError
+
+    client = make_http_client(
+        load_settings(),
+        Env.for_tests(),
+        transport=httpx.MockTransport(lambda r: httpx.Response(200)),
+        clock=_Clock(),
+        cache_dir=tmp_path / "c",
+    )
+    with pytest.raises(HostNotAllowedError) as caught:
+        client.get("http://www.loc.gov/pictures/item/1/")
+    assert "www.loc.gov" in str(caught.value)

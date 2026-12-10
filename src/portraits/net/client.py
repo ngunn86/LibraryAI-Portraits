@@ -181,6 +181,8 @@ class _Allowlist:
                 raise HostNotAllowedError(f"{host}:{port} is not a local model endpoint")
         elif host not in self.hosts:
             raise HostNotAllowedError(f"{host} is not on the allowlist (SRC-01)")
+        elif scheme != "https":
+            raise HostNotAllowedError(f"{host} is reached only over https")
         return host
 
 
