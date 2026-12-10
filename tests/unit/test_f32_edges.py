@@ -1,0 +1,89 @@
+"""F-32 builder's unit tests: the rights log's edge cases."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from portraits.db.store import open_test_db
+from portraits.sources.rights_log import (
+    RightsEntry,
+    export_rights_csv,
+    find_refusal,
+    record_original,
+)
+
+T0 = datetime(2026, 12, 9, 2, 0, 0, tzinfo=UTC)
+
+
+def _db():
+    conn = open_test_db()
+    conn.execute("INSERT INTO teachers (teacher_id, name) VALUES ('t1', 'T One')")
+    conn.commit()
+    return conn
+
+
+def _entry(**changes) -> RightsEntry:
+    fields = {
+        "teacher_id": "t1",
+        "source": "commons",
+        "source_id": "M1",
+        "verdict": "tier1",
+        "seen_at": T0,
+        "item_url": "https://commons.wikimedia.org/wiki/File:X.jpg",
+        "licence": "Public domain",
+        "licence_tier": 1,
+        "credit": "X, 1900. Photographer unknown. Wikimedia Commons. Public domain.",
+        "title": "X",
+    }
+    fields.update(changes)
+    return RightsEntry(**fields)
+
+
+def test_f32_unit_a_later_good_record_replaces_a_refusal_for_a_missing_field():
+    conn = _db()
+    record_original(conn, _entry(credit=None))
+    assert find_refusal(conn, "commons", "M1") is not None
+    row = record_original(conn, _entry(seen_at=T0 + timedelta(days=1)))
+    assert row.verdict == "tier1"
+    assert row.verdict_reason is None
+    assert row.licence_tier == 1
+    assert row.credit is not None
+    assert find_refusal(conn, "commons", "M1") is None
+
+
+def test_f32_unit_every_missing_field_is_named_in_the_reason():
+    conn = _db()
+    row = record_original(conn, _entry(item_url=" ", licence=None, credit=""))
+    for name in ("item_url", "licence", "credit"):
+        assert name in row.verdict_reason
+
+
+def test_f32_unit_a_blank_fact_never_overwrites_a_stored_one():
+    conn = _db()
+    record_original(conn, _entry())
+    row = record_original(conn, _entry(title="   ", seen_at=T0 + timedelta(days=1)))
+    assert row.title == "X"
+
+
+def test_f32_unit_an_unknown_verdict_or_a_naive_time_writes_nothing():
+    conn = _db()
+    with pytest.raises(ValueError):
+        record_original(conn, _entry(verdict="maybe"))
+    with pytest.raises(ValueError):
+        record_original(conn, _entry(seen_at=datetime(2026, 12, 9)))
+    assert conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0] == 0
+
+
+def test_f32_unit_an_out_of_order_sighting_does_not_move_last_checked_back():
+    conn = _db()
+    record_original(conn, _entry(seen_at=T0 + timedelta(days=2)))
+    row = record_original(conn, _entry(seen_at=T0))
+    assert datetime.fromisoformat(row.last_checked) == T0 + timedelta(days=2)
+
+
+def test_f32_unit_an_empty_log_exports_just_the_header():
+    text = export_rights_csv(_db())
+    assert text.count("\n") == 1
+    assert text.startswith("candidate_id,teacher_id,source,source_id,")
