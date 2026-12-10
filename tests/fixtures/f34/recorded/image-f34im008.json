@@ -1,0 +1,54 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/images/f34im008",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "f34im008",
+  "thumbnail": {
+   "locationType": {
+    "id": "iiif-image",
+    "label": "IIIF Image API",
+    "type": "LocationType"
+   },
+   "url": "https://iiif.wellcomecollection.org/image/V9934008/info.json",
+   "credit": "Wellcome Collection",
+   "license": {
+    "id": "cc-0",
+    "label": "CC0 1.0 Universal",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "type": "License"
+   },
+   "accessConditions": [],
+   "type": "DigitalLocation"
+  },
+  "locations": [
+   {
+    "locationType": {
+     "id": "iiif-image",
+     "label": "IIIF Image API",
+     "type": "LocationType"
+    },
+    "url": "https://iiif.wellcomecollection.org/image/V9934008/info.json",
+    "credit": "Wellcome Collection",
+    "license": {
+     "id": "cc-0",
+     "label": "CC0 1.0 Universal",
+     "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "type": "License"
+    },
+    "accessConditions": [],
+    "type": "DigitalLocation"
+   }
+  ],
+  "aspectRatio": 0.8,
+  "averageColor": "#a09080",
+  "source": {
+   "id": "f34qmb08",
+   "title": "Portrait of P. P. Quimby",
+   "type": "Work"
+  },
+  "type": "Image"
+ }
+}

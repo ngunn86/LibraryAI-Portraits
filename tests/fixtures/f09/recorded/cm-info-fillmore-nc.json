@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore portrait NC.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99008": {
+     "pageid": 99008,
+     "ns": 6,
+     "title": "File:Charles Fillmore portrait NC.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 1900000,
+       "width": 2000,
+       "height": 2500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/56/Charles_Fillmore_portrait_NC.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_portrait_NC.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99008",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore portrait",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "A. Uploader",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-NC 2.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-nc/2.0",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "cc-by-nc-2.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
