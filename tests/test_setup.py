@@ -295,6 +295,23 @@ def test_f01_a_broken_command_module_breaks_only_itself(standin, capsys):
     assert "Traceback" not in captured.out + captured.err
 
 
+def test_f01_broken_command_answers_its_load_error_whatever_the_arguments(standin, capsys):
+    package, folder = standin
+    _add(folder, "doctor", "raise RuntimeError('half-written doctor')\n")
+    _add(folder, "widget", "import no_such_module_anywhere\n")
+    assert main(["doctor", "--help"], package=package) == 0
+    assert "--network" in capsys.readouterr().out
+    for argv in (["doctor", "--network", "--json"], ["doctor", "--bogus", "--json"],
+                 ["widget", "--any", "thing", "--json"]):
+        assert main(argv, package=package) == 1, argv
+        answer = json.loads(capsys.readouterr().out)
+        assert answer["ok"] is False and answer["command"] == argv[0]
+        assert answer["error"]["code"] == "error"
+        assert "could not be loaded" in answer["error"]["message"]
+    assert main(["doctor", "--bogus"], package=package) == 1
+    assert "half-written doctor" in capsys.readouterr().err
+
+
 def test_f01_real_commands_package_loads():
     assert isinstance(load_commands(), dict)
 
