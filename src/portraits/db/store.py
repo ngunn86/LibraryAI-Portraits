@@ -22,9 +22,16 @@ def utc_iso(when: datetime | None = None) -> str:
 
 
 def open_db(path: str | os.PathLike) -> sqlite3.Connection:
-    """Open the database: WAL (for a file), foreign keys on, a busy timeout, rows by name."""
+    """Open the database: WAL (for a file), foreign keys on, a busy timeout, rows by name.
+
+    The connection may be used from a thread other than the one that opened it, but never by two
+    threads at once: each worker thread opens its own connection with `open_db`, or the caller
+    holds a lock around a shared one (such as `ctx.db`). `claim` and `reclaim_stale` run under
+    `BEGIN IMMEDIATE` and must not interleave on one connection.
+    """
     name = str(path)
-    # check_same_thread=False: work runs in worker threads (conductor ruling for F-17)
+    # check_same_thread=False (conductor ruling for F-17) only lets a connection move to another
+    # thread; it doesn't make sharing one between threads at the same time safe (see above).
     conn = sqlite3.connect(name, timeout=BUSY_TIMEOUT_S, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
