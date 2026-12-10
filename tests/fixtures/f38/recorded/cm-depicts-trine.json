@@ -1,0 +1,26 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003803&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 1
+   },
+   "search": [
+    {
+     "ns": 6,
+     "title": "File:Ralph Waldo Trine 1900.jpg",
+     "pageid": 98201,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    }
+   ]
+  }
+ }
+}
