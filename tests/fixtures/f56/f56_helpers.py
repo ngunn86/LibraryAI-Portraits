@@ -5,9 +5,10 @@ Nothing here is product code. The prototype's fixtures (`prototype/fixtures/*.js
 and the owner's originals as parity inputs (`prototype/parity/inputs/*.rgb.png`) are only read,
 never copied or changed. Loaded by the F-56 acceptance tests by file path (see `load_helpers`).
 
-Two shapes F-30 fixes are read here and nowhere else, so a ruling on F-30's names changes one line:
-`copy_image(enhanced)` (the `EnhancedCopy`'s picture, `.image`) and `copy_correlation(enhanced)`
-(its `Alignment`'s correlation, `.alignment.correlation`).
+F-30's shapes (its locked tests, build/F-30 75edd88; ruling 2026-12-09) are read here and nowhere
+else: `copy_image(enhanced)` (the `EnhancedCopy`'s picture, `.rgb`) and `copy_correlation(enhanced)`
+(its `Alignment`'s correlation, `.alignment.correlation`). The moved-features copy is F-30's
+generator, `tests/fixtures/f30/make_copies.py`'s `move_features`, loaded by file path (read-only).
 """
 
 from __future__ import annotations
@@ -85,7 +86,7 @@ def iou(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def copy_image(enhanced) -> np.ndarray:
-    return np.asarray(enhanced.image)
+    return np.asarray(enhanced.rgb)
 
 
 def copy_correlation(enhanced) -> float:
@@ -168,28 +169,28 @@ class SpyMatter:
         return out
 
 
-# ---------- the moved-features copy (prototype/test_enhance_mechanics.py's generator) ----------
+# ---------- the moved-features copy (F-30's generator, read-only) ----------
+
+F30_COPIES = REPO / "tests" / "fixtures" / "f30" / "make_copies.py"
+
+
+def f30_copies():
+    """F-30's `make_copies.py`, loaded by file path under a private name."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_f56_f30_make_copies", F30_COPIES)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def move_features(
     copy_rgb: np.ndarray, landmarks_in_copy, cell_in_copy: float, cells: float = 1.2
 ) -> np.ndarray:
-    """Move the eyes and mouth corners by about `cells` dot cells, a local change no overall
-    alignment can fix: the prototype's bump (sigma 0.06 of the width) and remap, unchanged."""
-    e = np.asarray(copy_rgb, np.float32)
-    h, w = e.shape[:2]
-    yy, xx = np.mgrid[:h, :w].astype(np.float32)
-    k = np.asarray(landmarks_in_copy, np.float64)
-    bump = np.zeros_like(xx)
-    for px, py in k[[0, 1, 3, 4]]:
-        bump += np.exp(-(((xx - px) ** 2 + (yy - py) ** 2) / (2 * (0.06 * w) ** 2)))
-    out = cv2.remap(
-        e,
-        (xx - bump * cells * cell_in_copy).astype(np.float32),
-        yy,
-        cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REPLICATE,
-    )
+    """Move the eyes and mouth corners (landmarks 0, 1, 3 and 4, in the copy's pixels) by about
+    `cells` dot cells, a local change no overall alignment can fix: F-30's `move_features`."""
+    k = np.asarray(landmarks_in_copy, np.float64)[[0, 1, 3, 4]]
+    out = f30_copies().move_features(np.asarray(copy_rgb, np.float32), k, cell_in_copy, cells)
     return np.clip(out, 0, 1).astype(np.float32)
 
 

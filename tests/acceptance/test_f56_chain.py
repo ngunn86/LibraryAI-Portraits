@@ -28,9 +28,9 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
     no clock): any object whose `now()` returns an aware `datetime` (F-04's clock shape);
     `None` means the system clock. Each step's seconds are differences of `clock.now()`.
 - `ChainResult` (read by attribute):
-  - `enhanced`: F-30's `EnhancedCopy`, or `None`; its picture is `enhanced.image` (the copy at
+  - `enhanced`: F-30's `EnhancedCopy`, or `None`; its picture is `enhanced.rgb` (the copy at
     the upscaler's size, H x W x 3) and its alignment `enhanced.alignment`, whose correlation is
-    `.correlation` (F-30's names as assumed here; they are read only in
+    `.correlation` (F-30's names, from its locked tests; read only in
     `tests/fixtures/f56/f56_helpers.py`, `copy_image` and `copy_correlation`);
   - `used`: bool; `reason`: `None` when used, else a string (a drift refusal names "drift");
   - `mask`: H x W float32 in 0..1 at the original's own size and position (`> 0.5` is the figure);
@@ -53,9 +53,9 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
 - `StubMatter(mask)`: `matte(rgb)` returns the given mask resized (bilinear) to `rgb`'s height
   and width, H x W float32 in 0..1, whatever the picture shows.
 
-The moved-features copy uses the prototype's generator (`prototype/test_enhance_mechanics.py`,
-sigma 0.06 of the width, 1.2 dot cells) in `tests/fixtures/f56/f56_helpers.py`, since F-30's
-copy of it (`tests/fixtures/f30/`) wasn't written when these tests were.
+The moved-features copy is F-30's generator (`tests/fixtures/f30/make_copies.py`'s
+`move_features`, sigma 0.06 of the width, 1.2 dot cells), read-only through
+`tests/fixtures/f56/f56_helpers.py`.
 """
 
 from __future__ import annotations
