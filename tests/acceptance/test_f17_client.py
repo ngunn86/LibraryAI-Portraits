@@ -319,6 +319,7 @@ def test_f17_a_transport_error_on_every_try_is_model_unavailable_and_never_a_clo
     tmp_path, monkeypatch
 ):
     import httpx
+
     from portraits.models.client import ModelUnavailable, make_model_client
 
     def refuse(url, body, headers):
