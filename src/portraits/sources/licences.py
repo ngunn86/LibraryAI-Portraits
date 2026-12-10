@@ -93,6 +93,9 @@ def _classify_one(statement: str) -> _One:
     if re.search(r"\bgfdl\b|gnu free documentation", text):
         return _refused("GFDL alone")
 
+    if re.search(r"\bnot\b[^.]*\bpublic domain\b", text):
+        return _refused("says the work is not in the public domain")
+
     if re.search(r"\bcc0\b|\bcc zero\b", text):
         return _One(0, "cc0", None)
     if re.search(r"\bpublic domain\b|^pd\b|\bpdm\b", text):

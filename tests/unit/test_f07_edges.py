@@ -31,6 +31,16 @@ def test_f07_unit_wellcome_by_sa_label_and_unversioned_by_sa():
     assert classify_licence(ev("CC BY-SA")).status == "refused"
 
 
+@pytest.mark.parametrize(
+    "statement",
+    ["Not public domain", "This work is not in the public domain", "NOT PD: not public-domain"],
+)
+def test_f07_unit_a_negated_public_domain_statement_is_refused(statement):
+    v = classify_licence(ev(statement))
+    assert v.status == "refused"
+    assert v.reason
+
+
 def test_f07_unit_tie_keeps_the_first_statement():
     v = classify_licence(ev("PD-US", "CC0"))
     assert v.licence == "PD-US"
