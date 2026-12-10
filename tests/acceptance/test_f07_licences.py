@@ -33,6 +33,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from portraits.sources.licences import RightsEvidence, adaptation_licence, classify_licence
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "f07"
