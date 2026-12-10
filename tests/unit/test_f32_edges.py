@@ -105,3 +105,12 @@ def test_f32_unit_medium_and_bytes_are_kept_and_exported():
     assert (stored["medium"], stored["bytes"]) == ("photograph", 812345)
     (got,) = csv.DictReader(io.StringIO(export_rights_csv(conn), newline=""))
     assert (got["medium"], got["bytes"]) == ("photograph", "812345")
+
+
+def test_f32_unit_a_row_keeps_the_teacher_it_was_first_found_for():
+    conn = _db()
+    conn.execute("INSERT INTO teachers (teacher_id, name) VALUES ('t2', 'T Two')")
+    conn.commit()
+    record_original(conn, _entry())
+    row = record_original(conn, _entry(teacher_id="t2", seen_at=T0 + timedelta(days=1)))
+    assert row.teacher_id == "t1"
