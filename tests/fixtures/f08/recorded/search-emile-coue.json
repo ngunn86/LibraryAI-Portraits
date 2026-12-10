@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Emile+Coue&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Emile Coue"
+  },
+  "search": [
+   {
+    "id": "Q9900000105",
+    "title": "Q9900000105",
+    "pageid": 880105,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000105",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000105",
+    "display": {
+     "label": {
+      "value": "Émile Coué",
+      "language": "en"
+     },
+     "description": {
+      "value": "French psychologist and pharmacist (1857-1926)",
+      "language": "en"
+     }
+    },
+    "label": "Émile Coué",
+    "description": "French psychologist and pharmacist (1857-1926)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Émile Coué"
+    }
+   }
+  ],
+  "success": 1
+ }
+}
