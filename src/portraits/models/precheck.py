@@ -147,6 +147,7 @@ def precheck(ctx: Any, candidate: Any) -> PrecheckVerdict:
         schema=PRECHECK_SCHEMA,
         images=[model_image(picture, int(ctx.settings.value("max_model_image_px")))],
         teacher_id=candidate.teacher_id,
+        run_id=getattr(candidate, "run_id", None),
     )
     answer = ctx.models.call_json(request).parsed
 

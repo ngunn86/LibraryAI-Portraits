@@ -3,7 +3,8 @@ contexts. Nothing here is product code.
 
 - Candidates are a plain dataclass with the attributes `precheck` reads (see the tests'
   docstring): `candidate_id`, `teacher_id`, `preview` (the preview file's bytes, as fetched),
-  `width` and `height` (the original's full size from the source's metadata, or None).
+  `width` and `height` (the original's full size from the source's metadata, or None), and
+  `run_id` (the run making the portrait, or None; conductor's ruling 2026-12-10).
 - Previews are made here in memory: the owner's three originals read in place from
   `prototype/parity/inputs/` (Fillmore and Cady are printed screens, Holmes isn't: F-13), a
   synthetic screened print and a clean synthetic picture built with F-13's helpers (read-only),
@@ -90,11 +91,25 @@ class Candidate:
     preview: bytes
     width: int | None
     height: int | None
+    run_id: int | None = None
 
 
-def candidate(preview: bytes, *, teacher_id="charles-fillmore", width=1000, height=1400, key=None):
+def candidate(
+    preview: bytes,
+    *,
+    teacher_id="charles-fillmore",
+    width=1000,
+    height=1400,
+    key=None,
+    run_id=None,
+):
     cid = key or "cand-" + hashlib.sha256(preview).hexdigest()[:12]
-    return Candidate(cid, teacher_id, preview, width, height)
+    return Candidate(cid, teacher_id, preview, width, height, run_id)
+
+
+def start_run(db) -> int:
+    """A started run row (F-04's `runs`, through F-17's helper); its `run_id`."""
+    return f17().add_run(db)
 
 
 def encode(arr: np.ndarray, fmt: str = "PNG", **save) -> bytes:
