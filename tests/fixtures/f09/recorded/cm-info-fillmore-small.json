@@ -1,0 +1,57 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore small.png",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99004": {
+     "pageid": 99004,
+     "ns": 6,
+     "title": "File:Charles Fillmore small.png",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 880000,
+       "width": 1200,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Charles_Fillmore_small.png",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_small.png",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99004",
+       "mime": "image/png",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore (detail)",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown photographer",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1920",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 4.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/4.0",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "cc-by-4.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
