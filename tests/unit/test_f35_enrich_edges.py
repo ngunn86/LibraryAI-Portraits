@@ -125,8 +125,11 @@ def test_f35_a_list_lcnaf_id_that_isnt_the_persons_is_kept_and_only_suggested(tm
     after = h.teacher(conn, "annie-rix-militz")
     assert {k: v for k, v in after.items() if k != "suggestion"} == {
         k: v for k, v in before.items() if k != "suggestion"}
-    assert result.suggestion["lcnaf_id"] == "n80003599"
-    assert "n80003501" in " ".join(result.suggestion["evidence"])
+    # The suggestion offers what the sources found; the evidence names the list's id too.
+    assert (result.suggestion["wikidata_qid"], result.suggestion["lcnaf_id"]) == (
+        "Q9900003501", "n80003501")
+    evidence = " ".join(result.suggestion["evidence"])
+    assert "n80003501" in evidence and "n80003599" in evidence
 
 
 def test_f35_a_list_qid_that_isnt_the_person_found_is_kept_and_only_suggested(tmp_path):
@@ -139,6 +142,9 @@ def test_f35_a_list_qid_that_isnt_the_person_found_is_kept_and_only_suggested(tm
     row = h.teacher(conn, "annie-rix-militz")
     assert (row["wikidata_qid"], row["lcnaf_id"], row["born"], row["ids_from"]) == (
         "Q9900003502", None, None, "list")
+    assert (result.suggestion["wikidata_qid"], result.suggestion["lcnaf_id"]) == (
+        "Q9900003501", "n80003501")
+    assert "Q9900003502" in " ".join(result.suggestion["evidence"])
 
 
 @pytest.mark.parametrize(
