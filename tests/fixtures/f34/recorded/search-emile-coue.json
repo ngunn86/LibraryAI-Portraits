@@ -1,0 +1,152 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works?query=Émile Coué&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "type": "ResultList",
+  "pageSize": 100,
+  "totalPages": 1,
+  "totalResults": 2,
+  "results": [
+   {
+    "id": "f34coe01",
+    "title": "Émile Coué at his desk in Nancy",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "b9934e01",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [
+     {
+      "agent": {
+       "id": null,
+       "identifiers": [
+        {
+         "identifierType": {
+          "id": "lc-names",
+          "label": "Library of Congress Name authority records",
+          "type": "IdentifierType"
+         },
+         "value": "n99034002",
+         "type": "Identifier"
+        }
+       ],
+       "label": "Coué, Émile, 1857-1926",
+       "type": "Person"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ],
+    "subjects": [],
+    "production": [
+     {
+      "label": "1922",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "1922",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f34im011",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   },
+   {
+    "id": "f34coe02",
+    "title": "Émile Coué",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "b9934e02",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [
+     {
+      "agent": {
+       "id": null,
+       "identifiers": [],
+       "label": "Henri Manuel (Firm)",
+       "type": "Person"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Coue, Emile, 1857-1926",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Coue, Emile, 1857-1926",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [
+     {
+      "label": "1925",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "1925",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f34im012",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   }
+  ]
+ }
+}

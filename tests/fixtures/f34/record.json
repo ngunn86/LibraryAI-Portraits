@@ -1,0 +1,39 @@
+{
+ "card": "F-34",
+ "made": "by hand (2026-12-09): api.wellcomecollection.org and iiif.wellcomecollection.org were not reachable from the workspace; see README.md",
+ "urls": [
+  "https://api.wellcomecollection.org/catalogue/v2/works?query=Phineas Quimby&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+  "https://api.wellcomecollection.org/catalogue/v2/works?query=Phineas Parkhurst Quimby&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+  "https://api.wellcomecollection.org/catalogue/v2/works?query=Émile Coué&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34qmb01?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im001",
+  "https://iiif.wellcomecollection.org/image/V9934001/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34qmb02?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im002",
+  "https://iiif.wellcomecollection.org/image/V9934002/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34qmb03?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im003",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34qmb08?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im008",
+  "https://iiif.wellcomecollection.org/image/V9934008/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34coe01?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im011",
+  "https://iiif.wellcomecollection.org/image/V9934011/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34coe02?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im012",
+  "https://iiif.wellcomecollection.org/image/V9934012/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34noimg?include=identifiers,images,subjects,contributors,production",
+  "https://api.wellcomecollection.org/catalogue/v2/works/f34gone1?include=identifiers,images,subjects,contributors,production"
+ ],
+ "traps": [
+  "https://iiif.wellcomecollection.org/image/V9934003/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im004",
+  "https://iiif.wellcomecollection.org/image/V9934004/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im005",
+  "https://iiif.wellcomecollection.org/image/V9934005/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im006",
+  "https://iiif.wellcomecollection.org/image/V9934006/info.json",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f34im007",
+  "https://iiif.wellcomecollection.org/image/V9934007/info.json"
+ ]
+}

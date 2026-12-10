@@ -1,0 +1,178 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works?query=Phineas Parkhurst Quimby&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "type": "ResultList",
+  "pageSize": 100,
+  "totalPages": 1,
+  "totalResults": 3,
+  "results": [
+   {
+    "id": "f34qmb02",
+    "title": "Sketch of a patient's hand",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "b9934b02",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [
+     {
+      "agent": {
+       "id": null,
+       "identifiers": [],
+       "label": "Quimby, Phineas Parkhurst, 1802-1866.",
+       "type": "Person"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Mental healing",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Mental healing",
+        "type": "Concept"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [
+     {
+      "label": "1859",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "1859",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f34im002",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   },
+   {
+    "id": "f34qmb08",
+    "title": "Portrait of P. P. Quimby",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "b9934b08",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Quimby, Phineas Parkhurst, 1802-1866",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Quimby, Phineas Parkhurst, 1802-1866",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [],
+    "images": [
+     {
+      "id": "f34im008",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   },
+   {
+    "id": "f34qmb05",
+    "title": "Dr. Quimby",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "b9934b05",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Quimby, Phineas Parkhurst",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Quimby, Phineas Parkhurst",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [],
+    "images": [
+     {
+      "id": "f34im005",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   }
+  ]
+ }
+}
