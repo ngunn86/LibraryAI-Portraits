@@ -1,0 +1,59 @@
+"""F-07 builder's unit tests: edge cases the acceptance tests don't pin down."""
+
+from __future__ import annotations
+
+import pytest
+
+from portraits.sources.credits import adaptation_credit, original_credit
+from portraits.sources.licences import RightsEvidence, classify_licence
+
+
+def ev(*statements: str) -> RightsEvidence:
+    return RightsEvidence(source="commons", statements=tuple(statements))
+
+
+def test_f07_unit_refusal_reason_names_every_statement():
+    v = classify_licence(ev("CC BY-NC 2.0", "GFDL"))
+    assert v.status == "refused"
+    assert "CC BY-NC 2.0" in v.reason and "GFDL" in v.reason
+
+
+def test_f07_unit_held_keeps_its_licence_text_for_the_rights_log():
+    v = classify_licence(ev("  CC BY-SA 1.0  "))
+    assert v.status == "held"
+    assert v.licence == "CC BY-SA 1.0"
+    assert v.raw == ("  CC BY-SA 1.0  ",)
+
+
+def test_f07_unit_wellcome_by_sa_label_and_unversioned_by_sa():
+    label = "Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)"
+    assert classify_licence(ev(label)).licence_kind == "cc_by_sa"
+    assert classify_licence(ev("CC BY-SA")).status == "refused"
+
+
+def test_f07_unit_tie_keeps_the_first_statement():
+    v = classify_licence(ev("PD-US", "CC0"))
+    assert v.licence == "PD-US"
+
+
+def test_f07_unit_credit_needs_a_name_and_a_licence():
+    base = {"source": "loc", "title": "", "licence": "Public domain"}
+    with pytest.raises(ValueError):
+        original_credit(base)
+    with pytest.raises(ValueError):
+        original_credit({"source": "loc", "title": "X", "licence": " "})
+
+
+def test_f07_unit_creator_ending_in_a_full_stop_gets_no_second_one():
+    record = {
+        "source": "commons",
+        "title": "A",
+        "creator": "Smith & Co.",
+        "date": None,
+        "licence": "Public domain",
+        "licence_kind": "public_domain",
+    }
+    assert original_credit(record) == "A. Smith & Co. Wikimedia Commons. Public domain."
+    assert adaptation_credit(dict(record, credit="  "), "mask").endswith(
+        "adapted from: A. Smith & Co. Wikimedia Commons. Public domain."
+    )
