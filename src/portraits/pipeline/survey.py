@@ -100,7 +100,8 @@ def run_survey(
     """Ask each source's `find` about each teacher, and keep the report as a `runs` row.
 
     Only `find` is called: no file is downloaded, no model called, and nothing but the one
-    `runs` row (kind `survey`) is written, after every source has answered."""
+    `runs` row (kind `survey`, `ended` = `now`, `counts` as in the report) is written, after
+    every source has answered."""
     names = [s.name for s in sources]
     # found[teacher index][source name] = the files that source returned, once each
     found: list[dict[str, list[dict]]] = []
@@ -133,7 +134,8 @@ def run_survey(
 
     with conn:
         run_id = conn.execute(
-            "INSERT INTO runs (kind, started) VALUES ('survey', ?)", (now.isoformat(),)
+            "INSERT INTO runs (kind, started, ended, counts) VALUES ('survey', ?, ?, ?)",
+            (now.isoformat(), now.isoformat(), json.dumps(counts, ensure_ascii=False)),
         ).lastrowid
         report = SurveyReport(
             run_id=run_id,

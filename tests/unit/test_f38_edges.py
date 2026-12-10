@@ -103,3 +103,12 @@ def test_f38_the_command_answers_a_wikidata_error_as_a_source_error(monkeypatch,
     assert code == 1
     assert answer["error"]["code"] == "source"
     assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
+
+
+def test_f38_the_runs_row_keeps_ended_and_the_counts():
+    conn = open_test_db()
+    report = run_survey(conn, [Source("one", [Found("one", "a")])], [TEACHER], client=None,
+                        now=NOW)
+    row = conn.execute("SELECT * FROM runs WHERE run_id = ?", (report.run_id,)).fetchone()
+    assert datetime.fromisoformat(row["ended"]) == NOW
+    assert json.loads(row["counts"]) == report.counts
