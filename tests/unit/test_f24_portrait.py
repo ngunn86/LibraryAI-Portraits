@@ -123,3 +123,12 @@ def test_f24_a_uint8_mask_is_kept_as_it_is(tmp_path):
     pid = publish_portrait(ctx, dataclasses.replace(draft, mask=mask8)).portrait_id
     mask = np.asarray(Image.open(io.BytesIO(ctx.store.get(f"portraits/{TID}/{pid}/mask.png"))))
     np.testing.assert_array_equal(mask, mask8)
+
+
+def test_f24_long_check_notes_are_cut_to_the_contracts_limit(tmp_path):
+    from portraits.pipeline.portrait import publish_portrait
+
+    ctx = H.make_ctx(tmp_path)
+    cid = H.add_candidate(ctx.db, TID)
+    result = publish_portrait(ctx, H.make_draft(TID, cid, check_notes="x" * 2500))
+    assert result.record["portrait"]["check"]["notes"] == "x" * 2000

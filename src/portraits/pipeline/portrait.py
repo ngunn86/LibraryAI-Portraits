@@ -27,6 +27,7 @@ VERSIONS = {"white-1000": 1000, "white-500": 500, "bw-1000": 1000, "bw-500": 500
 ROLES = ("original", "original-view", "white-1000", "white-500", "bw-1000", "bw-500",
          "enhanced", "mask")
 AS_GIVEN = ("original", "original-view")
+NOTES_MAX = 2000  # the contract's limit on the check's notes
 ROUTES = ("local_chain", "edit_fallback", "cloud_edit", "none")
 SOURCE_FIELDS = (
     "source", "source_id", "item_url", "file_url", "title", "creator", "date", "licence",
@@ -379,7 +380,7 @@ def publish_portrait(ctx: Any, draft: Draft) -> PortraitRecord:
         "enhanced_used": bool(draft.enhanced_used),
         "made_with": {"enhance_route": draft.enhance_route, "models": dict(draft.models),
                       "cost_usd": draft.cost_usd},
-        "check": {"result": "passed", "notes": draft.check_notes},
+        "check": {"result": "passed", "notes": draft.check_notes[:NOTES_MAX]},
     }
     try:
         files = _file_entries(cand, encoded, fmt)
