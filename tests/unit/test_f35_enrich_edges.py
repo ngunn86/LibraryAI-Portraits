@@ -9,6 +9,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import pytest
 
 from portraits.sources.loc_names import _name, heading_name
@@ -193,3 +194,38 @@ def test_f35_list_years_that_contradict_the_tools_drop_its_ids_and_search_again(
     assert (row["wikidata_qid"], row["lcnaf_id"], row["ids_from"]) == (None, None, "none")
     assert (row["born"], row["died"], row["dates_from"]) == (1860, 1930, "list")
     assert report.eligibility["annie-rix-militz"] == "lcnaf_or_years"
+
+
+# --- Review should-fix: one teacher's failure doesn't stop the rest ---------------------------
+
+
+class _LocDownForMilitz(h.Transport):
+    """id.loc.gov can't be reached when Militz is searched for."""
+
+    def _handle(self, request):
+        if request.url.host == "id.loc.gov" and "Militz" in str(request.url):
+            with self._lock:
+                self.requests.append(request)
+            raise httpx.ConnectError("refused", request=request)
+        return super()._handle(request)
+
+
+def test_f35_a_source_failing_for_one_teacher_is_reported_and_the_others_are_enriched(tmp_path):
+    from portraits.teachers.sync import sync_teachers
+
+    conn = h.open_db(tmp_path / "db")
+    text = h.authors_csv(
+        "Annie Rix Militz,,,US,New Thought,1,active,20,,,,,",
+        "Horatio W. Dresser,,1866-1954,US,New Thought,1,active,18,,,,,",
+    )
+    report = sync_teachers(conn, text, client=h.make_client(tmp_path, _LocDownForMilitz()),
+                           commit="1" * 40, now=NOW, enrich=True)
+
+    assert [f["teacher_id"] for f in report.enrich_failures] == ["annie-rix-militz"]
+    assert report.enrich_failures[0]["error"]
+    militz = h.teacher(conn, "annie-rix-militz")
+    assert (militz["wikidata_qid"], militz["born"], militz["suggestion"]) == (None, None, None)
+    assert report.eligibility["annie-rix-militz"] == "none"
+    dresser = h.teacher(conn, "horatio-w-dresser")
+    assert (dresser["wikidata_qid"], dresser["ids_from"]) == ("Q9900003502", "resolved_by_tool")
+    assert report.eligibility["horatio-w-dresser"] == "qid"

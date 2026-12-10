@@ -9,10 +9,18 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+import httpx
+
 from portraits.db.store import utc_iso
-from portraits.sources.wikidata import IdCheck, check_id, normalise_name
+from portraits.net.client import HttpStatusError, TooManyRedirectsError
+from portraits.sources.wikidata import IdCheck, WikidataError, check_id, normalise_name
 from portraits.teachers.authors import AuthorRow, parse_authors
 from portraits.teachers.enrich import enrich_teacher, needs_enrichment
+
+# A source that didn't answer, or answered with an error or unreadable JSON: one teacher's
+# enrichment fails, the rest go on (the list is already committed).
+_ENRICH_ERRORS = (httpx.HTTPError, TooManyRedirectsError, HttpStatusError, WikidataError,
+                  json.JSONDecodeError)
 
 # The list fields a sync writes; a change in any of them (the name aside) is an update.
 _LIST_FIELDS = ("aliases", "born", "died", "wikidata_qid", "lcnaf_id", "ids_from", "dates_from",
@@ -33,6 +41,8 @@ class SyncReport:
     refused_ids: list[dict] = field(default_factory=list)
     slug_clashes: list[dict] = field(default_factory=list)
     eligibility: dict[str, str] = field(default_factory=dict)
+    # F-35: teachers whose enrichment failed (a source didn't answer): `teacher_id`, `error`.
+    enrich_failures: list[dict] = field(default_factory=list)
 
 
 def slugify(name: str) -> str:
@@ -157,7 +167,13 @@ def _enrich(conn: sqlite3.Connection, client: Any, teacher_ids: list[str],
                                 (teacher_id,)).fetchone())
         if not needs_enrichment(row):
             continue
-        enrich_teacher(conn, client, teacher_id)
+        try:
+            enrich_teacher(conn, client, teacher_id)
+        except _ENRICH_ERRORS as e:
+            # enrich_teacher writes only at its end, so the row is as it was.
+            report.enrich_failures.append({"teacher_id": teacher_id,
+                                           "error": f"{type(e).__name__}: {e}"})
+            continue
         row = dict(conn.execute("SELECT * FROM teachers WHERE teacher_id = ?",
                                 (teacher_id,)).fetchone())
         report.eligibility[teacher_id] = _eligibility(row, False)
