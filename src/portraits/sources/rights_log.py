@@ -17,8 +17,9 @@ VERDICTS = ("tier1", "tier2", "held", "refused")
 # SRC-08: a candidate without these is refused (the source and its id are checked as the key).
 NEVER_BLANK = ("item_url", "licence", "credit")
 
-# The latest record's judgement replaces the earlier one as a whole, even where it gives None.
-_JUDGEMENT = ("verdict", "verdict_reason", "licence_tier")
+# The latest record's judgement replaces the earlier one as a whole, even where it gives None,
+# so a refusal never keeps an earlier licence.
+_JUDGEMENT = ("verdict", "verdict_reason", "licence", "licence_kind", "licence_url", "licence_tier")
 
 # The CSV's columns: the ids, SRC-08's fields, then the rest of the row, then SRC-12's.
 CSV_COLUMNS = (

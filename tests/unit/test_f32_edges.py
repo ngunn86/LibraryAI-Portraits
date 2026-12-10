@@ -114,3 +114,20 @@ def test_f32_unit_a_row_keeps_the_teacher_it_was_first_found_for():
     record_original(conn, _entry())
     row = record_original(conn, _entry(teacher_id="t2", seen_at=T0 + timedelta(days=1)))
     assert row.teacher_id == "t1"
+
+
+def test_f32_unit_a_refusal_on_update_does_not_keep_the_earlier_licence():
+    conn = _db()
+    record_original(conn, _entry(licence_kind="public_domain", licence_url="https://x.example/pd"))
+    row = record_original(
+        conn,
+        _entry(
+            verdict="refused",
+            licence=None,
+            licence_tier=None,
+            verdict_reason="non-commercial licence is refused (SRC-02)",
+            seen_at=T0 + timedelta(days=1),
+        ),
+    )
+    assert row.verdict == "refused"
+    assert (row.licence, row.licence_kind, row.licence_url, row.licence_tier) == (None,) * 4
