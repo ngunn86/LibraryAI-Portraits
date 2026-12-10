@@ -464,7 +464,7 @@ class ModelClient:
         for attempt in range(retries + 1):
             if attempt:
                 ctx.clock.sleep(RETRY_WAIT_S * attempt)
-            started = ctx.clock.now()
+            started = ctx.clock.monotonic()
             try:
                 answer = ctx.http.post_json(plan.url, body, headers=headers)
             except HostNotAllowedError:
@@ -480,7 +480,7 @@ class ModelClient:
                     last,
                 )
                 continue
-            seconds = max(0.0, (ctx.clock.now() - started).total_seconds())
+            seconds = max(0.0, ctx.clock.monotonic() - started)
             at = ctx.clock.now()
             record_time(
                 ctx.db,
