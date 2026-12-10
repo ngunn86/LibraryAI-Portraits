@@ -1,0 +1,45 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore Christian Healing.pdf",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98005": {
+     "pageid": 98005,
+     "ns": 6,
+     "title": "File:Charles Fillmore Christian Healing.pdf",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 9000000,
+       "width": 1275,
+       "height": 1650,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Charles_Fillmore_Christian_Healing.pdf",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_Christian_Healing.pdf",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98005",
+       "mime": "application/pdf",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Christian Healing",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown photographer",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

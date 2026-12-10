@@ -1,0 +1,49 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins portrait.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98101": {
+     "pageid": 98101,
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins portrait.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 410000,
+       "width": 1000,
+       "height": 1400,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Emma_Curtis_Hopkins_portrait.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Emma_Curtis_Hopkins_portrait.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98101",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Emma Curtis Hopkins",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "J. W. Smith",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 2.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/2.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
