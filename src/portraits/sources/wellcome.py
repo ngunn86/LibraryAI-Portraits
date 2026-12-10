@@ -163,6 +163,9 @@ def _match(
                 return "lcnaf_id", lcnaf_id, evidence
     if dates:
         for role, heading in headings:
+            ids = _lc_ids(heading)
+            if lcnaf_id and ids and lcnaf_id not in ids:
+                continue  # another person's LoC name id: the same name and dates are someone else
             label = _clean(heading.get("label"))
             parsed = _HEADING.match(label or "")
             if not parsed:

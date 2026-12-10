@@ -82,3 +82,11 @@ def test_f34_a_failed_search_or_work_answer_raises_rather_than_finding_nothing()
         with pytest.raises(HttpStatusError):
             wellcome.fetch_by_id(_FailingClient(status), "w1")
     assert wellcome.fetch_by_id(_FailingClient(404), "w1") is None
+
+
+def test_f34_a_heading_with_another_loc_id_doesnt_match_by_name_and_dates():
+    work = _work(("Quimby, Phineas, 1802-1866", ["n2"]))
+    wanted, dates = {"phineas quimby"}, (1802, 1866)
+    assert wellcome._match(work, "n1", wanted, dates) is None
+    # a teacher with no id of their own can't tell, so the name and dates still decide
+    assert wellcome._match(work, None, wanted, dates)[0] == "name_dates"
