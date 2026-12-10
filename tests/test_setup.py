@@ -313,7 +313,9 @@ def test_f01_broken_command_answers_its_load_error_whatever_the_arguments(standi
 
 
 def test_f01_real_commands_package_loads():
-    assert isinstance(load_commands(), dict)
+    commands = load_commands()
+    assert isinstance(commands, dict)
+    assert [n for n, c in commands.items() if c.load_error] == []
 
 
 def test_f01_module_replaces_the_placeholder_and_gets_the_ctx_factory(standin, capsys):
