@@ -29,6 +29,8 @@ author's plainest choice, named here):
       `item_url`, `licence` or `credit` is None or blank is recorded as `refused`, with
       `licence_tier` None and a `verdict_reason` that contains the field's name as written
       here. An entry already `refused` (by its licence) keeps its own reason, credit or not.
+      A `held` entry with no credit stays `held` with its own reason (ruling 2026-12-10,
+      F-61: the never-blank credit applies to allowed originals).
     - An entry with no `source` or `source_id` (None or blank) can't be keyed: it raises
       `ValueError` naming the field, and writes nothing.
   - `find_refusal(conn, source, source_id) -> RightsRow | None`: the row when that original's
@@ -286,12 +288,20 @@ def test_f32_a_candidate_missing_its_item_link_licence_or_credit_line_is_refused
     assert field in (row.verdict_reason or "")
     assert find_refusal(conn, "commons", "M1000001") is not None
 
-    # A held original missing the field is refused too, and is no longer held.
     held = record_original(conn, make_entry("commons_held", **{field: missing}))
-    assert held.verdict == "refused"
-    assert field in (held.verdict_reason or "")
-    assert list_held(conn) == []
-    assert count_rows(conn, "verdict = 'refused'") == 2
+    if field == "credit":
+        # A held original with no credit stays held, with its reason (ruling 2026-12-10, F-61).
+        assert held.verdict == "held"
+        assert held.verdict_reason == ORIGINALS["originals"]["commons_held"]["verdict_reason"]
+        assert [r.source_id for r in list_held(conn)] == ["M1000002"]
+        assert find_refusal(conn, "commons", "M1000002") is None
+        assert count_rows(conn, "verdict = 'refused'") == 1
+    else:
+        # A held original missing its item link or licence is refused, and is no longer held.
+        assert held.verdict == "refused"
+        assert field in (held.verdict_reason or "")
+        assert list_held(conn) == []
+        assert count_rows(conn, "verdict = 'refused'") == 2
 
 
 @pytest.mark.parametrize("field", ["source", "source_id"])
