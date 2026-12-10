@@ -1,0 +1,27 @@
+{
+  "id": "gen-f17standin0001",
+  "provider": "Anthropic",
+  "model": "stand-in",
+  "object": "chat.completion",
+  "created": 1796778000,
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "native_finish_reason": "end_turn",
+      "message": {
+        "role": "assistant",
+        "content": "{\"verdict\": \"pass\", \"face_box\": [0.31, 0.18, 0.42, 0.55]}",
+        "refusal": null
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1650,
+    "completion_tokens": 28,
+    "total_tokens": 1678,
+    "cost": 0.0123,
+    "prompt_tokens_details": {"cached_tokens": 0},
+    "completion_tokens_details": {"reasoning_tokens": 0}
+  }
+}

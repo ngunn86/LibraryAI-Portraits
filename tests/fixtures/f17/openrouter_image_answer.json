@@ -1,0 +1,29 @@
+{
+  "id": "gen-f17standin0002",
+  "provider": "Google",
+  "model": "stand-in",
+  "object": "chat.completion",
+  "created": 1796778000,
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "images": [
+          {
+            "type": "image_url",
+            "image_url": {"url": "data:image/png;base64,REPLACED_BY_THE_TEST"}
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1290,
+    "completion_tokens": 1290,
+    "total_tokens": 2580,
+    "cost": 0.134
+  }
+}

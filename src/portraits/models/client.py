@@ -1,0 +1,512 @@
+"""The model client: one OpenAI-style client for the local llama-server and, if on, OpenRouter."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import io
+import ipaddress
+import json
+import struct
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Any
+from urllib.parse import urlsplit
+
+import jsonschema
+from PIL import Image, UnidentifiedImageError
+
+from portraits.config import ConfigError
+from portraits.db.cache import cache_key, get_cached, put_cached
+from portraits.models.ledger import (
+    CapReached,
+    TimeBudgetReached,
+    check_caps,
+    check_time,
+    record_spend,
+    record_time,
+)
+from portraits.net.client import HostNotAllowedError
+
+__all__ = [
+    "CapReached",
+    "ImageAnswer",
+    "ModelAnswer",
+    "ModelAnswerInvalid",
+    "ModelClient",
+    "ModelRequest",
+    "ModelRequestRefused",
+    "ModelUnavailable",
+    "TimeBudgetReached",
+    "make_model_client",
+]
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024  # PIP-22: every image sent is under 5 MB
+CLOUD_HOST = "openrouter.ai"  # the only host the OpenRouter key is ever sent to
+KEY_NAME = "OPENROUTER_API_KEY"
+RETRY_WAIT_S = 2.0  # proposed: the wait before the n-th retry is n times this
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+class ModelRequestRefused(Exception):
+    """A request refused before anything was sent; the message names what was refused."""
+
+
+class ModelAnswerInvalid(Exception):
+    """Two answers in a row that weren't valid JSON for the step's schema; `.raw_text` is the
+    second one's text."""
+
+    def __init__(self, message: str, raw_text: str) -> None:
+        super().__init__(message)
+        self.raw_text = raw_text
+
+
+class ModelUnavailable(Exception):
+    """The model server didn't answer after the settings' retries."""
+
+
+@dataclass(frozen=True)
+class ModelRequest:
+    step: str
+    prompt_name: str
+    prompt_version: str
+    text: str
+    schema: dict | None
+    images: Sequence[bytes] = ()
+    teacher_id: str | None = None
+    run_id: int | None = None
+    budget: str = "regular"
+    attempt: int = 0
+    note: str | None = None
+    image_family: str | None = None
+    model: str | None = None
+
+
+@dataclass(frozen=True)
+class ModelAnswer:
+    parsed: Any
+    raw_text: str
+    backend: str
+    model: str
+    seconds: float = 0.0
+    cost_usd: float = 0.0
+    cost_estimated: bool = False
+    cache_hit: bool = False
+
+
+@dataclass(frozen=True)
+class ImageAnswer:
+    image: bytes = field(repr=False)
+    backend: str
+    model: str
+    seconds: float = 0.0
+    cost_usd: float = 0.0
+    cost_estimated: bool = False
+
+
+@dataclass(frozen=True)
+class _Plan:
+    """Where one request goes: its backend (`local` or `cloud`), model and URL."""
+
+    backend: str
+    model: str
+    url: str
+
+
+# --- checks before sending ------------------------------------------------------------------
+
+
+def _is_loopback_url(url: str) -> bool:
+    parts = urlsplit(str(url))
+    if parts.scheme not in ("http", "https"):
+        return False
+    host = parts.hostname or ""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _check_image(index: int, data: Any, max_px: int) -> None:
+    """PIP-22: an 8-bit PNG, at most `max_px` on its long side, under 5 MB."""
+    where = f"image {index + 1}"
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise ModelRequestRefused(f"{where} is not bytes; images are sent as PNG bytes")
+    data = bytes(data)
+    if len(data) >= MAX_IMAGE_BYTES:
+        raise ModelRequestRefused(f"{where} is {len(data)} bytes; images must be under 5 MB")
+    if not data.startswith(_PNG_SIGNATURE) or data[12:16] != b"IHDR" or len(data) < 29:
+        raise ModelRequestRefused(f"{where} is not a PNG; only PNG images are sent")
+    width, height, depth = struct.unpack(">IIB", data[16:25])
+    if depth != 8:
+        raise ModelRequestRefused(f"{where} is a {depth}-bit PNG; images must be 8-bit")
+    if max(width, height) > max_px:
+        raise ModelRequestRefused(
+            f"{where} is {width} x {height} px; at most {max_px} px on the long side"
+        )
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            if img.format != "PNG":
+                raise ModelRequestRefused(f"{where} is not a PNG; only PNG images are sent")
+            img.load()
+    except ModelRequestRefused:
+        raise
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as e:
+        raise ModelRequestRefused(f"{where} is not a readable PNG ({type(e).__name__})") from None
+
+
+def _content_text(answer: Any) -> str:
+    try:
+        content = answer["choices"][0]["message"].get("content")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return ""
+    if isinstance(content, list):  # some servers send content as parts
+        content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+    return content if isinstance(content, str) else ""
+
+
+def _reported_cost(answer: Any) -> float | None:
+    try:
+        cost = answer["usage"]["cost"]
+    except (KeyError, TypeError):
+        return None
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        return None
+    return float(cost)
+
+
+def _answer_image(answer: Any) -> bytes | None:
+    """The first image of an image model's answer, as PNG bytes, or None."""
+    try:
+        part = answer["choices"][0]["message"]["images"][0]
+        url = part["image_url"]["url"] if isinstance(part["image_url"], dict) else part["image_url"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    if not isinstance(url, str) or not url.startswith("data:image/") or "," not in url:
+        return None
+    try:
+        data = base64.b64decode(url.split(",", 1)[1], validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    if data.startswith(_PNG_SIGNATURE):
+        return data
+    try:  # another format comes back as PNG, as later steps expect
+        with Image.open(io.BytesIO(data)) as img:
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            return buf.getvalue()
+    except (UnidentifiedImageError, OSError, ValueError):
+        return None
+
+
+# --- the client -----------------------------------------------------------------------------
+
+
+class ModelClient:
+    """Every model call goes through here (PIP-24, PIP-22, PIP-09, RUN-04)."""
+
+    def __init__(self, ctx: Any) -> None:
+        self._ctx = ctx
+        s = ctx.settings
+        endpoint = s.value("models.local.endpoint")
+        if not _is_loopback_url(endpoint):
+            raise ConfigError(f"models.local.endpoint must be on loopback, not {endpoint}")
+        self._local_url = str(endpoint).rstrip("/") + "/chat/completions"
+        self._cloud_on = s.value("models.cloud.enabled") is True
+        self._cloud_url: str | None = None
+        if self._cloud_on:
+            cloud = str(s.value("models.cloud.endpoint"))
+            parts = urlsplit(cloud)
+            if parts.scheme != "https" or parts.hostname != CLOUD_HOST:
+                raise ConfigError(f"models.cloud.endpoint must be https://{CLOUD_HOST}/...")
+            ctx.env.require(KEY_NAME)  # ConfigError naming the variable, never its value
+            self._cloud_url = cloud.rstrip("/") + "/chat/completions"
+
+    def __repr__(self) -> str:
+        return f"ModelClient(local={self._local_url!r}, cloud={'on' if self._cloud_on else 'off'})"
+
+    # -- public ------------------------------------------------------------------------------
+
+    def call_json(self, request: ModelRequest) -> ModelAnswer:
+        """Ask a check model; the answer is JSON matching `request.schema`."""
+        if request.schema is None:
+            raise ModelRequestRefused(f"step {request.step}: call_json needs the answer's schema")
+        plan = self._plan(request)
+        families = self._ctx.settings.value("models.families")
+        if request.image_family is not None and families.get(plan.model) == request.image_family:
+            raise ModelRequestRefused(
+                f"step {request.step}: the check model {plan.model} is of the image family "
+                f"{request.image_family}, which made the images; PIP-09 needs another family"
+            )
+        self._check_images(request)
+
+        key = self._key(request, plan, route=plan.backend)
+        hit = get_cached(self._ctx.db, key)
+        if hit is not None:
+            return ModelAnswer(
+                parsed=hit["parsed"],
+                raw_text=hit["raw_text"],
+                backend=hit["backend"],
+                model=hit["model"],
+                cache_hit=True,
+            )
+
+        body: dict[str, Any] = {
+            "model": plan.model,
+            "messages": self._messages(request),
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": request.step, "strict": True, "schema": request.schema},
+            },
+            "stream": False,
+        }
+        if plan.backend == "local":
+            body["chat_template_kwargs"] = {"enable_thinking": False}
+
+        raw = ""
+        for tries in (1, 2):  # a bad answer is asked again once (PIP-24)
+            answer, seconds, cost, estimated = self._send(request, plan, body)
+            raw = _content_text(answer)
+            problem = self._invalid(raw, request.schema)
+            if problem is None:
+                parsed = json.loads(raw)
+                kept = {"parsed": parsed, "raw_text": raw, "backend": plan.backend}
+                put_cached(self._ctx.db, key, {**kept, "model": plan.model})
+                return ModelAnswer(parsed, raw, plan.backend, plan.model, seconds, cost, estimated)
+            self._ctx.log.warning(
+                "model answer for %s from %s was invalid (try %d): %s",
+                request.step,
+                plan.model,
+                tries,
+                problem,
+            )
+        raise ModelAnswerInvalid(
+            f"step {request.step}: {plan.model} gave two answers that weren't valid JSON for "
+            f"the schema ({problem})",
+            raw,
+        )
+
+    def call_image(self, request: ModelRequest) -> ImageAnswer:
+        """Ask the cloud image model for an image (F-19's last resort); OpenRouter only."""
+        s = self._ctx.settings
+        if not self._cloud_on or self._cloud_url is None:
+            raise ModelRequestRefused(
+                f"step {request.step}: the cloud image model needs models.cloud.enabled on"
+            )
+        model = s.value("models.cloud.image_model")
+        self._check_known(model, cloud=True)
+        plan = _Plan("cloud", model, self._cloud_url)
+        self._check_images(request)
+
+        key = self._key(request, plan, route="cloud_image")
+        hit = get_cached(self._ctx.db, key)
+        if hit is not None:
+            return ImageAnswer(base64.b64decode(hit["image"]), hit["backend"], hit["model"])
+
+        body = {
+            "model": model,
+            "messages": self._messages(request),
+            "modalities": ["image", "text"],
+            "stream": False,
+        }
+        for tries in (1, 2):
+            answer, seconds, cost, estimated = self._send(request, plan, body)
+            image = _answer_image(answer)
+            if image is not None:
+                put_cached(
+                    self._ctx.db,
+                    key,
+                    {
+                        "image": base64.b64encode(image).decode("ascii"),
+                        "backend": "cloud",
+                        "model": model,
+                    },
+                )
+                return ImageAnswer(image, "cloud", model, seconds, cost, estimated)
+            self._ctx.log.warning("image answer for %s had no image (try %d)", request.step, tries)
+        raise ModelAnswerInvalid(
+            f"step {request.step}: {model} gave two answers without an image",
+            _content_text(answer),
+        )
+
+    # -- planning and checks -----------------------------------------------------------------
+
+    def _plan(self, request: ModelRequest) -> _Plan:
+        s = self._ctx.settings
+        steps = s.value("models.steps")
+        if request.step not in steps:
+            raise ModelRequestRefused(f"step {request.step} has no models.steps.{request.step}")
+        block = steps[request.step]
+        route = block.get("route", "local")
+        if route == "cloud":
+            if not self._cloud_on or self._cloud_url is None:
+                raise ModelRequestRefused(
+                    f"step {request.step} is routed to the cloud "
+                    f"(models.steps.{request.step}.route), but models.cloud.enabled is off"
+                )
+            model = request.model or block.get("cloud_model")
+            if not model:
+                raise ModelRequestRefused(
+                    f"step {request.step} has no models.steps.{request.step}.cloud_model"
+                )
+            self._check_known(model, cloud=True)
+            return _Plan("cloud", model, self._cloud_url)
+        model = request.model or s.value("models.local.model")
+        self._check_known(model, cloud=False)
+        return _Plan("local", model, self._local_url)
+
+    def _check_known(self, model: str, *, cloud: bool) -> None:
+        s = self._ctx.settings
+        if model not in s.value("models.families"):
+            raise ModelRequestRefused(f"unknown model id {model} (not in models.families)")
+        if cloud and model not in s.value("models.cloud.prices"):
+            raise ModelRequestRefused(f"unknown model id {model} (not in models.cloud.prices)")
+
+    def _check_images(self, request: ModelRequest) -> None:
+        max_px = int(self._ctx.settings.value("max_model_image_px"))
+        for i, data in enumerate(request.images):
+            _check_image(i, data, max_px)
+
+    @staticmethod
+    def _invalid(raw: str, schema: dict) -> str | None:
+        """Why `raw` isn't a valid answer, or None when it is."""
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            return "not JSON"
+        try:
+            jsonschema.validate(parsed, schema)
+        except jsonschema.ValidationError as e:
+            return f"doesn't match the schema: {e.message}"
+        return None
+
+    def _key(self, request: ModelRequest, plan: _Plan, *, route: str) -> str:
+        return cache_key(
+            [bytes(i) for i in request.images],
+            request.step,
+            plan.model,
+            request.prompt_version,
+            request.note,
+            request.attempt,
+            route=route,
+        )
+
+    @staticmethod
+    def _messages(request: ModelRequest) -> list[dict]:
+        parts: list[dict] = [{"type": "text", "text": request.text}]
+        for data in request.images:
+            url = "data:image/png;base64," + base64.b64encode(bytes(data)).decode("ascii")
+            parts.append({"type": "image_url", "image_url": {"url": url}})
+        return [{"role": "user", "content": parts}]
+
+    # -- sending -----------------------------------------------------------------------------
+
+    def _budget_check(self, request: ModelRequest, plan: _Plan) -> float:
+        """The time budget (local) or the caps (cloud); returns the call's estimated cost."""
+        ctx = self._ctx
+        if plan.backend == "local":
+            if request.run_id is not None:
+                verdict = check_time(ctx.db, ctx.settings, run_id=request.run_id)
+                if verdict.over:
+                    msg = (
+                        f"run {request.run_id} has used {verdict.used_s:.0f} s of its "
+                        f"{verdict.limit_s:.0f} s on the worker card "
+                        "(worker_card.max_minutes_per_night)"
+                    )
+                    ctx.log.warning("%s; %s not sent", msg, request.step)
+                    raise TimeBudgetReached(msg)
+            return 0.0
+        estimate = float(ctx.settings.value("models.cloud.prices")[plan.model]["max_usd_per_call"])
+        verdict = check_caps(
+            ctx.db,
+            ctx.settings,
+            estimate_usd=estimate,
+            budget=request.budget,
+            teacher_id=request.teacher_id,
+            run_id=request.run_id,
+        )
+        if not verdict.ok:
+            msg = (
+                f"the {verdict.cap} cap is reached: ${verdict.spent_usd:.2f} spent of "
+                f"${verdict.limit_usd:.2f}, and {request.step} could cost up to ${estimate:.2f}"
+            )
+            ctx.log.warning("%s; cloud call not made", msg)
+            raise CapReached(verdict.cap or "", msg)
+        return estimate
+
+    def _send(self, request: ModelRequest, plan: _Plan, body: dict):
+        """One answer from the server, with the settings' retries; books its time and cost.
+        Returns (answer, seconds, cost_usd, cost_estimated)."""
+        ctx = self._ctx
+        estimate = self._budget_check(request, plan)
+        if plan.backend == "cloud":
+            body = {**body, "usage": {"include": True}}
+            headers = {"Authorization": f"Bearer {ctx.env.require(KEY_NAME)}"}
+        else:
+            headers = {}
+        retries = int(ctx.settings.value("models.retries"))
+        last = ""
+        for attempt in range(retries + 1):
+            if attempt:
+                ctx.clock.sleep(RETRY_WAIT_S * attempt)
+            started = ctx.clock.now()
+            try:
+                answer = ctx.http.post_json(plan.url, body, headers=headers)
+            except HostNotAllowedError:
+                raise
+            except Exception as e:  # noqa: BLE001 - any failure to answer is a retry
+                last = self._scrub(f"{type(e).__name__}: {e}")
+                ctx.log.warning(
+                    "%s at %s did not answer (try %d of %d): %s",
+                    plan.model,
+                    plan.backend,
+                    attempt + 1,
+                    retries + 1,
+                    last,
+                )
+                continue
+            seconds = max(0.0, (ctx.clock.now() - started).total_seconds())
+            at = ctx.clock.now()
+            record_time(
+                ctx.db,
+                run_id=request.run_id,
+                teacher_id=request.teacher_id,
+                step=request.step,
+                backend=plan.backend,
+                model=plan.model,
+                seconds=seconds,
+                at=at,
+            )
+            cost, estimated = 0.0, False
+            if plan.backend == "cloud":
+                reported = _reported_cost(answer)
+                cost, estimated = (estimate, True) if reported is None else (reported, False)
+                record_spend(
+                    ctx.db,
+                    run_id=request.run_id,
+                    teacher_id=request.teacher_id,
+                    step=request.step,
+                    model=plan.model,
+                    dollars=cost,
+                    estimated=estimated,
+                    budget=request.budget,
+                    at=at,
+                    seconds=seconds,
+                )
+            return answer, seconds, cost, estimated
+        raise ModelUnavailable(
+            f"{plan.model} ({plan.backend}) did not answer {request.step} after "
+            f"{retries + 1} tries (models.retries {retries}): {last}"
+        )
+
+    def _scrub(self, text: str) -> str:
+        key = self._ctx.env.get(KEY_NAME)
+        return text.replace(key, "[key]") if key else text
+
+
+def make_model_client(ctx: Any) -> ModelClient:
+    """The model client for `ctx`; refuses a local endpoint off loopback (ConfigError)."""
+    return ModelClient(ctx)
+
