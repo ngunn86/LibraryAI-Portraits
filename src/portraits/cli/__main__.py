@@ -124,6 +124,7 @@ def load_commands(package: str = COMMANDS_PACKAGE) -> dict[str, Command]:
         try:
             module = importlib.import_module(f"{package}.{info.name}")
         except Exception as e:  # noqa: BLE001 - one broken command mustn't break the others
+            # Registered under its module name: by convention cli/commands/<name>.py is <name>.
             found.setdefault(info.name, _broken(info.name, e))
             continue
         command = getattr(module, "COMMAND", None)
