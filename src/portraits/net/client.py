@@ -318,6 +318,7 @@ class HttpClient:
         self.cache_dir = Path(cache_dir)
         self.record_dir = Path(fixture_dir) / "recorded" if fixture_dir is not None else None
         self._allow = _Allowlist(settings, env)
+        self._comfyui = _host_port(settings.value("models.comfyui.endpoint"))[:2]
         self._agent = user_agent(settings, env)
         self._secrets = [env.get(n) for n in SECRET_NAMES if env.get(n)]
         self._pacing = settings.value("sources.pacing")
@@ -362,6 +363,28 @@ class HttpClient:
         content = json.dumps(body).encode("utf-8")
         sent = {"content-type": "application/json", **dict(headers or {})}
         resp = self._send("POST", url, host, sent, content)
+        if not resp.ok:
+            raise HttpStatusError(url, resp.status)
+        return resp.json()
+
+    def post_file(
+        self,
+        url: str,
+        files: Mapping[str, Any],
+        data: Mapping[str, str] | None = None,
+        *,
+        headers: Mapping[str, str] | None = None,
+    ) -> Any:
+        """One multipart/form-data POST (httpx's `files`, `data`), only to ComfyUI's endpoint
+        (F-19's edit fallback); sent once, like `post_json`. Returns the answer's JSON."""
+        host = self._allow.check(url)
+        if _host_port(url)[:2] != self._comfyui:
+            raise HostNotAllowedError(f"{host}: files are uploaded only to models.comfyui.endpoint")
+        if self.mode == "replay":
+            raise NoRecordingError(f"replay mode records no POST: {url}")
+        form = httpx.Request("POST", url, files=dict(files), data=dict(data or {}))
+        sent = {**dict(headers or {}), "content-type": form.headers["content-type"]}
+        resp = self._send("POST", url, host, sent, form.read())
         if not resp.ok:
             raise HttpStatusError(url, resp.status)
         return resp.json()
