@@ -66,29 +66,46 @@ def claim(conn: sqlite3.Connection, worker: str, now: datetime | None = None) ->
     )
 
 
-def _update(conn: sqlite3.Connection, sql: str, args: tuple) -> None:
-    conn.execute(sql, args)
+def _update(
+    conn: sqlite3.Connection, sets: str, args: tuple, job_id: int, worker: str | None
+) -> bool:
+    """Update a running job (held by `worker`, when given); False if it isn't held any more.
+
+    After `reclaim_stale` a slow old worker may still be running: its writes then change nothing,
+    and the False tells it to stop.
+    """
+    sql = f"UPDATE jobs SET {sets} WHERE job_id = ? AND status = 'running'"
+    params = (*args, job_id)
+    if worker is not None:
+        sql += " AND worker = ?"
+        params = (*params, worker)
+    cur = conn.execute(sql, params)
     conn.commit()
+    return cur.rowcount > 0
 
 
-def heartbeat(conn: sqlite3.Connection, job_id: int, now: datetime | None = None) -> None:
+def heartbeat(
+    conn: sqlite3.Connection, job_id: int, now: datetime | None = None, *, worker: str | None = None
+) -> bool:
     """The worker is still on the job."""
-    _update(conn, "UPDATE jobs SET heartbeat_at = ? WHERE job_id = ?", (utc_iso(now), job_id))
+    return _update(conn, "heartbeat_at = ?", (utc_iso(now),), job_id, worker)
 
 
-def set_step(conn: sqlite3.Connection, job_id: int, step: str) -> None:
+def set_step(
+    conn: sqlite3.Connection, job_id: int, step: str, *, worker: str | None = None
+) -> bool:
     """Record the job's last finished step, where it resumes after a crash."""
-    _update(conn, "UPDATE jobs SET step = ? WHERE job_id = ?", (step, job_id))
+    return _update(conn, "step = ?", (step,), job_id, worker)
 
 
-def finish(conn: sqlite3.Connection, job_id: int) -> None:
-    _update(conn, "UPDATE jobs SET status = 'done' WHERE job_id = ?", (job_id,))
+def finish(conn: sqlite3.Connection, job_id: int, *, worker: str | None = None) -> bool:
+    return _update(conn, "status = 'done'", (), job_id, worker)
 
 
-def fail(conn: sqlite3.Connection, job_id: int, error: str) -> None:
-    _update(
-        conn, "UPDATE jobs SET status = 'failed', error = ? WHERE job_id = ?", (str(error), job_id)
-    )
+def fail(
+    conn: sqlite3.Connection, job_id: int, error: str, *, worker: str | None = None
+) -> bool:
+    return _update(conn, "status = 'failed', error = ?", (str(error),), job_id, worker)
 
 
 def reclaim_stale(conn: sqlite3.Connection, now: datetime, timeout_s: float) -> list[int]:

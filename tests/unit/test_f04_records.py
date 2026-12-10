@@ -137,3 +137,50 @@ def test_f04_make_test_ctx_refuses_an_unknown_part_and_keeps_log_records():
     assert ctx.log.records == [("info", "teacher charles-fillmore")]
     with pytest.raises(PortRefused, match="ctx.http.download"):
         ctx.http.download("https://example.org/")
+
+
+def test_f04_a_worker_that_lost_its_job_to_reclaim_changes_nothing_and_is_told():
+    from datetime import timedelta
+
+    from portraits.db.queue import (
+        claim,
+        enqueue,
+        fail,
+        finish,
+        heartbeat,
+        reclaim_stale,
+        set_step,
+    )
+    from portraits.db.store import open_test_db
+
+    conn = open_test_db()
+    job_id = enqueue(conn, "teacher", {"teacher_id": "emma-curtis-hopkins"})
+    assert claim(conn, "w1", now=T0).id == job_id
+    assert set_step(conn, job_id, "gather", worker="w1") is True
+    assert reclaim_stale(conn, T0 + timedelta(seconds=200), 60) == [job_id]
+    assert claim(conn, "w2", now=T0 + timedelta(seconds=201)).id == job_id
+    assert set_step(conn, job_id, "precheck", worker="w2") is True
+
+    # The slow old worker wakes up: none of its writes land, and each says so.
+    assert heartbeat(conn, job_id, now=T0 + timedelta(seconds=202), worker="w1") is False
+    assert set_step(conn, job_id, "draft", worker="w1") is False
+    assert finish(conn, job_id, worker="w1") is False
+    assert fail(conn, job_id, "boom", worker="w1") is False
+    row = conn.execute("SELECT status, worker, step, error FROM jobs").fetchone()
+    assert tuple(row) == ("running", "w2", "precheck", None)
+
+    # A finished job takes no more writes, with or without a worker named.
+    assert finish(conn, job_id, worker="w2") is True
+    assert set_step(conn, job_id, "late") is False
+    assert fail(conn, job_id, "late") is False
+    row = conn.execute("SELECT status, step FROM jobs").fetchone()
+    assert tuple(row) == ("done", "precheck")
+
+
+def test_f04_put_cached_refuses_none():
+    from portraits.db.cache import put_cached
+    from portraits.db.store import open_test_db
+
+    conn = open_test_db()
+    with pytest.raises(ValueError):
+        put_cached(conn, "k", None)
