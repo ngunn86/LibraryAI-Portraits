@@ -59,6 +59,29 @@ def _normalise(text: str) -> str:
     return re.sub(r"[^a-z0-9.]+", " ", text.lower()).strip()
 
 
+# Ruling (2026-12-09): a public domain statement negated or hedged in its own clause is refused.
+_NEGATION_OR_HEDGE = re.compile(
+    r"\b(?:not|no longer|never|non|neither|cannot|\w+n['\u2019 ]t"
+    r"|may be|might be|possibly|probably|unlikely)\b"
+)
+_PUBLIC_DOMAIN = re.compile(r"\bpublic[\s-]+domain\b")
+# A clause ends at ";" or at ". ", but not after a one-letter abbreviation ("U.S. public domain").
+_CLAUSE_END = re.compile(r"(?<!\b\w)\.\s|;")
+
+
+def _negated_public_domain(lowered: str) -> bool:
+    """True when a clause negates or hedges "public domain", or says "public domain: no"."""
+    for clause in _CLAUSE_END.split(lowered):
+        found = _PUBLIC_DOMAIN.search(clause)
+        if not found:
+            continue
+        if _NEGATION_OR_HEDGE.search(clause[: found.start()]):
+            return True
+        if re.search(r"\bpublic[\s-]+domain\s*:\s*no\b", clause):
+            return True
+    return False
+
+
 def _refused(reason: str) -> _One:
     return _One(_REFUSED_RANK, None, reason)
 
@@ -93,8 +116,8 @@ def _classify_one(statement: str) -> _One:
     if re.search(r"\bgfdl\b|gnu free documentation", text):
         return _refused("GFDL alone")
 
-    if re.search(r"\bnot\b[^.]*\bpublic domain\b", text):
-        return _refused("says the work is not in the public domain")
+    if _negated_public_domain(lowered):
+        return _refused("negates or hedges its public domain statement")
 
     if re.search(r"\bcc0\b|\bcc zero\b", text):
         return _One(0, "cc0", None)
