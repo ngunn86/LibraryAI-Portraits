@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nexus-portraits:contracts:portraits-package:1",
+  "title": "Outgoing/<teacher_id>/<package>/manifest.json: one finished portrait for Library-AI",
+  "description": "Contract \"nexus portraits package 1\", draft 1 (2026-12-09), defined by Nexus Portraits (OUT-15, D-76) and proposed to Library-AI Rev1; not yet adopted by Rev1. Modelled on library-pipeline's book package (its contracts/package.schema.json, draft 1, 2026-12-08). A package is a folder /archive/portraits/Outgoing/<teacher_id>/<portrait_id>-v<N>/ (N = 1, 2, ..., counting re-issues of the same portrait) holding the portrait's files and this manifest, written last: a folder without its manifest is not finished. The workstation's ship account copies packages to the library's intake bucket under portraits/<teacher_id>/<package>/, files first and manifests last, never overwriting. Packages are never changed: a re-issue of the same portrait (for example with a corrected record, possibly keeping the same files) is a new package, the next version, naming the one it supersedes. The tool's own field names are kept; the mapping to Rev1's words (PORT-041) is in portraits-package.md. $defs/answer is the second document of this contract: the tool's answer to a library request it carried out or refused, or to a decision it couldn't apply, shipped as portraits/_answers/<item_id>.json.",
+  "type": "object",
+  "required": ["contract", "package", "made", "supersedes", "request_id", "teacher", "portrait", "source", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "contract": { "const": "nexus portraits package 1" },
+    "package": {
+      "$ref": "#/$defs/package_name",
+      "description": "The folder's name: <portrait_id>-v<N>, N = 1 for the portrait's first package and one more for each re-issue (not a file's hash: a re-issue with a corrected record can keep the same files)."
+    },
+    "made": { "type": "string", "format": "date-time", "description": "When the package was made." },
+    "supersedes": {
+      "oneOf": [{ "$ref": "#/$defs/package_name" }, { "type": "null" }],
+      "description": "The previous version's folder name (<portrait_id>-v<N-1>) of the same portrait that this one re-issues, for example after a corrected record or credit; null for a new portrait (v1). The library treats it as a new version of that portrait; if any file's checksum changed, the portrait goes back to the queue. A remake of a portrait is never a re-issue: it gets a new portrait_id (OUT-11)."
+    },
+    "request_id": {
+      "oneOf": [{ "$ref": "#/$defs/item_id" }, { "type": "null" }],
+      "description": "The id of the library's outbox item (try_again, another_original or try_link) this portrait answers (OUT-16, IN-06); null when the tool made it on its own run. The library closes that request when it takes the package."
+    },
+    "teacher": { "$ref": "#/$defs/teacher" },
+    "portrait": { "$ref": "#/$defs/portrait" },
+    "source": { "$ref": "#/$defs/source" },
+    "files": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 8,
+      "description": "Every other file in the package, each checked by the library against its SHA-256 before it takes the package. Always the original and the four versions; the viewing copy, the enhanced copy and the mask as OUT-11 lists them. One file per role.",
+      "items": { "$ref": "#/$defs/file" },
+      "allOf": [
+        { "contains": { "properties": { "role": { "const": "original" } } } },
+        { "contains": { "properties": { "role": { "const": "white-1000" } } } },
+        { "contains": { "properties": { "role": { "const": "white-500" } } } },
+        { "contains": { "properties": { "role": { "const": "bw-1000" } } } },
+        { "contains": { "properties": { "role": { "const": "bw-500" } } } }
+      ]
+    }
+  },
+  "$defs": {
+    "teacher_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Stable slug from library-pipeline's collection/authors.csv (D-22, IN-12), e.g. charles-fillmore. The shared teacher identity Rev1 matches its people records by (DATA-011)."
+    },
+    "portrait_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-[0-9]+$",
+      "description": "<teacher_id>-<n>, never reused (OUT-11)."
+    },
+    "package_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-[0-9]+-v[1-9][0-9]*$"
+    },
+    "item_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,100}$",
+      "description": "An outbox item's id, made by the library (OUT-16). Safe as a file name."
+    },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "nullable_url": { "oneOf": [{ "type": "string", "format": "uri" }, { "type": "null" }] },
+    "licence_kind": {
+      "enum": ["public_domain", "cc0", "no_known_restrictions", "cc_by", "cc_by_sa"],
+      "description": "A machine word for the licence, beside the licence as written. Rev1's PORT-090 licence words are public_domain, cc0, cc_by and cc_by_sa; no_known_restrictions (the LoC's statement) is tier 1 like public domain (SRC-02)."
+    },
+    "teacher": {
+      "type": "object",
+      "required": ["teacher_id", "name", "born", "died", "wikidata_qid", "lcnaf_id", "ids_from", "dates_from"],
+      "additionalProperties": false,
+      "properties": {
+        "teacher_id": { "$ref": "#/$defs/teacher_id" },
+        "name": { "type": "string", "minLength": 1, "description": "Exactly as collection/authors.csv has it." },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "born": { "oneOf": [{ "type": "integer" }, { "type": "null" }] },
+        "died": { "oneOf": [{ "type": "integer" }, { "type": "null" }] },
+        "wikidata_qid": { "oneOf": [{ "type": "string", "pattern": "^Q[0-9]+$" }, { "type": "null" }] },
+        "lcnaf_id": {
+          "oneOf": [{ "type": "string", "pattern": "^n[a-z]?[0-9]+$" }, { "type": "null" }],
+          "description": "The Library of Congress name authority id (IN-13)."
+        },
+        "ids_from": { "enum": ["list", "resolved_by_tool", "none"], "description": "Where wikidata_qid and lcnaf_id came from (SRC-06b)." },
+        "dates_from": { "enum": ["list", "wikidata_and_loc", "none"], "description": "Where born and died came from (IN-13)." }
+      }
+    },
+    "approx_date": {
+      "type": "object",
+      "required": ["value", "precision", "from"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "oneOf": [{ "type": "integer", "description": "A year." }, { "type": "null" }] },
+        "precision": { "enum": ["year", "circa", "decade", "unknown"] },
+        "from": { "enum": ["source", "estimate", "library"], "description": "The source's own date, the pre-check's age estimate plus the birth year, or the library's correction carried forward (PIP-18)." }
+      }
+    },
+    "portrait": {
+      "type": "object",
+      "required": ["portrait_id", "photograph_id", "replaces", "replaces_waiting", "approx_date", "best_known", "created", "recipe_version", "recipe_hash", "attempt", "enhanced_used", "made_with", "check"],
+      "additionalProperties": false,
+      "properties": {
+        "portrait_id": { "$ref": "#/$defs/portrait_id" },
+        "photograph_id": { "type": "string", "minLength": 1, "description": "All copies of one photograph share it (PIP-15, PIP-20)." },
+        "replaces": {
+          "oneOf": [{ "$ref": "#/$defs/portrait_id" }, { "type": "null" }],
+          "description": "Set only when this portrait is offered in place of an APPROVED one: a clearly better copy, a remake asked for by try_again, or a different photograph that ranks above it (PIP-17, D-61). The approved one stays until the library approves this one: that approval is the swap, the old one becomes replaced, and main passes to the new one if the old one was main."
+        },
+        "replaces_waiting": {
+          "oneOf": [{ "$ref": "#/$defs/portrait_id" }, { "type": "null" }],
+          "description": "Set when this portrait takes over from one still WAITING in the library's queue: a remake on try_again or a better copy (OUT-07). The library withdraws that queue item at once and marks it replaced by this portrait. Never set together with replaces."
+        },
+        "approx_date": { "$ref": "#/$defs/approx_date" },
+        "best_known": {
+          "type": "object",
+          "required": ["value", "from"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": "boolean" },
+            "from": { "enum": ["tool", "library"] }
+          },
+          "description": "Wikidata's main image or a copy of it (PIP-16); from library when the library's correction is carried forward."
+        },
+        "created": { "type": "string", "format": "date-time", "description": "When the portrait was published locally (F-24)." },
+        "recipe_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "E.g. 0.5.0." },
+        "recipe_hash": { "type": "string", "pattern": "^[a-f0-9]{12,64}$", "description": "The settings' recipe_hash (config.py), so two portraits made under the same values can be told apart from others." },
+        "attempt": { "type": "integer", "minimum": 1, "description": "Which attempt on this original this draft is; the library shows it in the queue (PORT-060)." },
+        "enhanced_used": { "type": "boolean", "description": "Whether the enhanced copy was used for the versions (PIP-13)." },
+        "made_with": {
+          "type": "object",
+          "required": ["enhance_route", "models", "cost_usd"],
+          "additionalProperties": false,
+          "description": "How it was made (PIP-24, PIP-25). Shown to the admin; never needed for approval.",
+          "properties": {
+            "enhance_route": {
+              "enum": ["local_chain", "edit_fallback", "cloud_edit", "none"],
+              "description": "local_chain: descreen and clean-up, Real-ESRGAN x4plus, BiRefNet; edit_fallback: Qwen-Image-Edit-2511 through ComfyUI; cloud_edit: the OpenRouter image model; none: the enhanced copy couldn't be made."
+            },
+            "models": {
+              "type": "object",
+              "additionalProperties": { "type": "string" },
+              "description": "The model per step, e.g. check, cutout, upscale, edit.",
+              "examples": [{ "check": "qwen3.8-27b", "cutout": "birefnet-hr-matting", "upscale": "realesrgan-x4plus" }]
+            },
+            "cost_usd": { "type": "number", "minimum": 0, "description": "Cloud spend on this portrait; 0 when every step ran locally." }
+          }
+        },
+        "check": {
+          "type": "object",
+          "required": ["result", "notes"],
+          "additionalProperties": false,
+          "description": "The draft check (PIP-07 onward). Only passed drafts become packages.",
+          "properties": {
+            "result": { "const": "passed" },
+            "notes": { "type": "string", "maxLength": 2000, "description": "The check's notes in plain words, for the queue." }
+          }
+        }
+      },
+      "not": {
+        "properties": { "replaces": { "type": "string" }, "replaces_waiting": { "type": "string" } },
+        "required": ["replaces", "replaces_waiting"]
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "The original's record (SRC-08, D-14). Field names unchanged from the withdrawn portraits API's Source record.",
+      "required": ["source", "source_id", "item_url", "file_url", "title", "creator", "date", "licence", "licence_kind", "licence_url", "licence_tier", "credit", "matched_by", "matched_to", "match_evidence", "medium"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "enum": ["commons", "loc", "wellcome"] },
+        "source_id": { "type": "string", "minLength": 1, "description": "The Commons file name, the LoC item id or the Wellcome work id." },
+        "item_url": { "type": "string", "format": "uri" },
+        "file_url": { "type": "string", "format": "uri" },
+        "title": { "type": "string", "minLength": 1 },
+        "creator": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "date": { "oneOf": [{ "type": "string" }, { "type": "null" }] },
+        "licence": { "type": "string", "minLength": 1, "description": "As the source gives it." },
+        "licence_kind": { "$ref": "#/$defs/licence_kind" },
+        "licence_url": { "$ref": "#/$defs/nullable_url" },
+        "licence_tier": { "enum": [1, 2], "description": "SRC-02: 1 = public domain, CC0 or no known restrictions; 2 = CC BY or CC BY-SA." },
+        "credit": { "type": "string", "minLength": 1, "description": "The credit line (SRC-11)." },
+        "matched_by": { "enum": ["wikidata_p18", "commons_p180", "name_dates", "lcnaf_id", "owner_link"], "description": "SRC-03; owner_link = a library try_link (SRC-04)." },
+        "matched_to": { "type": "string", "minLength": 1, "description": "The Wikidata id, LoC name id or name heading that matched." },
+        "match_evidence": { "type": "string", "minLength": 1 },
+        "medium": { "enum": ["photograph", "engraving", "drawing", "painting", "other"], "description": "From the pre-check (PIP-02, D-47)." }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": ["name", "role", "sha256", "bytes", "format", "width", "height", "licence", "licence_kind", "licence_url", "credit"],
+      "additionalProperties": false,
+      "description": "One file of the portrait (OUT-11), with its own licence and credit (SRC-11, D-48).",
+      "properties": {
+        "name": { "type": "string", "pattern": "^(original\\.[a-z0-9]{2,5}|original-view\\.png|white-1000\\.png|white-500\\.png|bw-1000\\.png|bw-500\\.png|enhanced\\.png|mask\\.png)$" },
+        "role": { "enum": ["original", "original-view", "white-1000", "white-500", "bw-1000", "bw-500", "enhanced", "mask"] },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 1 },
+        "format": { "enum": ["png", "jpeg", "tiff", "gif", "webp"] },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "licence": { "type": "string", "minLength": 1, "description": "The original's own licence for original and original-view; CC0 1.0, CC BY 4.0 or CC BY-SA 4.0 for the adaptations (SRC-11)." },
+        "licence_kind": { "$ref": "#/$defs/licence_kind" },
+        "licence_url": { "$ref": "#/$defs/nullable_url" },
+        "credit": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "role": { "const": "original" } } }, "then": { "properties": { "name": { "pattern": "^original\\." } } } },
+        { "if": { "properties": { "role": { "not": { "const": "original" } } } }, "then": { "properties": { "name": { "pattern": "^(original-view|white-1000|white-500|bw-1000|bw-500|enhanced|mask)\\.png$" }, "format": { "const": "png" } } } },
+        { "if": { "properties": { "role": { "enum": ["white-1000", "bw-1000"] } } }, "then": { "properties": { "width": { "const": 1000 }, "height": { "const": 1000 } } } },
+        { "if": { "properties": { "role": { "enum": ["white-500", "bw-500"] } } }, "then": { "properties": { "width": { "const": 500 }, "height": { "const": 500 } } } }
+      ]
+    },
+    "answer": {
+      "title": "Outgoing/_answers/<item_id>.json: the tool's answer to one outbox item",
+      "description": "Written when a library request ends (done or refused) or a decision can't apply (conflict). Shipped to portraits/_answers/<item_id>.json, never changed. A done request's portrait arrives as its own package, whose request_id names the same item; the library takes the answer with or after that package.",
+      "type": "object",
+      "required": ["contract", "item_id", "item_kind", "teacher_id", "portrait_id", "outcome", "result_portrait_id", "refused_reason", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "contract": { "const": "nexus portraits answer 1" },
+        "item_id": { "$ref": "#/$defs/item_id" },
+        "item_kind": { "enum": ["approve", "turn_down", "set_main", "correct", "try_again", "another_original", "try_link"] },
+        "teacher_id": { "$ref": "#/$defs/teacher_id" },
+        "portrait_id": { "oneOf": [{ "$ref": "#/$defs/portrait_id" }, { "type": "null" }] },
+        "outcome": {
+          "enum": ["done", "refused", "conflict"],
+          "description": "done: a request produced a new portrait (result_portrait_id; its package carries request_id). refused: a request produced nothing (refused_reason). conflict: the item couldn't apply in the portrait's state as the tool has it (for example approve on a replaced portrait); nothing changed."
+        },
+        "result_portrait_id": { "oneOf": [{ "$ref": "#/$defs/portrait_id" }, { "type": "null" }] },
+        "refused_reason": {
+          "oneOf": [
+            { "enum": ["crop_note", "outline_note", "licence_refused", "licence_held", "precheck_failed", "draft_failed", "no_candidates", "cap_reached", "bad_link"] },
+            { "type": "null" }
+          ],
+          "description": "IN-06's eight codes, plus bad_link: a try_link outside the adopted sources' accepted forms (SRC-04), which the old API refused with 422 at once."
+        },
+        "message": { "type": "string", "maxLength": 1000, "description": "Plain words for the admin." },
+        "at": { "type": "string", "format": "date-time" }
+      },
+      "allOf": [
+        { "if": { "properties": { "outcome": { "const": "done" } } }, "then": { "properties": { "item_kind": { "enum": ["try_again", "another_original", "try_link"] }, "result_portrait_id": { "type": "string" }, "refused_reason": { "type": "null" } } } },
+        { "if": { "properties": { "outcome": { "const": "refused" } } }, "then": { "properties": { "item_kind": { "enum": ["try_again", "another_original", "try_link"] }, "result_portrait_id": { "type": "null" }, "refused_reason": { "type": "string" } } } },
+        { "if": { "properties": { "outcome": { "const": "conflict" } } }, "then": { "properties": { "result_portrait_id": { "type": "null" }, "refused_reason": { "type": "null" } } } }
+      ]
+    }
+  }
+}

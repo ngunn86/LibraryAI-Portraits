@@ -107,6 +107,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+
+from portraits import __version__
 from portraits.config import (
     RECIPE_HASHES,
     RECIPE_VERSION,
@@ -116,8 +118,6 @@ from portraits.config import (
     paths,
     recipe_hash,
 )
-
-from portraits import __version__
 
 REPO = Path(__file__).resolve().parents[2]
 
