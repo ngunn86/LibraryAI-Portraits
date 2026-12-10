@@ -171,3 +171,25 @@ def test_f35_a_list_id_that_matches_is_kept_the_rest_is_filled_and_a_second_sync
     again = h.teacher(conn, "annie-rix-militz")
     assert {k: again[k] for k in row if k not in ("list_row", "last_seen")} == {
         k: row[k] for k in row if k not in ("list_row", "last_seen")}
+
+
+# --- Review should-fix: the list's years contradict what the tool found ---------------------
+
+
+def test_f35_list_years_that_contradict_the_tools_drop_its_ids_and_search_again(tmp_path):
+    from portraits.teachers.sync import sync_teachers
+
+    conn = h.open_db(tmp_path / "db")
+    undated = h.authors_csv("Annie Rix Militz,,,US,New Thought,1,active,20,,,,,")
+    sync_teachers(conn, undated, client=h.make_client(tmp_path, h.Transport(), name="a"),
+                  commit="1" * 40, now=NOW, enrich=True)
+    assert h.teacher(conn, "annie-rix-militz")["ids_from"] == "resolved_by_tool"
+
+    other = h.authors_csv("Annie Rix Militz,,1860-1930,US,New Thought,1,active,20,,,,,")
+    report = sync_teachers(conn, other, client=h.make_client(tmp_path, h.Transport(), name="b"),
+                           commit="2" * 40, now=NOW, enrich=True)
+
+    row = h.teacher(conn, "annie-rix-militz")
+    assert (row["wikidata_qid"], row["lcnaf_id"], row["ids_from"]) == (None, None, "none")
+    assert (row["born"], row["died"], row["dates_from"]) == (1860, 1930, "list")
+    assert report.eligibility["annie-rix-militz"] == "lcnaf_or_years"

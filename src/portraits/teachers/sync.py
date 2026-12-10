@@ -230,7 +230,7 @@ def _years_compatible(row: AuthorRow, t: dict) -> bool:
 
 def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
     """The list fields to store for a row. Ids or years the tool found itself (IN-13) are kept
-    when the list gives none of its own."""
+    while the list gives nothing that contradicts them."""
     qid = row.wikidata_qid if check is not None and check.accepted else None
     values = {
         "aliases": json.dumps(row.aliases, ensure_ascii=False),
@@ -246,12 +246,14 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
     if old is not None:
         # The list gives nothing that contradicts what the tool found (it may give part of
         # it, such as one year): the tool's values stay, so the teacher isn't searched again.
-        if (not row.wikidata_qid and row.lcnaf_id in (None, old["lcnaf_id"])
+        # Ids the tool found agreed with the years it had then; years the list now gives
+        # differently drop them (IN-13: both agree), and the teacher is searched again.
+        years_hold = row.born in (None, old["born"]) and row.died in (None, old["died"])
+        if (not row.wikidata_qid and row.lcnaf_id in (None, old["lcnaf_id"]) and years_hold
                 and old["ids_from"] not in (None, "list", "none")):
             for f in ("wikidata_qid", "lcnaf_id", "ids_from"):
                 values[f] = old[f]
-        if (row.born in (None, old["born"]) and row.died in (None, old["died"])
-                and old["dates_from"] not in (None, "list", "none")):
+        if years_hold and old["dates_from"] not in (None, "list", "none"):
             for f in ("born", "died", "dates_from"):
                 values[f] = old[f]
     return values
