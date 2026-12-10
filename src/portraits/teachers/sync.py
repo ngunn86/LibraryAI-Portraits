@@ -12,6 +12,7 @@ from typing import Any
 from portraits.db.store import utc_iso
 from portraits.sources.wikidata import IdCheck, check_id, normalise_name
 from portraits.teachers.authors import AuthorRow, parse_authors
+from portraits.teachers.enrich import enrich_teacher, needs_enrichment
 
 # The list fields a sync writes; a change in any of them (the name aside) is an update.
 _LIST_FIELDS = ("aliases", "born", "died", "wikidata_qid", "lcnaf_id", "ids_from", "dates_from",
@@ -50,13 +51,23 @@ def slugify(name: str) -> str:
 
 
 def sync_teachers(
-    conn: sqlite3.Connection, csv_text: str | bytes, *, client: Any, commit: str, now: datetime
+    conn: sqlite3.Connection,
+    csv_text: str | bytes,
+    *,
+    client: Any,
+    commit: str,
+    now: datetime,
+    enrich: bool = False,
 ) -> SyncReport:
     """Read the list and bring the teachers table in line with it, in one transaction.
 
     A broken file raises F-02's `AuthorsFileError` before any request or write (IN-03). The
     list's Wikidata ids are checked (SRC-06a) before anything is written, so a failed request
     also leaves the table as it was.
+
+    With `enrich` (F-35, IN-13), each synced teacher still lacking a Wikidata id or a year is
+    then enriched, one teacher per commit, and its eligibility worked out again. A teacher whose
+    list id was refused isn't: the owner's id may be wrong (SRC-06a), so it stays skipped.
     """
     read = parse_authors(csv_text, current_year=now.year)
     report = SyncReport(commit=commit)
@@ -74,6 +85,7 @@ def sync_teachers(
     matches = _match(read.rows, teachers, checks)
     ids = {t["teacher_id"] for t in teachers}
     stamp = utc_iso(now)
+    synced: list[str] = []
 
     with conn:
         for row in read.rows:
@@ -119,6 +131,8 @@ def sync_teachers(
                     "field": "wikidata_qid", "value": row.wikidata_qid, "reason": check.reason,
                 })
             report.eligibility[teacher_id] = _eligibility(values, refused)
+            if not refused:
+                synced.append(teacher_id)
 
         matched = {t["teacher_id"] for t in matches.values()}
         held = _held_by_problems(read.problems, teachers, matched)
@@ -130,7 +144,23 @@ def sync_teachers(
                 conn.execute("UPDATE teachers SET on_list = 0 WHERE teacher_id = ?",
                              (t["teacher_id"],))
                 report.left_list.append(t["teacher_id"])
+
+    if enrich:
+        _enrich(conn, client, synced, report)
     return report
+
+
+def _enrich(conn: sqlite3.Connection, client: Any, teacher_ids: list[str],
+            report: SyncReport) -> None:
+    for teacher_id in teacher_ids:
+        row = dict(conn.execute("SELECT * FROM teachers WHERE teacher_id = ?",
+                                (teacher_id,)).fetchone())
+        if not needs_enrichment(row):
+            continue
+        enrich_teacher(conn, client, teacher_id)
+        row = dict(conn.execute("SELECT * FROM teachers WHERE teacher_id = ?",
+                                (teacher_id,)).fetchone())
+        report.eligibility[teacher_id] = _eligibility(row, False)
 
 
 def _match(rows: list[AuthorRow], teachers: list[dict], checks: dict[int, IdCheck]
@@ -214,11 +244,14 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
         "notes": row.notes,  # owner-only (IN-05): stored, never read for matching
     }
     if old is not None:
-        if (not row.wikidata_qid and not row.lcnaf_id
+        # The list gives nothing that contradicts what the tool found (it may give part of
+        # it, such as one year): the tool's values stay, so the teacher isn't searched again.
+        if (not row.wikidata_qid and row.lcnaf_id in (None, old["lcnaf_id"])
                 and old["ids_from"] not in (None, "list", "none")):
             for f in ("wikidata_qid", "lcnaf_id", "ids_from"):
                 values[f] = old[f]
-        if values["dates_from"] == "none" and old["dates_from"] not in (None, "list", "none"):
+        if (row.born in (None, old["born"]) and row.died in (None, old["died"])
+                and old["dates_from"] not in (None, "list", "none")):
             for f in ("born", "died", "dates_from"):
                 values[f] = old[f]
     return values
