@@ -101,3 +101,28 @@ def test_f19_an_empty_note_and_no_note_share_a_cache_key():
     keys = {route._key(orig, route.CopyOptions(note=n), "v1", settings) for n in (None, "")}
     assert len(keys) == 1
     assert route._key(orig, route.CopyOptions(note="x"), "v1", settings) not in keys
+
+
+@pytest.mark.parametrize(
+    "name, value",
+    [
+        ("restore.edit_fallback.model", "another-edit-model"),
+        ("models.cloud.image_model", "another/image-model"),
+        ("restore.upscaler.file", "/models/other-x4.onnx"),
+        ("restore.matte.file", "/models/other-matte.onnx"),
+    ],
+)
+def test_f19_a_changed_model_changes_the_cache_key(name, value):
+    orig = SimpleNamespace(sha256="ab" * 32)
+    settings = load_settings()
+    base = route._key(orig, route.CopyOptions(), "v1", settings)
+    changed = SimpleNamespace(value=lambda k: value if k == name else settings.value(k))
+    assert route._key(orig, route.CopyOptions(), "v1", changed) != base
+
+
+def test_f19_the_workflow_name_is_in_the_cache_key(monkeypatch):
+    orig = SimpleNamespace(sha256="ab" * 32)
+    settings = load_settings()
+    base = route._key(orig, route.CopyOptions(), "v1", settings)
+    monkeypatch.setattr(route, "WORKFLOW", edit_fallback.WORKFLOW.with_name("other.json"))
+    assert route._key(orig, route.CopyOptions(), "v1", settings) != base

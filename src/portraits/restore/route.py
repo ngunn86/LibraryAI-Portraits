@@ -512,14 +512,23 @@ class _Run:
 def _key(original, opts: CopyOptions, version: str, settings) -> str:
     threshold = int(settings.value("restore.edit_fallback.damage_threshold"))
     order = "edit-first" if DAMAGE[opts.damage] >= threshold else "chain-first"
+    # every model that can make the copy or its cut-out, so a changed one makes a new outcome
+    models = "|".join(
+        [
+            _model_name(settings, "restore.upscaler"),
+            _model_name(settings, "restore.matte"),
+            str(settings.value("restore.edit_fallback.model")),
+            str(settings.value("models.cloud.image_model")),
+        ]
+    )
     return cache_key(
         [original.sha256],
         STEP,
-        None,
+        models,
         version,
         opts.note or None,
         opts.attempt,
-        route=f"make_copy/{opts.force_route or 'auto'}/{order}",
+        route=f"make_copy/{opts.force_route or 'auto'}/{order}/{WORKFLOW.name}",
     )
 
 
