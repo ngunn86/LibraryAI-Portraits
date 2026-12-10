@@ -147,3 +147,14 @@ def test_f31_a_refused_wikidata_id_never_matches_another_teacher(monkeypatch):
     rows = {r["teacher_id"]: dict(r) for r in conn.execute("SELECT * FROM teachers")}
     assert report.added == ["bo-day"] and report.renamed == []
     assert rows["ann-lee"]["name"] == "Ann Lee" and rows["bo-day"]["wikidata_qid"] is None
+
+
+def test_f31_notes_hold_the_rows_stream_and_tier():
+    # Ruling: IN-01's notes are stored, in the column 0003_f31_teacher_notes.sql adds.
+    conn = open_test_db()
+    text = "name,dates,status,stream,tier\nAnn Lee,1800-1850,active,Unity,2\nBo Day,,active,,\n"
+    sync_teachers(conn, text, client=NoNetwork(), commit="c", now=NOW)
+    notes = dict(conn.execute("SELECT teacher_id, notes FROM teachers").fetchall())
+    assert notes == {"ann-lee": "Stream: Unity; Tier: 2", "bo-day": ""}
+    again = sync_teachers(conn, text, client=NoNetwork(), commit="c", now=NOW)
+    assert sorted(again.unchanged) == ["ann-lee", "bo-day"]

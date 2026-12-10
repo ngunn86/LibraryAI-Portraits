@@ -15,7 +15,7 @@ from portraits.teachers.authors import AuthorRow, parse_authors
 
 # The list fields a sync writes; a change in any of them (the name aside) is an update.
 _LIST_FIELDS = ("aliases", "born", "died", "wikidata_qid", "lcnaf_id", "ids_from", "dates_from",
-                "key_works")
+                "key_works", "notes")
 
 
 @dataclass
@@ -88,8 +88,8 @@ def sync_teachers(
                 ids.add(teacher_id)
                 conn.execute(
                     "INSERT INTO teachers (teacher_id, name, aliases, born, died, wikidata_qid,"
-                    " lcnaf_id, ids_from, dates_from, key_works, list_row, on_list, first_seen,"
-                    " last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                    " lcnaf_id, ids_from, dates_from, key_works, notes, list_row, on_list,"
+                    " first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
                     (teacher_id, row.name, *(values[f] for f in _LIST_FIELDS),
                      values["list_row"], stamp, stamp),
                 )
@@ -99,7 +99,7 @@ def sync_teachers(
                 conn.execute(
                     "UPDATE teachers SET name = ?, aliases = ?, born = ?, died = ?,"
                     " wikidata_qid = ?, lcnaf_id = ?, ids_from = ?, dates_from = ?,"
-                    " key_works = ?, list_row = ?, on_list = 1, last_seen = ?"
+                    " key_works = ?, notes = ?, list_row = ?, on_list = 1, last_seen = ?"
                     " WHERE teacher_id = ?",
                     (row.name, *(values[f] for f in _LIST_FIELDS), values["list_row"], stamp,
                      teacher_id),
@@ -211,6 +211,7 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
         "ids_from": "list" if qid or row.lcnaf_id else "none",
         "dates_from": "list" if row.born is not None or row.died is not None else "none",
         "key_works": json.dumps(row.key_works, ensure_ascii=False),
+        "notes": row.notes,  # owner-only (IN-05): stored, never read for matching
     }
     if old is not None:
         if (not row.wikidata_qid and not row.lcnaf_id
