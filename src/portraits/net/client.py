@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
 
 import httpx
 
-from portraits.config import Env, Settings, paths, user_agent
+from portraits.config import SECRET_NAMES, Env, Settings, paths, user_agent
 
 MODES = ("live", "record", "replay")
 MAX_REDIRECTS = 5
@@ -317,11 +317,7 @@ class HttpClient:
         self.record_dir = Path(fixture_dir) / "recorded" if fixture_dir is not None else None
         self._allow = _Allowlist(settings, env)
         self._agent = user_agent(settings, env)
-        self._secrets = [
-            env.get(n)
-            for n in ("GITHUB_TOKEN", "LIBRARY_PORTRAITS_KEY", "OPENROUTER_API_KEY")
-            if env.get(n)
-        ]
+        self._secrets = [env.get(n) for n in SECRET_NAMES if env.get(n)]
         self._pacing = settings.value("sources.pacing")
         self._pacers: dict[str, _Pacer] = {}
         self._pacers_lock = threading.Lock()
