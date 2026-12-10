@@ -256,8 +256,12 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
         # it, such as one year): the tool's values stay, so the teacher isn't searched again.
         # Ids the tool found agreed with the years it had then; years the list now gives
         # differently drop them (IN-13: both agree), and the teacher is searched again.
+        # A list that gives both ids gives its own; one it gives must be the stored one (a
+        # Q-id also accepted by SRC-06a).
         years_hold = row.born in (None, old["born"]) and row.died in (None, old["died"])
-        if (not row.wikidata_qid and row.lcnaf_id in (None, old["lcnaf_id"]) and years_hold
+        qid_holds = not row.wikidata_qid or (qid is not None and qid == old["wikidata_qid"])
+        if (qid_holds and row.lcnaf_id in (None, old["lcnaf_id"])
+                and not (row.wikidata_qid and row.lcnaf_id) and years_hold
                 and old["ids_from"] not in (None, "list", "none")):
             for f in ("wikidata_qid", "lcnaf_id", "ids_from"):
                 values[f] = old[f]

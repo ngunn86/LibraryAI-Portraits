@@ -86,17 +86,13 @@ def enrich_teacher(conn: sqlite3.Connection, client: Any, teacher_id: str) -> En
     elif len(people) == 1:
         person = people[0]
     elif people:
-        chosen = [p for p in people
-                  if any(normalise_name(w.title or "") in key_works for w in p.works)]
         evidence.append("Wikidata: several people named like the teacher: "
                         + ", ".join(f"{p.qid} ({_dates(p.born, p.died) or 'no dates'})"
                                     for p in people))
-        if len(chosen) == 1:
-            person = chosen[0]
-            evidence.append(f"key works pick out {person.qid}")
-        else:
-            picked_none_or_both = True
-            evidence.append("key works pick out " + ("none" if not chosen else "more than one"))
+        person = _pick(people, key_works)
+        picked_none_or_both = person is None
+        evidence.append(f"key works pick out {person.qid}" if person
+                        else "key works pick out none or more than one")
     else:
         evidence.append("Wikidata: no person named like the teacher with both years")
 
@@ -143,7 +139,17 @@ def enrich_teacher(conn: sqlite3.Connection, client: Any, teacher_id: str) -> En
         return EnrichResult(teacher_id, "accepted")
 
     one_loc = named[0] if len(named) == 1 else None
-    suggestion = _suggestion(row, teacher, person, one_loc, evidence)
+    if reason == "list_id_differs":
+        # Offer what the sources found, not the list's id again (the evidence names both).
+        found = person or _pick(people, key_works)
+        if person is not None:
+            found_loc = linked
+        else:
+            found_loc = next((r for r in named if found and r.lcnaf_id == found.lcnaf_id),
+                             one_loc)
+        suggestion = _suggestion(row, teacher, found, found_loc, evidence, list_ids=False)
+    else:
+        suggestion = _suggestion(row, teacher, person, one_loc, evidence)
     with conn:
         conn.execute("UPDATE teachers SET suggestion = ? WHERE teacher_id = ?",
                      (json.dumps(suggestion, ensure_ascii=False), teacher_id))
@@ -180,13 +186,12 @@ def export_suggestions_csv(conn: sqlite3.Connection) -> str:
 
 def _accept(conn: sqlite3.Connection, row: dict, person: WikidataPerson, linked: LocName) -> None:
     """Fill only what's missing; the list's own ids and years are never overwritten (the caller
-    checked they equal what was found). When the list gave the Wikidata id, the ids are left as
-    the list has them (`ids_from` stays `list`) and only the years are filled; when it gave
-    only the LoC id, the tool adds the Wikidata id (`resolved_by_tool`), which the sync keeps
-    while the list's LoC id stays the same."""
+    checked they equal what was found). An id the tool adds beside one the list gave (the LoC
+    id beside a list Q-id, IN-13, or the Q-id beside a list LoC id) makes `ids_from`
+    `resolved_by_tool`; the sync keeps it while the list's id stays the same."""
     qid, lcnaf, ids_from = row["wikidata_qid"], row["lcnaf_id"], row["ids_from"]
-    if not qid:
-        qid, lcnaf, ids_from = person.qid, lcnaf or linked.lcnaf_id, TOOL
+    if not qid or not lcnaf:
+        qid, lcnaf, ids_from = qid or person.qid, lcnaf or linked.lcnaf_id, TOOL
     born, died, dates_from = row["born"], row["died"], row["dates_from"]
     if born is None or died is None:
         # Any year the teacher had already agrees (search_people checked it).
@@ -199,11 +204,20 @@ def _accept(conn: sqlite3.Connection, row: dict, person: WikidataPerson, linked:
         )
 
 
+def _pick(people: list[WikidataPerson], key_works: set[str]) -> WikidataPerson | None:
+    """The one person, or the one the key works pick out (SRC-06b step 4), else None."""
+    if len(people) == 1:
+        return people[0]
+    chosen = [p for p in people
+              if any(normalise_name(w.title or "") in key_works for w in p.works)]
+    return chosen[0] if len(chosen) == 1 else None
+
+
 def _suggestion(row: dict, teacher: _Teacher, person: WikidataPerson | None,
-                loc: LocName | None, evidence: list[str]) -> dict:
-    """What the owner could add: the list's own ids, else the one candidate on each side, and
-    the teacher's own years, else the Wikidata person's, else the LoC record's. Nothing is
-    stored on the teacher."""
+                loc: LocName | None, evidence: list[str], *, list_ids: bool = True) -> dict:
+    """What the owner could add: the list's own ids (unless `list_ids` is false: the list's id
+    is the problem), else the one candidate on each side, and the teacher's own years, else
+    the Wikidata person's, else the LoC record's. Nothing is stored on the teacher."""
     born, died = teacher.born, teacher.died
     for source in (person, loc):
         if born is None and died is None and source is not None:
@@ -214,8 +228,8 @@ def _suggestion(row: dict, teacher: _Teacher, person: WikidataPerson | None,
         "name": teacher.name,
         "aliases": teacher.aliases,
         "dates": _dates(born, died),
-        "wikidata_qid": row["wikidata_qid"] or (person.qid if person is not None else None),
-        "lcnaf_id": row["lcnaf_id"] or (loc.lcnaf_id if loc is not None else None),
+        "wikidata_qid": (list_ids and row["wikidata_qid"]) or (person.qid if person else None),
+        "lcnaf_id": (list_ids and row["lcnaf_id"]) or (loc.lcnaf_id if loc else None),
         "evidence": evidence,
         "skipped": skipped,
         "to_add": list(TO_ADD) if skipped else [],

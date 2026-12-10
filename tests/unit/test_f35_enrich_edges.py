@@ -125,8 +125,11 @@ def test_f35_a_list_lcnaf_id_that_isnt_the_persons_is_kept_and_only_suggested(tm
     after = h.teacher(conn, "annie-rix-militz")
     assert {k: v for k, v in after.items() if k != "suggestion"} == {
         k: v for k, v in before.items() if k != "suggestion"}
-    assert result.suggestion["lcnaf_id"] == "n80003599"
-    assert "n80003501" in " ".join(result.suggestion["evidence"])
+    # The suggestion offers what the sources found; the evidence names the list's id too.
+    assert (result.suggestion["wikidata_qid"], result.suggestion["lcnaf_id"]) == (
+        "Q9900003501", "n80003501")
+    evidence = " ".join(result.suggestion["evidence"])
+    assert "n80003501" in evidence and "n80003599" in evidence
 
 
 def test_f35_a_list_qid_that_isnt_the_person_found_is_kept_and_only_suggested(tmp_path):
@@ -139,13 +142,16 @@ def test_f35_a_list_qid_that_isnt_the_person_found_is_kept_and_only_suggested(tm
     row = h.teacher(conn, "annie-rix-militz")
     assert (row["wikidata_qid"], row["lcnaf_id"], row["born"], row["ids_from"]) == (
         "Q9900003502", None, None, "list")
+    assert (result.suggestion["wikidata_qid"], result.suggestion["lcnaf_id"]) == (
+        "Q9900003501", "n80003501")
+    assert "Q9900003502" in " ".join(result.suggestion["evidence"])
 
 
 @pytest.mark.parametrize(
     ("qid_cell", "lcnaf_cell", "expected_ids", "ids_from"),
     [
         ("", "n80003501", ("Q9900003501", "n80003501"), "resolved_by_tool"),
-        ("Q9900003501", "", ("Q9900003501", None), "list"),
+        ("Q9900003501", "", ("Q9900003501", "n80003501"), "resolved_by_tool"),
     ],
     ids=["list_gives_lcnaf", "list_gives_qid"],
 )
@@ -229,3 +235,21 @@ def test_f35_a_source_failing_for_one_teacher_is_reported_and_the_others_are_enr
     dresser = h.teacher(conn, "horatio-w-dresser")
     assert (dresser["wikidata_qid"], dresser["ids_from"]) == ("Q9900003502", "resolved_by_tool")
     assert report.eligibility["horatio-w-dresser"] == "qid"
+
+
+def test_f35_a_list_that_later_gives_both_ids_gives_its_own(tmp_path):
+    from portraits.teachers.sync import sync_teachers
+
+    conn = h.open_db(tmp_path / "db")
+    qid_only = h.authors_csv("Annie Rix Militz,,,US,New Thought,1,active,20,,,,Q9900003501,")
+    sync_teachers(conn, qid_only, client=h.make_client(tmp_path, h.Transport(), name="a"),
+                  commit="1" * 40, now=NOW, enrich=True)
+    both = h.authors_csv(
+        "Annie Rix Militz,,,US,New Thought,1,active,20,,,,Q9900003501,n80003501")
+    sync_teachers(conn, both, client=h.make_client(tmp_path, h.Transport(), name="b"),
+                  commit="2" * 40, now=NOW, enrich=True)
+
+    row = h.teacher(conn, "annie-rix-militz")
+    assert (row["wikidata_qid"], row["lcnaf_id"], row["ids_from"]) == (
+        "Q9900003501", "n80003501", "list")
+    assert (row["born"], row["died"], row["dates_from"]) == (1856, 1924, "resolved_by_tool")
