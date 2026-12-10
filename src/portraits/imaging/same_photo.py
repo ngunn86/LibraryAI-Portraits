@@ -111,6 +111,7 @@ def _match(a: _Side, b: _Side) -> int:
         return 0
     src = a.points[[m.queryIdx for m in good]]
     dst = b.points[[m.trainIdx for m in good]]
+    # OpenCV's RANSAC seeds its own generator on each call, so counts repeat run to run.
     _, mask = cv2.estimateAffinePartial2D(
         src, dst, method=cv2.RANSAC, ransacReprojThreshold=_RANSAC_PX
     )
