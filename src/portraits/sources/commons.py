@@ -14,7 +14,7 @@ from portraits.sources.wikidata import ItemNotFoundError, fetch_person
 
 API = "https://commons.wikimedia.org/w/api.php"
 SOURCE = "commons"
-SEARCH_LIMIT = 50
+SEARCH_LIMIT = 50  # the first page only: far more files than any teacher has tagged
 FILE_NAMESPACE = "6"
 PREVIEW_MAX = 1600  # PIP-21: previews at most 1,600 px on both sides
 # Wikimedia's standard thumbnail widths (a hypothesis to recheck at the recording).
@@ -64,6 +64,7 @@ def commons_candidates(client: Any, teacher: Any) -> list[FoundCandidate]:
         seen.add(title)
         evidence = f"Commons structured data: depicts (P180) {qid}"
         c = _candidate(client, title, "commons_p180", qid, evidence, name)
+        # a redirected title can name a file already found under its own title
         if c is not None and c.source_id not in {f.source_id for f in found}:
             found.append(c)
     return found
