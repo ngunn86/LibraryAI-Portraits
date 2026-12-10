@@ -12,6 +12,7 @@ from typing import Any
 
 from portraits.db.store import utc_iso
 
+SOURCES = ("commons", "loc", "wellcome")
 VERDICTS = ("tier1", "tier2", "held", "refused")
 
 # SRC-08: a candidate without these is refused (the source and its id are checked as the key).
@@ -153,6 +154,8 @@ def _facts(entry: RightsEntry) -> dict[str, Any]:
     for key in ("source", "source_id"):
         if _blank(getattr(entry, key)):
             raise ValueError(f"an original needs its {key} to be recorded")
+    if entry.source not in SOURCES:
+        raise ValueError(f"unknown source {entry.source!r}: not one of {', '.join(SOURCES)}")
     if entry.verdict not in VERDICTS:
         raise ValueError(f"unknown verdict {entry.verdict!r}")
     facts = {name: getattr(entry, name) for name in _FACTS}

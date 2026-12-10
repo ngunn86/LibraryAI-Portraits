@@ -131,3 +131,10 @@ def test_f32_unit_a_refusal_on_update_does_not_keep_the_earlier_licence():
     )
     assert row.verdict == "refused"
     assert (row.licence, row.licence_kind, row.licence_url, row.licence_tier) == (None,) * 4
+
+
+def test_f32_unit_an_unknown_source_writes_nothing():
+    conn = _db()
+    with pytest.raises(ValueError, match="source"):
+        record_original(conn, _entry(source="flickr"))
+    assert conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0] == 0
