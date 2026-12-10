@@ -33,8 +33,10 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   - `ctx`: F-04's `Ctx` (`make_test_ctx`): `ctx.settings` (F-51), `ctx.db` (the step cache and
     the time ledger), `ctx.clock` (every step's seconds are differences of `ctx.clock.now()`, and
     `ctx.clock` is what F-56's `run_chain` is given as its `clock`), `ctx.models` (F-17's
-    client or stub, for the cloud route only). `ctx.store` and `ctx.http` aren't used (the tests
-    leave them refusing): make_copy writes no file to the archive; F-24 keeps the files.
+    client or stub, for the cloud route only), `ctx.http` (F-06's one network client, through
+    which the edit fallback reaches ComfyUI; the tests give it `make_http_client`'s client).
+    `ctx.store` isn't used (the tests leave it refusing): make_copy writes no file to the
+    archive; F-24 keeps the files.
   - `original`: read by attribute only: `rgb` (H x W x 3 uint8, as F-39's `decode_image`
     gives), `face` (F-12's `FaceResult` attributes, in the original's pixels), `sha256` (the
     original file's SHA-256, the step cache's key), `teacher_id`, `run_id` (both go into the
@@ -134,7 +136,8 @@ def _setup(tmp_path, monkeypatch, comfy=None, overrides=None, *, cloud=False, mo
         ov["models.comfyui.endpoint"] = comfy.endpoint
     settings, env = H.settings_and_env(tmp_path, monkeypatch, ov, cloud=cloud)
     clock = H.fake_clock()
-    ctx = H.make_ctx(settings, env, clock=clock, models=models)
+    http = H.ClientSpy(H.http_client(settings, env, clock, tmp_path))
+    ctx = H.make_ctx(settings, env, clock=clock, models=models, http=http)
     return settings, ctx, clock
 
 

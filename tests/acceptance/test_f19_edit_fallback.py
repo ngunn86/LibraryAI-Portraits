@@ -29,8 +29,18 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   - Any failure (an HTTP error, a refused or dropped connection, a history whose status is
     `error`, no image in the outputs, or the time limit passed) raises `EditFallbackUnavailable`
     (defined in this module), whose message says "edit fallback unavailable".
-  - It reaches ComfyUI with its own HTTP on loopback (F-06's `HttpPort` has no multipart
-    upload); `ctx.http` isn't used, and the tests leave it refusing.
+  - It reaches ComfyUI only through `ctx.http`, F-06's one network client (conductor's ruling,
+    2026-12-10): the upload by `ctx.http.post_file(...)`, the queue by `ctx.http.post_json(...)`,
+    the history and the result by `ctx.http.get(...)` (or `get_json`). The tests give `ctx.http`
+    the client `make_http_client` makes, wrapped in a spy that records each method and URL.
+
+`src/portraits/net/client.py` (F-19's Owns widened by the ruling)
+- `HttpClient.post_file(url, files, data=None, *, headers=None) -> Any`: one multipart/form-data
+  POST, never cached, never retried, redirects not followed; `files` in httpx's form
+  (`{"image": (filename, bytes, content_type)}`), `data` the plain form fields. It returns the
+  answer's parsed JSON and raises F-06's `HttpStatusError` on an HTTP error. It's allowed only at
+  `models.comfyui.endpoint` (its host and port): any other URL, the local model endpoint and the
+  allowlisted sources included, raises `HostNotAllowedError` before anything is sent.
 - The workflow `src/portraits/restore/workflows/qwen_image_edit_2511.json`: ComfyUI's API format
   (a JSON object of node id -> `{"class_type", "inputs"}`), with a `LoadImage` node, a
   `SaveImage` node, at least one `seed` input, and the Qwen-Image-Edit-2511 model named in it
@@ -84,7 +94,8 @@ def _ctx(tmp_path, monkeypatch, comfy, overrides=None):
     ov = {"models.comfyui.endpoint": comfy.endpoint, **(overrides or {})}
     settings, env = H.settings_and_env(tmp_path, monkeypatch, ov)
     clock = H.fake_clock()
-    return H.make_ctx(settings, env, clock=clock), clock
+    http = H.ClientSpy(H.http_client(settings, env, clock, tmp_path))
+    return H.make_ctx(settings, env, clock=clock, http=http), clock
 
 
 def _committed_workflow() -> dict:
@@ -133,6 +144,12 @@ def test_f19_edit_locally_uploads_queues_the_workflow_with_prompt_and_seed_polls
         got = H.run_with_limit(lambda: _edit().edit_locally(ctx, image, prompt=prompt, seed=4242))
 
         assert got == result
+        # every request went through the one client: upload, queue, then reads
+        methods = ctx.http.methods()
+        assert methods[:2] == ["post_file", "post_json"], methods
+        assert set(methods[2:]) <= {"get", "get_json"}, methods
+        assert all(url.startswith(comfy.endpoint) for _, url in ctx.http.calls)
+        assert len(comfy.log) == len(ctx.http.calls)
         # uploaded: the image, unchanged, in the field `image`
         assert len(comfy.uploads) == 1
         assert comfy.uploads[0]["data"] == image
@@ -187,6 +204,54 @@ def test_f19_a_time_out_is_edit_fallback_unavailable(tmp_path, monkeypatch):
     assert comfy.views() == []
 
 
+# --- the client's multipart upload, only at ComfyUI ----------------------------------------------
+
+
+@pytest.mark.loopback
+def test_f19_the_one_client_uploads_a_file_to_comfyui_by_post_file(tmp_path, monkeypatch):
+    image = H.to_png(np.full((24, 20, 3), 0.3))
+    with H.FakeComfyUI(None) as comfy:
+        settings, env = H.settings_and_env(
+            tmp_path, monkeypatch, {"models.comfyui.endpoint": comfy.endpoint}
+        )
+        client = H.http_client(settings, env, H.fake_clock(), tmp_path)
+        answer = H.run_with_limit(
+            lambda: client.post_file(
+                f"{comfy.endpoint}/upload/image",
+                {"image": ("f19.png", image, "image/png")},
+                {"overwrite": "true"},
+            )
+        )
+        assert answer == {"name": "f19-upload-0.png", "subfolder": "", "type": "input"}
+        assert len(comfy.uploads) == 1
+        assert comfy.uploads[0]["data"] == image
+        assert comfy.uploads[0]["filename"] == "f19.png"
+        assert "overwrite" in comfy.uploads[0]["fields"]
+
+
+@pytest.mark.loopback
+def test_f19_post_file_is_refused_anywhere_but_the_comfyui_endpoint(tmp_path, monkeypatch):
+    from portraits.net.client import HostNotAllowedError
+
+    image = H.to_png(np.full((8, 8, 3), 0.3))
+    with H.FakeComfyUI(None) as comfy, H.FakeComfyUI(None) as other:
+        ov = {
+            "models.comfyui.endpoint": comfy.endpoint,
+            "models.local.endpoint": other.endpoint + "/v1",
+        }
+        settings, env = H.settings_and_env(tmp_path, monkeypatch, ov)
+        client = H.http_client(settings, env, H.fake_clock(), tmp_path)
+        for url in (
+            f"{other.endpoint}/upload/image",  # the local model server: loopback, not ComfyUI
+            "https://commons.wikimedia.org/w/api.php",  # an allowlisted source
+            "https://example.org/upload/image",
+        ):
+            with pytest.raises(HostNotAllowedError):
+                client.post_file(url, {"image": ("x.png", image, "image/png")})
+        assert comfy.calls() == 0
+        assert other.calls() == 0
+
+
 # --- what the edit routes are sent (PIP-22) ------------------------------------------------------
 
 
@@ -194,6 +259,12 @@ def _route():
     from portraits.restore import route
 
     return route
+
+
+def _client_ctx(settings, env, tmp_path):
+    clock = H.fake_clock()
+    http = H.http_client(settings, env, clock, tmp_path)
+    return H.make_ctx(settings, env, clock=clock, http=http)
 
 
 def _assert_model_png(data: bytes, original_bytes: bytes):
@@ -215,7 +286,7 @@ def test_f19_the_edit_fallback_is_sent_the_descreened_original_as_a_png_never_th
         settings, env = H.settings_and_env(
             tmp_path, monkeypatch, {"models.comfyui.endpoint": comfy.endpoint}
         )
-        ctx = H.make_ctx(settings, env)
+        ctx = _client_ctx(settings, env, tmp_path)
         H.run_with_limit(
             lambda: _route().make_copy(
                 ctx,
@@ -244,7 +315,7 @@ def test_f19_a_4000_by_5000_original_is_sent_as_a_reduced_working_region_png_at_
         settings, env = H.settings_and_env(
             tmp_path, monkeypatch, {"models.comfyui.endpoint": comfy.endpoint}
         )
-        ctx = H.make_ctx(settings, env)
+        ctx = _client_ctx(settings, env, tmp_path)
         H.run_with_limit(
             lambda: _route().make_copy(
                 ctx,

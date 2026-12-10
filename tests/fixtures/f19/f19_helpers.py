@@ -12,6 +12,8 @@ Names taken from other cards, each named here once so a ruling that renames one 
   `models.cloud.image_model`, `models.families`, `restore.edit_fallback.enabled`,
   `restore.edit_fallback.model`, `restore.edit_fallback.damage_threshold`,
   `restore.edit_fallback.time_limit_s`, `restore.upscaler.file`, `restore.matte.file`.
+- F-06 (`portraits.net.client`): `make_http_client(settings, env, *, clock, cache_dir)`, the
+  client's `get`, `post_json` and (added by F-19's builder, ruling 2026-12-10) `post_file`.
 - F-04 (`portraits.context`): `make_test_ctx(**parts)`, `FakeClock` (`now`, `monotonic`,
   `sleep`, `advance`); tables `worker_time` (F-17's migration) and `spend`.
 - F-56 (`portraits.restore.upscale.StubUpscaler`, `portraits.restore.matte.StubMatter`).
@@ -227,6 +229,37 @@ def make_ctx(settings, env, *, clock=None, models=None, http=None):
     if http is not None:
         parts["http"] = http
     return make_test_ctx(**parts)
+
+
+def http_client(settings, env, clock, tmp_path: Path):
+    """F-06's one network client (`make_http_client`), live mode, on the test's clock, with its
+    cache in the test's folder. It reaches loopback only at the settings' model endpoints."""
+    from portraits.net.client import make_http_client
+
+    return make_http_client(settings, env, clock=clock, cache_dir=tmp_path / "http-cache")
+
+
+class ClientSpy:
+    """Wraps an `HttpPort` (F-06's client) and records each method called and its URL, in order:
+    `calls` is a list of `(method name, url)`. Every call is passed on unchanged."""
+
+    def __init__(self, inner) -> None:
+        self._inner = inner
+        self.calls: list[tuple[str, str]] = []
+
+    def __getattr__(self, name):
+        attr = getattr(self._inner, name)
+        if name.startswith("_") or not callable(attr):
+            return attr
+
+        def recorded(url, *args, **kw):
+            self.calls.append((name, str(url)))
+            return attr(url, *args, **kw)
+
+        return recorded
+
+    def methods(self) -> list[str]:
+        return [m for m, _ in self.calls]
 
 
 def rows(db, sql: str, params=()) -> list[dict]:

@@ -18,7 +18,8 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   setting and the caps, books the cost and the seconds, and caches; F-19 books nothing again.
 - `make_copy` (shapes in `test_f19_route.py`) reaches the cloud only through `edit_in_cloud`,
   only when `models.cloud.enabled` is on, after the edit fallback is unavailable (here: the fake
-  ComfyUI fails, or `restore.edit_fallback.enabled` is off) or its copy is refused. A
+  ComfyUI, reached through `ctx.http` (F-06's client), fails, or `restore.edit_fallback.enabled`
+  is off) or its copy is refused. A
   `CapReached` (or `ModelUnavailable`, or a refused request) from the client counts as "the
   cloud can't be used": on a remake the outcome is then "no fresh copy". The cloud copy is
   aligned, drift-checked and matted like any copy; its outcome has `route` `"cloud_edit"`,
@@ -65,6 +66,13 @@ def _answers(settings):
     return rgb, cut, face, H.to_png(ex["keyed"]), matter
 
 
+def _client_ctx(settings, env, tmp_path, models):
+    """A context whose `http` is F-06's client, through which the edit fallback reaches ComfyUI."""
+    clock = H.fake_clock()
+    http = H.http_client(settings, env, clock, tmp_path)
+    return H.make_ctx(settings, env, clock=clock, models=models, http=http)
+
+
 def _remake(ctx, rgb, face, matter, up=None):
     return H.run_with_limit(
         lambda: _route().make_copy(
@@ -93,7 +101,7 @@ def test_f19_with_the_edit_fallback_unavailable_the_cloud_edit_is_tried_when_the
         settings, env = H.settings_and_env(
             tmp_path, monkeypatch, {"models.comfyui.endpoint": comfy.endpoint}, cloud=True
         )
-        ctx = H.make_ctx(settings, env, models=stub)
+        ctx = _client_ctx(settings, env, tmp_path, stub)
         up = H.SpyUpscaler(H.stub_upscaler())
 
         out = _remake(ctx, rgb, face, matter, up)
@@ -138,7 +146,7 @@ def test_f19_with_the_cloud_off_no_cloud_request_is_made(tmp_path, monkeypatch):
             tmp_path, monkeypatch, {"models.comfyui.endpoint": comfy.endpoint}
         )
         assert settings.value("models.cloud.enabled") is False
-        ctx = H.make_ctx(settings, env, models=stub)
+        ctx = _client_ctx(settings, env, tmp_path, stub)
 
         out = _remake(ctx, rgb, face, matter)
 
