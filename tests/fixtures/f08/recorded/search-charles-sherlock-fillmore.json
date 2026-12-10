@@ -1,0 +1,43 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Charles+Sherlock+Fillmore&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Charles Sherlock Fillmore"
+  },
+  "search": [
+   {
+    "id": "Q9900000101",
+    "title": "Q9900000101",
+    "pageid": 880101,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000101",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000101",
+    "display": {
+     "label": {
+      "value": "Charles Fillmore",
+      "language": "en"
+     },
+     "description": {
+      "value": "American mystic, co-founder of the Unity Church (1854-1948)",
+      "language": "en"
+     }
+    },
+    "label": "Charles Fillmore",
+    "description": "American mystic, co-founder of the Unity Church (1854-1948)",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Charles Sherlock Fillmore"
+    },
+    "aliases": [
+     "Charles Sherlock Fillmore"
+    ]
+   }
+  ],
+  "success": 1
+ }
+}

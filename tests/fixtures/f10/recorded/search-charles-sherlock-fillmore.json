@@ -1,0 +1,51 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Charles Sherlock Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990001006/",
+    "url": "https://www.loc.gov/item/9990001006/",
+    "title": "Charles S. Fillmore with Unity workers",
+    "date": "1910",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001001/",
+    "url": "https://www.loc.gov/item/9990001001/",
+    "title": "Charles Fillmore, half-length portrait, facing front",
+    "date": "1895",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "next": null,
+   "previous": null,
+   "total": 2,
+   "of": 2,
+   "perpage": 25
+  }
+ }
+}

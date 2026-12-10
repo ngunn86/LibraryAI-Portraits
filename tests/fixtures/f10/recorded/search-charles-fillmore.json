@@ -1,0 +1,115 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Charles Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990001001/",
+    "url": "https://www.loc.gov/item/9990001001/",
+    "title": "Charles Fillmore, half-length portrait, facing front",
+    "date": "1895",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001002/",
+    "url": "https://www.loc.gov/item/9990001002/",
+    "title": "Charles Fillmore, head-and-shoulders portrait",
+    "date": "1850",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001003/",
+    "url": "https://www.loc.gov/item/9990001003/",
+    "title": "Charles Fillmore",
+    "date": "1900",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001004/",
+    "url": "https://www.loc.gov/item/9990001004/",
+    "title": "Fillmore, Charles, 1854-1948",
+    "date": "1925",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001005/",
+    "url": "https://www.loc.gov/item/9990001005/",
+    "title": "Charles Fillmore, seated",
+    "date": "1930",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001006/",
+    "url": "https://www.loc.gov/item/9990001006/",
+    "title": "Charles S. Fillmore with Unity workers",
+    "date": "1910",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "next": null,
+   "previous": null,
+   "total": 6,
+   "of": 6,
+   "perpage": 25
+  }
+ }
+}

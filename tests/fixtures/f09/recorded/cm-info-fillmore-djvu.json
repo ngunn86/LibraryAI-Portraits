@@ -1,0 +1,41 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore lecture 1930.djvu",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99006": {
+     "pageid": 99006,
+     "ns": 6,
+     "title": "File:Fillmore lecture 1930.djvu",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 5000000,
+       "width": 2550,
+       "height": 3300,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/3/34/Fillmore_lecture_1930.djvu",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Fillmore_lecture_1930.djvu",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99006",
+       "mime": "image/vnd.djvu",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Fillmore lecture",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

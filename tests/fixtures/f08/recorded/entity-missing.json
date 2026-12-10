@@ -1,0 +1,16 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900000999&props=labels|aliases|claims&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900000999": {
+    "id": "Q9900000999",
+    "missing": ""
+   }
+  },
+  "success": 1
+ }
+}

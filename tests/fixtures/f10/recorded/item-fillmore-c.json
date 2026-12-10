@@ -1,0 +1,76 @@
+{
+ "url": "https://www.loc.gov/item/9990001003/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990001003/",
+   "title": "Charles Fillmore",
+   "date": "1900",
+   "subject_headings": [
+    "Fillmore, Charles",
+    "Portrait photographs--1900-1910."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "medium": [
+    "1 photographic print."
+   ],
+   "repository": [
+    "Library of Congress Prints and Photographs Division Washington, D.C. 20540 USA"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.3x99003/",
+    "image": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99003/3x99003r.jpg",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99003/3x99003_150px.jpg",
+       "width": 120,
+       "height": 150,
+       "size": 5219
+      },
+      {
+       "mimetype": "image/tiff",
+       "url": "https://tile.loc.gov/storage-services/master/pnp/cph/3x99000/3x99003/3x99003u.tif",
+       "size": 40000000,
+       "width": 3000,
+       "height": 4000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99003/3x99003r.jpg",
+       "width": 512,
+       "height": 640,
+       "size": 41000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99003/3x99003v.jpg",
+       "width": 1024,
+       "height": 1280,
+       "size": 160000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "info": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99003/info.json",
+       "url": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99003/full/pct:100/0/default.jpg"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

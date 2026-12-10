@@ -1,0 +1,33 @@
+{
+ "url": "https://www.loc.gov/item/9990001099/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990001099/",
+   "title": "Unity School of Christianity, letter",
+   "date": "1920",
+   "subject_headings": [
+    "Fillmore, Charles, 1854-1948--Correspondence."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "online text"
+   ],
+   "original_format": [
+    "manuscript/mixed material"
+   ],
+   "medium": [
+    "1 photographic print."
+   ],
+   "repository": [
+    "Library of Congress Prints and Photographs Division Washington, D.C. 20540 USA"
+   ]
+  },
+  "resources": []
+ }
+}

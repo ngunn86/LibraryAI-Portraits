@@ -1,0 +1,98 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900001101&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 9
+   },
+   "search": [
+    {
+     "ns": 6,
+     "title": "File:Charles and Myrtle Fillmore 1890s.tif",
+     "pageid": 99002,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore.jpg",
+     "pageid": 99001,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore at Unity Farm.jpg",
+     "pageid": 99003,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore small.png",
+     "pageid": 99004,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore Christian Healing 1909.pdf",
+     "pageid": 99005,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Fillmore lecture 1930.djvu",
+     "pageid": 99006,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore voice 1935.ogg",
+     "pageid": 99007,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore portrait NC.jpg",
+     "pageid": 99008,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore 1894 BY-SA-1.jpg",
+     "pageid": 99009,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    }
+   ]
+  }
+ }
+}

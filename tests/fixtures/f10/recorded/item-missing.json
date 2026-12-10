@@ -1,0 +1,11 @@
+{
+ "url": "https://www.loc.gov/item/9990009999/?fo=json",
+ "status": 404,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "status": 404,
+  "message": "Not found"
+ }
+}

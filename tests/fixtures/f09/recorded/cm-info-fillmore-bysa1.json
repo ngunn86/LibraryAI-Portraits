@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore 1894 BY-SA-1.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99009": {
+     "pageid": 99009,
+     "ns": 6,
+     "title": "File:Charles Fillmore 1894 BY-SA-1.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 2100000,
+       "width": 2000,
+       "height": 2600,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Charles_Fillmore_1894_BY-SA-1.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_1894_BY-SA-1.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99009",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore 1894",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "B. Uploader",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 1.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/1.0",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "cc-by-sa-1.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
