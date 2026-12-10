@@ -1,47 +1,41 @@
 # Status
 
-**Phase 0: planning.** There is no code yet. Last updated 2026-10-23 by Claude.
+**Phase 0: planning.** There is no code yet. Last updated 2026-12-09 by Claude.
 
 **Where planning is:**
-- **The owner's decisions are made** for tracker topics T-01..T-23 (D-31..D-57), plus D-58..D-73. The tool is a hosted app on **Northflank** (D-70, since 2026-10-23; it was Railway) in TypeScript, like the library, with an API the library adopts.
-- **Requirements consolidated** on 2026-10-20 and **feature cards drafted** for the new design.
-- **The first outside review is merged:** Gemini 4 Argon's 19 points, all accepted ([reviews/2026-10-20-argon-round-2.md](reviews/2026-10-20-argon-round-2.md)). Recipe 0.5.0 and the porting references (`prototype/parity/`) came out of it.
-- **Adapted to the Coding Harness** (2026-10-21, D-62..D-68): `harness.yaml`, the build-agent carve-out, the build loop and veto window, jobs over the web instead of the host's command line, a health check that proves the database and bucket, and 18 of the 52 cards in format 1 as a sample.
-- **Moved to Northflank** (2026-10-23, D-70, the harness's HD-60): two projects (staging with the pull-request copies; production), files on Cloudflare R2, a liveness route (contract draft 8), new owner input O-14, and HT-33 in the throwaway test.
-- **All 52 cards in format 1** (2026-10-23, D-71): the harness chat's sample passed `harness cards check` and its twelve answers came back (HD-65); the other 34 are converted, and the checker reads every card ("All good").
-- **Next:** the owner tells the harness chat the cards are ready (the questions file's latest update). T-09 once Rev1 is pushed. Then freeze plan v1.
+- **New direction, 2026-12-09 (D-74..D-79):** Claude builds the tool card by card with Library-AI Rev1's process; the Coding Harness is no longer involved. The tool runs **locally on the owner's AI workstation**, in **Python**, from a **Portraits section in the nexus-ai app**; portraits go to the library as **delivery packages** through the same intake bucket as the books, and the library's decisions come back by **the tool polling** an outbox. Checks and the enhance step use **local models first** (cloud only as a switched-on fallback).
+- **The plan is rewritten for it** (planning round of 2026-12-09): requirements, architecture v3, sources, the two contracts (package and outbox, with an offline check), the build plan, the release checklist, the build playbook and briefs, and **53 feature cards** (draft 6) in six phases with gate cards.
+- **Two hand-offs written** for the owner's other chats: [handoffs/library-api.md](handoffs/library-api.md) for Rev1's chat (four yes/no decisions; Rev1 must build intake of portrait packages and the outbox endpoint) and [handoffs/workstation.md](handoffs/workstation.md) for the AI-Workstation chat (account, folders, units, firewall, the shared vision model, shipping, backups; with a draft install prompt).
+- The earlier planning (D-01..D-61, T-01..T-23) still stands where D-74..D-79 don't replace it: sources, match rules, style, versions, checks, rights records, failure policy. The harness files are kept in `history/harness/`.
 
 ## Where things stand
 
 | Piece | State |
 |---|---|
-| Tracker | [tracker.md](tracker.md). T-01..T-08, T-10..T-14 and T-16..T-23 decided. T-24 proposed in full; T-25 done (all cards in format 1). T-09 waits for Rev1's push; T-15 for real AI copies in the trial; T-26 is the review rounds; T-27 is the harness's own planning |
-| Briefs | v1 (2026-10-17) and v2 (2026-10-19), in `brief/`. v2 is the brief; decisions D-24 onwards extend it |
-| Requirements | [spec/requirements.md](spec/requirements.md), consolidated 2026-10-20: every ID kept, every item current. Open: only the PORT reconciliation (needs O-1) |
-| Architecture | [spec/architecture.md](spec/architecture.md) v2 (proposed): TypeScript on Node 24 (D-57); on Northflank (D-70): a web and a worker service on one shared build, in two projects (D-72); Postgres add-ons with a queue table; Cloudflare R2 buckets; `sharp` and OpenCV.js, with a porting spike. The Python prototype is the reference |
-| API contract | [contracts/portraits-api.openapi.json](contracts/portraits-api.openapi.json), draft 8, with samples and an offline check (`check_api.py`, passing). The library adopts it (D-37); hand-off note in [handoffs/library-api.md](handoffs/library-api.md) |
-| Sources | [spec/sources.md](spec/sources.md): Wikidata/Commons, the LoC and Wellcome (D-46); Smithsonian only if the survey shows gaps |
-| Build plan and features | [plan/build-plan.md](plan/build-plan.md) (adapted to the harness 2026-10-21) and [plan/features.md](plan/features.md) (draft 5: 52 cards with gate cards, all in the harness's format 1, passing `harness cards check`; first draft 4: 18 as a sample). The harness's settings: [../harness.yaml](../harness.yaml). The owner's release steps: [plan/release-checklist.md](plan/release-checklist.md) |
-| Decisions | D-01..D-73 |
-| Open questions | None. Q-27 and Q-28 were resolved on 2026-10-20 (D-58, D-59); Argon's two calls were answered the same day (D-60, D-61) |
-| Style prototype | Recipe 0.5.0 (`prototype/`): 0.4.0's look, accepted as the starting point (D-49), with the crop measured with YuNet and the drift check inside the inner face. Descreen, AI-enhanced blend with safeguards, code outline, black-and-white and 500 px versions, and the same-photo check prototype. Prompts in `prototype/prompts/`; per-operation references for the port in `prototype/parity/`; the face model in `models/` |
-| Harness | Planned in its own chat (D-15); its requirements of this project are in `../Coding Harness Instructions.md`, and this project's answers and questions in [handoffs/harness-questions.md](handoffs/harness-questions.md). The throwaway test: [handoffs/harness-throwaway-test.md](handoffs/harness-throwaway-test.md) (HT-01..HT-33, kept updated) |
-| Reviews | Format and prompt in [reviews/README.md](reviews/README.md). Round with Gemini 4 Argon merged 2026-10-20 |
+| Tracker | [tracker.md](tracker.md). T-01..T-23 decided (T-01, T-06, T-08, T-19, T-21, T-23 re-decided by D-74..D-79); T-24 and T-25 redone for the Claude build; T-27 withdrawn (harness); T-09 waits for Rev1 to adopt the hand-off |
+| Briefs | v1 (2026-10-17) and v2 (2026-10-19), in `brief/`. v2 is the brief, as extended by the decisions |
+| Requirements | [spec/requirements.md](spec/requirements.md): rewritten for the local tool; OUT-13, OUT-14, RUN-11 withdrawn; RUN-13..RUN-16, OUT-15, OUT-16, PIP-24, PIP-25, AC-07 added |
+| Architecture | [spec/architecture.md](spec/architecture.md) v3 (proposed): a Python package (`nexus-portraits`, import `portraits`) on the workstation, SQLite, files under `/archive/portraits/`, systemd units run by the nexus-ai app, local model servers |
+| Contracts | [contracts/](contracts/): the delivery package and the decisions outbox (JSON Schemas, samples, `check_contracts.py`, passing). The old API is in `contracts/withdrawn/` |
+| Sources | [spec/sources.md](spec/sources.md): Wikidata/Commons, the LoC and Wellcome (D-46) |
+| Build plan and features | [plan/build-plan.md](plan/build-plan.md) and [plan/features.md](plan/features.md) (draft 6: 53 cards, format 1; F-36, F-44, F-46, F-49 withdrawn; F-56..F-60 new) |
+| Build process | [reference/build-process.md](reference/build-process.md), with the test author's and builder's briefs: Rev1's process, with tests run in Claude's cloud workspace |
+| Decisions | D-01..D-79 (D-78 and D-79 proposed) |
+| Open questions | [open-questions.md](open-questions.md): Q-29..Q-33 (the round's proposals) |
+| Style prototype | Recipe 0.5.0 (`prototype/`), moved into the package in Phase 3 |
+| Reviews | Format and prompt in [reviews/README.md](reviews/README.md). Argon's round merged 2026-10-20 |
 
 ## Waiting on the owner
 
-1. **Pass [handoffs/library-api.md](handoffs/library-api.md) to the library chat** and have Rev1's latest planning pushed to GitHub (O-1). That unblocks T-09 and the PORT reconciliation.
-2. **Tell the harness chat the cards are converted** (relay the latest update in [handoffs/harness-questions.md](handoffs/harness-questions.md)). It may want to look at one point there: its checker treats two cards owning `package.json` as a clash, which its instructions allow.
-3. **Any further outside reviews** (P0-6): point the reviewing tools at `brain/reviews/README.md`. Argon's round is merged.
-4. **Rotate any key ever stored in Railway** (its disclosure of 2026-10-21).
-5. Later: the throwaway test, on Northflank; then the owner inputs (O-4, O-8..O-11, O-13, O-14) as the build reaches them, and the [release checklist](plan/release-checklist.md).
+1. **Confirm or veto the round's proposals** ([open-questions.md](open-questions.md), Q-29..Q-33), above all D-78 (Python) and D-79 (local models first).
+2. **Relay the two hand-offs** (O-19): `handoffs/library-api.md` to the Library-AI Rev1 chat, `handoffs/workstation.md` to the AI-Workstation chat.
+3. Later, as the build reaches them: the owner inputs in [build plan §3](plan/build-plan.md) (the install approval, model downloads, firewall exceptions, the intake key for portraits, the library's portraits key), and the [release checklist](plan/release-checklist.md).
 
 ## Next planning steps, in order
 
-1. Further outside review rounds, if any; Claude merges accepted points and records decisions (P0-6, T-26).
-2. T-09 and the PORT reconciliation, once Rev1 is pushed (P0-1).
-3. ~~Convert the other 34 cards to format 1~~ (done 2026-10-23, T-25).
-4. Freeze plan v1 (P0-7).
+1. The owner's answers to Q-29..Q-33; Claude records them.
+2. Phase 1 build (foundations) can start straight after: it needs nothing from the workstation or the library.
+3. T-09 once Rev1's chat adopts the package and outbox; the workstation install before Phase 6.
 
 ## Session log
 
@@ -211,3 +205,4 @@
 - **2026-10-23 (later):** **All cards in format 1** (D-71). The harness chat's sample check passed and its twelve answers came back (HD-65). Claude converted the other 34 cards (features draft 5), each with what it creates, main and failure examples, Owns, Reads and marked checks; reworded F-47's Side effects; added `spend: /api/ops/spend` to `harness.yaml`; and wrote the credential names into the cards and the build plan. To pass the harness's real `harness cards check` (run here on a read-only clone of the harness repo), F-01 became the only card that changes `package.json`, with the packages listed in the architecture. F-36 now depends on F-03 and F-41 on F-30, with `renderPortrait` in F-41; F-35's suggestions live on the teacher's record (T-07). The checker says "All good".
 - **2026-10-23 (evening):** **The harness's Northflank layout** (HD-70, recorded as D-72): a shared build service in staging, web and worker deployment services in each project, the `pr-copy` preview blueprint (6 hours), production deploying staging's tested build. With no release workflow, the app migrates itself at start-up under a lock, and the nightly schedule moved from a cron job into production's worker. F-36 makes a `Dockerfile` and a setup note instead of templates. Updated: requirements, architecture, cards (F-01, F-25, F-31, F-36, F-47), `harness.yaml`, build plan, release checklist, throwaway test, harness questions.
 - **2026-10-24:** The harness's three hosting rules (HD-71) recorded as D-73: copies name everything after themselves, API roles with project permissions only, CD off. Architecture, O-8, build plan, release checklist, throwaway test and harness questions updated.
+- **2026-12-09:** **New direction** (D-74..D-79). The owner no longer waits for the Coding Harness: Claude builds the tool with Rev1's process. No web server: the tool runs locally on the AI workstation, from the nexus-ai app, and pushes portraits to the library the way the books go (packages through the intake bucket), with decisions coming back by polling. Claude proposed Python (D-78) and, after researching local models, local checks and enhancement first (D-79: a vision model on the worker card shared with library-pipeline, Real-ESRGAN and BiRefNet, a Qwen image-edit fallback, the cloud last). Parallel agents rewrote the requirements, architecture (v3), contracts (package and outbox), build plan, release checklist, playbook and briefs, and the 53 cards (draft 6); a reconciliation pass made them agree. Hand-offs written for Rev1's chat and the workstation's chat. Harness files moved to `history/harness/`.

@@ -1,17 +1,17 @@
 # Nexus Portraits
 
-A standalone tool that makes stylized portraits of New Thought teachers for the New Thought Nexus library.
+A local tool that makes stylized portraits of New Thought teachers for the New Thought Nexus library. It runs on the owner's AI workstation and is driven from the nexus-ai app.
 
 For each teacher on the owner's list, the tool:
 
-1. finds a public-domain or openly licensed portrait that certainly shows them, from a few open collections with reliable rights records (Wikimedia Commons, the Library of Congress, plates in old books on the Internet Archive, and others; see `brain/spec/sources.md`);
-2. turns it into a portrait in the owner's halftone style;
-3. checks the result;
-4. delivers it, with its rights record, to a shared folder.
+1. finds up to three public-domain or openly licensed photographs that certainly show them, from a few open collections with reliable rights records (Wikidata with Wikimedia Commons, the Library of Congress, Wellcome Collection; see `brain/spec/sources.md`);
+2. turns each into portraits in the owner's halftone style (white dots on transparency, and black and white; 1,000 and 500 px);
+3. checks the results, with local models first and the cloud only as a fallback;
+4. keeps each portrait with its original and rights record, and writes it as a delivery package that the workstation ships to the library.
 
-The library later picks the portrait up from that folder for an admin to approve. Nothing the tool makes goes live by itself.
+An admin approves each portrait in the library's own queue, and the tool picks up the library's decisions by asking for them. Nothing the tool makes goes live by itself.
 
-This is also the first project built end to end by the autonomous build harness (Library-AI readiness gate G10).
+Claude builds it card by card, the way it builds Library-AI Rev1.
 
 **Status:** planning. There is no code yet.
 

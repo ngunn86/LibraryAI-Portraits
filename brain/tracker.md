@@ -22,14 +22,14 @@
 
 | T | Topic | Stage | Depends on | Status |
 |---|---|---|---|---|
-| T-01 | Where the app runs and how the library reaches it | 1 Shape | none | **decided** (D-31..D-35, D-70): fully hosted on **Northflank** (Railway until 2026-10-23, D-36), two-way API ([notes](topics/T-01-where-it-runs.md)) |
+| T-01 | Where the app runs and how the library reaches it | 1 Shape | none | **decided** (D-31..D-35, D-70; replaced 2026-12-09 by D-75..D-77): locally on the owner's AI workstation, run from the nexus-ai app; portraits pushed as packages, decisions polled ([notes](topics/T-01-where-it-runs.md), historical) |
 | T-02 | The three versions of a portrait, exactly | 1 Shape | none | **decided** (D-39): original + PNG viewing copy; white and black-edge B&W at 1,000 and 500 px; AI files offered ([notes](topics/T-02-three-versions.md)) |
 | T-03 | How many portraits per teacher, and what counts as different | 1 Shape | none | **decided** (D-40): different photographs, best-known first, better copies offered |
 | T-04 | Categories for each portrait | 1 Shape | T-03 | **decided** (D-41): no category scheme; an approximate date for the spread; the library can correct |
 | T-05 | Approval: what the library approves, and the main portrait | 1 Shape | T-01, T-03 | **decided** (D-38): in the library's queue, reported back |
-| T-06 | Storage and organisation by teacher | 2 Data | T-01, T-02, T-03 | **decided** (D-42): tool's bucket; library keeps its own copies; history kept; database backups; read-only admin page |
+| T-06 | Storage and organisation by teacher | 2 Data | T-01, T-02, T-03 | **decided** (D-42): tool's bucket; library keeps its own copies; history kept; database backups; read-only admin page; **changed 2026-12-09 by D-75**: files under `/archive/portraits/` on the workstation (snapshotted, backed up), no admin page |
 | T-07 | The records: what we keep about teachers, portraits, versions and sources | 2 Data | T-02 – T-05 | **decided** (D-43): as proposed ([notes](topics/T-07-records.md)) |
-| T-08 | The library API | 2 Data | T-01, T-06, T-07 | **decided** (D-44): one key, pull only, requests at once; [OpenAPI contract](contracts/portraits-api.openapi.json) (draft 3) |
+| T-08 | The library API | 2 Data | T-01, T-06, T-07 | **decided** (D-44): one key, pull only, requests at once; [OpenAPI contract](contracts/withdrawn/portraits-api.openapi.json) (draft 3); **replaced 2026-12-09 by D-76**: delivery packages and an outbox poll, no API ([contracts](contracts/)) |
 | T-09 | The contract with Library-AI (Rev1) | 2 Data | T-08 | **mostly decided** (D-37): this project owns the API and its OpenAPI file; the library adopts it |
 | T-10 | The teacher list (from the pipeline's authors) | 3 Finding | none | **decided** (D-22, D-45): active only; two sources must agree; unknowns skipped and listed |
 | T-11 | Picture sources | 3 Finding | T-07 | **decided** (D-46): Commons, LoC, Wellcome; Smithsonian only if the survey shows gaps; NYPL and DPLA dropped ([notes](topics/T-11-picture-sources.md)) |
@@ -39,16 +39,16 @@
 | T-15 | The black-and-white version: style and recipe | 4 Processing | T-02, T-14 | **mostly decided** (D-39: option C, made from the master's layers) |
 | T-16 | Telling portraits apart (same photo or a different one) | 4 Processing | T-03, T-14 | **decided** (D-50): fingerprint, feature matching, model tie-break; unsure means the same |
 | T-17 | Checks and failure rules | 4 Processing | T-02, T-03, T-14, T-15 | **decided** (D-51): one remake with a fresh AI copy; one AI check per draft |
-| T-18 | Models and prompts | 4 Processing | T-14 – T-17 | **decided** (D-52): Haiku pre-checks, Sonnet draft checks and tie-breaks; Nano Banana Pro enhances |
-| T-19 | How runs work | 5 Running | T-01, T-05, T-08 | **decided** (D-53): nightly, requests at once, monthly re-search, library email + admin page |
+| T-18 | Models and prompts | 4 Processing | T-14 – T-17 | **decided** (D-52): Haiku pre-checks, Sonnet draft checks and tie-breaks; Nano Banana Pro enhances; **extended 2026-12-09 by D-79** (*proposed*): local models first (a vision model on the worker card; Real-ESRGAN and BiRefNet; a Qwen image-edit fallback), the cloud models above only as a switched-on fallback |
+| T-19 | How runs work | 5 Running | T-01, T-05, T-08 | **decided** (D-53): nightly, requests at once, monthly re-search, library email + admin page; **changed 2026-12-09 by D-76, D-77**: nightly timer on the workstation, library decisions polled hourly, the owner sees status in the nexus-ai app |
 | T-20 | Spend | 5 Running | T-03, T-18, T-19 | **decided** (D-54): first run $100; then $10 a night, $30 a month; trial $30 |
-| T-21 | Security | 5 Running | T-01, T-08 | **decided** (D-55): one admin password; the same AI key everywhere, with low caps off production |
+| T-21 | Security | 5 Running | T-01, T-08 | **decided** (D-55): one admin password; the same AI key everywhere, with low caps off production; **changed 2026-12-09 by D-75, D-77**: no admin password or web page; keys in `/etc/portraits/env`, the tool's own account and firewall rules |
 | T-22 | The trial | 5 Running | T-14 – T-18, T-20 | **decided** (D-56): three enhance models; the checker picks, the owner can veto; no-blend shown beside |
-| T-23 | Stack and architecture | 6 Build | T-01, T-06, T-08 | **decided** (D-57): TypeScript like the library; [architecture v2](spec/architecture.md) proposed |
-| T-24 | Testing approach | 6 Build | T-23 | **proposed in full** (D-09; [build plan §5](plan/build-plan.md)): node:test, PGlite, contract tests, smoke tests on PR copies |
-| T-25 | Feature cards for the harness | 6 Build | all above; the harness format (D-15) | **done** (D-71): [features.md](plan/features.md) draft 5, 52 cards in 6 phases with gate cards, all in the harness's format 1; `harness cards check` reads every card |
+| T-23 | Stack and architecture | 6 Build | T-01, T-06, T-08 | **decided** (D-57, replaced 2026-12-09 by D-75, D-78 *proposed*): Python on the workstation, SQLite; [architecture v3](spec/architecture.md) |
+| T-24 | Testing approach | 6 Build | T-23 | **proposed in full** (D-74; [build plan §5](plan/build-plan.md)): pytest in Claude's cloud workspace, offline fixtures and recordings, live checks only in Phase 6 on the workstation |
+| T-25 | Feature cards | 6 Build | all above | **done** (D-71; redone 2026-12-09 for D-74): [features.md](plan/features.md) draft 6, 53 cards in 6 phases with gate cards |
 | T-26 | Outside reviews and plan freeze | 6 Build | T-25 | **in progress**: Argon's round merged 2026-10-20 (D-60, D-61); more rounds to come ([reviews/README.md](reviews/README.md)) |
-| T-27 | What the harness must do for a hosted app (hand-off to the harness chat) | 6 Build | T-01 | in discussion: [throwaway test requirements](handoffs/harness-throwaway-test.md) v1 |
+| T-27 | ~~What the harness must do for a hosted app~~ | 6 Build | T-01 | *withdrawn* 2026-12-09 (D-74): the harness no longer builds this project; files in `history/harness/` |
 
 **Why this order:**
 
@@ -493,7 +493,7 @@ Topics within a stage can move in parallel when they don't depend on each other.
   - roll back a bad deploy;
   - keep live AI spend under the app's cap.
 - **Relaxed by D-35:** a deploy may be the owner's one-tap step, announced in the digest. Deploying without clicking is a nice-to-have.
-- **Output:** [handoffs/harness-throwaway-test.md](handoffs/harness-throwaway-test.md), the throwaway test's requirements (HT-01..HT-33) for the owner's harness planning. **Claude keeps it updated** whenever a decision changes what the hosted app needs, with a change-log line each time.
+- **Output:** [handoffs/harness-throwaway-test.md](history/harness/harness-throwaway-test.md), the throwaway test's requirements (HT-01..HT-33) for the owner's harness planning. **Claude keeps it updated** whenever a decision changes what the hosted app needs, with a change-log line each time.
 
 ---
 
@@ -648,3 +648,6 @@ Topics within a stage can move in parallel when they don't depend on each other.
   Next: the owner tells the harness chat the cards are ready; T-09 once Rev1 is pushed; then plan v1 is frozen (P0-7).
 - **2026-10-23 21:30.** The harness chat's Northflank layout (HD-70) applied as D-72: shared build service, deployment services, `pr-copy` blueprint; migrations at start-up; the nightly schedule in production's worker; no Northflank jobs or templates. `harness cards check`: All good.
 - **2026-10-24 00:10.** The harness's HD-71 applied as D-73: copies' resources named after the copy, project-only API roles, CD off.
+- **2026-12-09.** **New direction** (D-74..D-79): Claude builds with Rev1's process (harness out, T-27 withdrawn); the tool runs locally on the AI workstation from the nexus-ai app (T-01 re-decided); portraits go out as delivery packages through the books' intake bucket and decisions come back by polling an outbox (T-08 re-decided); Python (D-78, proposed; T-23); local models first (D-79, proposed; T-18 extended). Requirements, architecture v3, contracts, build plan, playbook and the 53 cards (draft 6; T-24, T-25 redone) rewritten; hand-offs for Rev1 and the workstation written.
+
+  Next: the owner answers Q-29..Q-33 and relays the two hand-offs; then the Phase 1 build.

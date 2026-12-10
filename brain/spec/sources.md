@@ -25,7 +25,7 @@ The list follows the owner's library-pipeline (`SPEC.md` §3), which already use
 | — | IAPSOP | — | — | — | — | **no**: its scans are CC BY-NC, and NC is never allowed (SRC-02) |
 | — | Openverse, Flickr | — | — | — | — | **no**: uploaders' licence claims on old photos are often unreliable |
 
-**Keys:** the adopted sources need none, so the only AI key stays OpenRouter's (D-19). Smithsonian would add a free data key, and only if the coverage survey shows gaps (D-46, SRC-14).
+**Keys:** the adopted sources need none. The tool's checks run on local models first, and an OpenRouter key is optional, only for the cloud fallback (D-79). Smithsonian would add a free data key, and only if the coverage survey shows gaps (D-46, SRC-14).
 
 ## Match rules (certain matches only; SRC-03)
 
@@ -68,7 +68,7 @@ Every original that is considered, including the ones refused, gets a permanent 
 - **Credit:** the credit line, in SRC-11's format (for example "Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication.").
 - **The file and the check:** file size, pixel size and SHA-256, the date retrieved, and a saved copy of the raw source record (JSON) in the database.
 
-The log lives in the app's database (T-07). The admin page offers it as a CSV download, and each portrait's API record carries its own original's rights (OUT-14). The delivery folder is withdrawn (D-42).
+The log lives in the tool's SQLite database on the workstation (T-07, [architecture.md](architecture.md); `sources/rights_log.py`, F-32), is written after each run as `/archive/portraits/System/rights-log.csv`, and is copied nightly with the database (RUN-16). Each portrait's `record.json` and its delivery package's manifest carry its own original's rights (OUT-12, OUT-15). The admin page and the API are withdrawn (D-76, D-77), and so is the delivery folder (D-42).
 
 ## Being a polite client (SRC-09, D-46)
 
@@ -87,6 +87,8 @@ The log lives in the app's database (T-07). The admin page offers it as a CSV do
   | Wellcome | `api.wellcomecollection.org`, `iiif.wellcomecollection.org` (images) |
 
   Redirects are followed by hand, and each target is checked against the same list.
+
+  Besides the sources, the list holds only `api.github.com` (the teacher list, IN-12), the library's API host (the decisions poll, OUT-16), `openrouter.ai` while the cloud fallback is switched on (`models.cloud.enabled`, D-79), and the local model servers on loopback. There is no bucket host: the tool never uploads (OUT-15). The workstation's firewall allows the `portraits` account the same list (RUN-13).
 - **Previews before downloads** (PIP-21): copies are grouped and pre-checked on reduced images, at most 1,600 px, from each source's own sized-image service (Commons' standard thumbnail widths; IIIF `!1600,1600` at the LoC and Wellcome). Only the chosen copies' full files are downloaded.
 
 ## Finding plates in a book (R4): *withdrawn* by D-24, kept for reference only

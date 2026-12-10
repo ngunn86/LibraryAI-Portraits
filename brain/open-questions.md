@@ -6,8 +6,8 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 
 | Priority | Meaning |
 |---|---|
-| **now** | Planning can't finish without it |
-| **build** | Needed before the harness starts |
+| **now** | Needed before the Phase 1 build starts |
+| **build** | Needed before a named phase's cards (the question says which) |
 | **trial** | Needed before the trial |
 | **later** | Can wait |
 
@@ -17,22 +17,22 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 |---|---|---|---|---|
 | Q-01 | What is an "authority match"? | — | — | resolved → D-45 (two sources must agree: Wikidata and the LoC name authority; otherwise skip and list) |
 | Q-02 | Re-runs: skip teachers whose draft is already waiting? | — | — | resolved → D-53 (teachers with full slots, approved or waiting, are skipped) |
-| Q-03 | Deliver through a synced folder or the Drive API? | — | — | superseded by D-31 (hosted app; the library pulls through the API; storage is T-06) |
+| Q-03 | Deliver through a synced folder or the Drive API? | — | — | superseded by D-31, then D-76 (packages shipped by the workstation to the library's intake bucket) |
 | Q-04 | Prove the style in planning, before the harness builds? | — | Yes: prototype the recipe here against the three examples | resolved → D-16 |
 | Q-05 | Add a code-drawn outline as a fourth trial contender? | — | — | resolved → D-49 (code only; model-drawn outlines dropped) |
 | Q-06 | What does "remake" mean when most steps are deterministic? | — | — | resolved → D-51 (one remake with a fresh AI copy) |
 | Q-07 | Do pre-check rejections count toward the three originals? | — | — | resolved → D-51 (no; per teacher per run, 6 drafted and 12 pre-checked at most) |
 | Q-08 | What can a Try-again note change? | — | — | resolved → D-53 (it guides a fresh AI copy and the check; crop and outline notes can't apply) |
-| Q-09 | Who defines `requests.json` and `status.json`? | — | — | superseded by D-37 (decisions come back through this project's API, defined in its OpenAPI file) |
+| Q-09 | Who defines `requests.json` and `status.json`? | — | — | superseded by D-37, then D-76 (the tool polls the library's outbox; `contracts/portraits-outbox.*`) |
 | Q-10 | Where did the owner's three originals come from, and are those teachers delivered? | — | Use them as style targets only | resolved → D-13 (source unknown; never delivered) |
 | Q-11 | Are engravings and drawings acceptable originals? | — | — | resolved → D-47 (yes; the trial decides, and a setting can turn them off) |
 | Q-12 | How are dates validated? | — | — | resolved → D-45 (the `authors.csv` forms; anything else is unknown and reported) |
 | Q-13 | What happens to duplicate `teacher_id`s? | — | — | resolved → D-45 (a clashing slug gets `-2` and is reported) |
-| Q-14 | Where does `teachers.csv` live? | — | — | superseded by D-31, D-45 (teachers live in the app's database, synced from `authors.csv`) |
-| Q-15 | What stack? | — | — | resolved → D-57 (TypeScript on Node 24, like the library; `spec/architecture.md` v2) |
-| Q-16 | Does the manifest carry the portrait's own licence (CC BY-SA share-alike)? | — | — | resolved → D-48 (each file's licence, link and credit are in this project's API; the Rev1 manifest is no longer used, D-37) |
-| Q-17 | Where is the harness planned and built, and what format does it read? | — | Its own repo; this repo supplies feature cards in a fixed format | resolved → D-15 (a separate chat; format provisional) |
-| Q-18 | Which cut-out provider? | — | An OpenRouter image model, with the cut-out from the enhanced copy's keyed background | resolved → D-19 (method proposed in PIP-03) |
+| Q-14 | Where does `teachers.csv` live? | — | — | superseded by D-31, D-45 (teachers live in the tool's database, synced from `authors.csv`; SQLite since D-78) |
+| Q-15 | What stack? | — | — | resolved → D-57 (TypeScript); superseded by D-78 (Python, SQLite; *proposed*, see Q-33) |
+| Q-16 | Does the manifest carry the portrait's own licence (CC BY-SA share-alike)? | — | — | resolved → D-48 (each file's licence, link and credit travel with the portrait: in the package's manifest since D-76) |
+| Q-17 | Where is the harness planned and built, and what format does it read? | — | Its own repo; this repo supplies feature cards in a fixed format | resolved → D-15; superseded by D-74 (Claude builds it directly; harness files in `history/harness/`) |
+| Q-18 | Which cut-out provider? | — | An OpenRouter image model, with the cut-out from the enhanced copy's keyed background | resolved → D-19; superseded by D-79 (BiRefNet on the workstation; *proposed*, see Q-33) |
 | Q-19 | In the trial, what counts as "close"? | — | — | resolved → D-56 (within 5% of the best; the cheaper wins) |
 | Q-20 | Can Claude push to this repo? | — | Install the Claude GitHub App on this repo | resolved 2026-10-19 (app installed; push works) |
 | Q-21 | Adopt the owner's AI-enhanced blend, which changes STY-04's "no image model on the likeness"? | — | Yes, with safeguards | resolved → D-18 |
@@ -41,8 +41,13 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 | Q-24 | Accept uncaptioned portraits at the front of a teacher's own book? | — | — | withdrawn (D-24: no book plates) |
 | Q-25 | Free data keys (Smithsonian, NYPL, DPLA) later, if coverage is low? | — | — | resolved → D-34 (keys are fine where needed, kept to a minimum) |
 | Q-26 | Which authors become teachers: `active` only, or `proposed` too? | — | — | resolved → D-45 (`active` only) |
-| Q-27 | B2 items restated for the hosted API: withdraw the zip, and accept the new acceptance wording? | — | — | resolved → D-58 (zip dropped; restated checks accepted) |
-| Q-28 | Search full teachers monthly too, for better copies? And how the first-run cap reads | — | — | resolved → D-59 (yes to both) |
+| Q-27 | B2 items restated for the hosted API: withdraw the zip, and accept the new acceptance wording? | — | — | resolved → D-58 (zip dropped; restated checks accepted); restated again 2026-12-09 for packages and the outbox (D-76) |
+| Q-28 | Search full teachers monthly too, for better copies? And how the first-run cap reads | — | — | resolved → D-59 (yes to both; the caps now apply to cloud calls only, D-79) |
+| Q-29 | Will Rev1 adopt the receiving side: packages in its intake bucket and the outbox endpoint? | build (Phase 5's gate uses a stand-in; Phase 6's F-47 needs the real one) | Yes, as written in `handoffs/library-api.md` | open (Rev1's chat, through the owner) |
+| Q-30 | Which key ships portraits to the intake bucket, and can R2 limit a key to `portraits/`? | build (Phase 6, F-47) | The existing `library-ship` account ships portraits too (no separate portraits ship account or unit), with a `portraits/`-only key if R2 allows one, else its bucket-limited key | open (owner, with the workstation's planning) |
+| Q-31 | Which Python: the cloud workspace's 3.13 or the workstation's 3.14? | now | Support 3.13 and newer; test on both | open (Claude's proposal; owner can veto) |
+| Q-32 | How do the portraits' model jobs share the worker card with library-pipeline's model server? | build (Phase 4, F-17; settled before Phase 6) | One shared `vision-model.service` for both; hold the `portraits` marker only while portraits use the worker card | open (the workstation's planning, through the owner) |
+| Q-33 | Confirm the two proposed decisions of 2026-12-09: Python (D-78) and local models first (D-79)? | now | Yes to both | open (owner) |
 
 ---
 
@@ -63,7 +68,8 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 - **Background.** Until the library writes `status.json`, nothing counts as approved. Read literally, a second run would remake and pay again for every teacher it already delivered.
 - **Proposal.** The tool keeps its own delivery record and skips any teacher with a draft waiting, unless a request names them. Once `status.json` exists, its `waiting` status takes over.
 
-### Q-03 · Synced folder or Drive API · superseded by D-31
+### Q-03 · Synced folder or Drive API · superseded by D-31, then D-76
+- **Update, 2026-12-09.** Delivery is now a package folder on the archive drive, shipped by the workstation to the library's intake bucket (D-76, OUT-15). The text below is history.
 - **Background.** B2 gives a Drive folder id plus a Drive credential. But Google Drive for desktop is already installed on the owner's PC.
 - **Proposal.** The delivery target is a folder path that Drive for desktop syncs:
   - no credential and no Drive code;
@@ -114,9 +120,10 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
   - If the code outline wins the trial, a Try-again on the same original can only re-cut. In that case the tool says so in the report and suggests "Find another original".
 - **Alternative.** Allow a small, recorded set of per-teacher adjustments, such as crop offset. That would break "one set of settings for every teacher", so it's the owner's call.
 
-### Q-09 · Who defines `requests.json` and `status.json` · superseded by D-37
+### Q-09 · Who defines `requests.json` and `status.json` · superseded by D-37, then D-76
+- **Update, 2026-12-09.** The library's decisions and requests now come back through its outbox, which the tool polls (D-76, OUT-16, `contracts/portraits-outbox.*`). The text below is history.
 - **Background.** Rev1's PORT-060/061 may already define them.
-- **Proposal.** If they do, copy the definitions here unchanged. If not, this repo's draft ([contracts/requests-and-status.md](contracts/requests-and-status.md)) is offered to Rev1. Resolved when O-1 arrives.
+- **Proposal.** If they do, copy the definitions here unchanged. If not, this repo's draft ([contracts/requests-and-status.md](contracts/withdrawn/requests-and-status.md)) is offered to Rev1. Resolved when O-1 arrives.
 
 ### Q-10 · The owner's three originals · resolved → D-13
 - **Update, 2026-10-19:** the three targets and their originals arrived. They are now in `design/portraits/` (see its README).
@@ -141,10 +148,12 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 ### Q-14 · Where `teachers.csv` lives · superseded by D-31, D-45
 - **Proposal.** `data/teachers.csv` in this repo, so it is versioned and its changes are visible. Alternative: in the Drive folder, beside `requests.json`.
 
-### Q-15 · Stack · resolved → D-57
+### Q-15 · Stack · resolved → D-57; superseded by D-78
+- **Update, 2026-12-09.** D-57 chose TypeScript so the harness would rehearse the library's toolchain. With the harness gone (D-74) and the tool running on the workstation (D-75), Python is proposed instead (D-78; Q-33), close to this question's first proposal. The Python version is Q-31.
 - **Proposal.** Python 3.12 with uv, in WSL Ubuntu. Details in [spec/architecture.md](spec/architecture.md).
 
 ### Q-16 · The portrait's own licence · resolved → D-48
+- **Update, 2026-12-09.** The licence, link and credit now travel in each package's `manifest.json` (D-76, OUT-15).
 - **Background.**
   - A portrait made from a CC BY-SA original is an adaptation, so it must itself be shared under CC BY-SA, with credit.
   - CC BY needs credit and a note that changes were made.
@@ -154,7 +163,8 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
   - The record carries the portrait's licence.
   - If the Rev1 schema has no field for it, raise it with Rev1 rather than changing the schema here.
 
-### Q-17 · The harness · resolved → D-15
+### Q-17 · The harness · resolved → D-15; superseded by D-74
+- **Update, 2026-12-09.** The owner no longer waits for the harness: Claude builds the tool directly, with Rev1's process (D-74). The harness files are in [history/harness/](history/harness/). The text below is history.
 - **Background.** This project is the harness's first run, but the harness doesn't exist yet, and its input format isn't fixed.
 - **Proposal.**
   - The harness gets its own repo, because it will be reused for Library-AI and later projects.
@@ -162,7 +172,8 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
   - The harness's own plan is made in a separate thread, so it doesn't crowd this one.
 - **Questions:** where the harness is planned, and whether that work has started.
 
-### Q-18 · Cut-out provider · resolved → D-19
+### Q-18 · Cut-out provider · resolved → D-19; superseded by D-79
+- **Update, 2026-12-09.** The cut-out is now BiRefNet on the workstation, with no generative call (D-79, PIP-25; *proposed*, Q-33). The option below became the plan.
 - **Background.** B2 names Bria RMBG 2.0 through OpenRouter, or fal directly.
 - **Update, 2026-10-19.** The owner's own method used an AI tool for the cut-out, and it did better than the prototype's free stand-in.
 - **Option.** A free local model (for example BiRefNet, MIT licence) could run on the owner's PC with no key and no cost.
@@ -221,6 +232,7 @@ The owner installed the Claude GitHub App on this repo, and Claude's push works.
 - **Proposal.** Take `active` only, as the pipeline does. A proposed author gets a portrait once the owner makes them active.
 
 ### Q-27 · B2 items restated for the hosted API · resolved → D-58
+- **Update, 2026-12-09.** The restated checks no longer mention staging or the API: the sample run is a set of sample packages and outbox items, and the library stub becomes a stand-in for the intake and the outbox (F-05; OUT-10, AC-03 reworded for D-76).
 - **Background.** The consolidated requirements (2026-10-20) restate every B2 item for the hosted app and its API. Most follow directly from the owner's decisions (D-31, D-37, D-42, D-44). These three were in the brief as fixed, so Claude doesn't change them without the owner's OK:
   1. **OUT-08, the bulk-upload zip** for the library's Imports page. With the library pulling everything through the API, it would duplicate the API. **Proposal:** withdraw it.
   2. **OUT-10, the sample run** the library imports as its acceptance check. **Proposal:** replace it with the contract's sample payloads, plus a staging copy seeded with fixture portraits that the library pulls from end to end.
@@ -238,4 +250,38 @@ The consistency review (2026-10-20) found two places where the owner's decisions
    - **Claude's reading:** the first full run is the first pass over the list, from the release until the queue first empties. The $100 is a total across the nights it takes, and the $10 night cap doesn't apply during it.
    - If $100 is reached, the rest of the pass carries on from the next night under the regular $10-a-night and $30-a-month caps.
    - The first pass's spend doesn't count toward a month.
+
+### Q-29 · Rev1 adopting the receiving side · open (Rev1's chat, through the owner) · build
+- **Background.** D-76 reverses the direction: the tool no longer serves an API that the library pulls from. Rev1's PORT-090 and SEC-077 still describe the pull, though none of it is built yet. Rev1 needs to:
+  - read portrait packages from its intake bucket under `portraits/` (`contracts/portraits-package.*`), into its approval queue;
+  - serve `GET /api/v2/portraits/outbox?after=<cursor>`, oldest first with `next_cursor`, each item with a library-made id (`contracts/portraits-outbox.*`);
+  - make a portraits key in its Keys screen (O-11);
+  - decide what replaces its readiness gate G10 (a harness run on this tool), which no longer applies here (D-74).
+- **Proposal.** Rev1 adopts it as written in [handoffs/library-api.md](handoffs/library-api.md). Until it does, the tool is built and tested against its own stand-in (F-05), so only Phase 6's first delivery (F-47) waits.
+
+### Q-30 · Which key ships portraits · open (owner, with the workstation's planning) · build
+- **Background.** The books reach the intake bucket through the workstation's `library-ship` job, under its own account, with an R2 key limited to the one bucket (library-pipeline's `Library-AI hand-off.md`). R2 keys are limited by bucket; a key limited to one folder (`portraits/`) inside it would need checking, and may not exist.
+- **Options.**
+  - **(a)** `library-ship` also ships `/archive/portraits/Outgoing/` to `library-intake/portraits/`, with its existing key. One job, one key, one daily-report line.
+  - **(b)** A separate ship account and key for portraits. Keeps the two apart, but a bucket-limited key reaches the same bucket either way.
+- **Still to check:** whether R2 can give a lasting key limited to the `portraits/` prefix. If it can, `library-ship` gets that key for portraits; if not, its existing bucket-limited key covers them.
+- **Proposal: (a).** The tool itself never holds an upload key (OUT-15). O-15 stays: the owner places the `portraits/` key, or confirms the existing key is used, in `library-ship`'s settings.
+
+### Q-31 · Which Python · open (Claude's proposal; owner can veto) · now
+- **Background.** The code is built and tested in Claude's cloud workspace, which has Python 3.13. The workstation's system Python, which the tool's venv would use, is 3.14 (the nexus-ai app runs on 3.14.4, AI-Workstation `status.md`).
+- **Proposal.** `requires-python = ">=3.13"` in `pyproject.toml` (F-01), using nothing newer than 3.13. The conductor also runs the suite on 3.14 when the workspace has it. `portraits doctor` reports the version, and the install (the workstation's planning) checks that every package (`opencv-python-headless`, `onnxruntime`, NumPy, Pillow, SciPy, and the dev packages `pytest`, `ruff` and `onnx`, which F-56's tests use to build tiny stand-in models) installs on 3.14 before Phase 6.
+
+### Q-32 · Sharing the worker card with the library's model server · open (the workstation's planning, through the owner) · build
+- **Background.** D-79 runs the portraits' checks on Qwen3.8-27B with its vision file, which library-pipeline also plans to serve (`library-model.service`, holding `/run/workstation/busy.d/library` while loaded, giving way to sermon and music; AI-Workstation `plan/library-pipeline-in-hermes.md`). Loading a second copy on the same card wouldn't fit beside it.
+- **Proposal.**
+  - **One shared `vision-model.service`** on the worker card (llama-server, ROCm build; Qwen3.8-27B with its vision file, fallback Gemma 4 31B), written by the workstation's planning and used by both library-pipeline and the portraits, never a `portraits-model.service` of our own.
+  - When it's already up for the library, the portraits' checks use it as a lower-priority client. When it isn't, `portraits-run.service` pulls it in (`Wants=`) and holds `/run/workstation/busy.d/portraits` (RUN-15) while using it, after sermon, music and library.
+  - The same-family rule (PIP-09) needs Gemma 4 31B on request, for drafts whose enhanced copy came from the Qwen-Image-Edit fallback (`models.steps.draft_check.alternate`).
+  - Real-ESRGAN and BiRefNet run on the CPU by default (D-79), so they need no marker; ComfyUI (the edit fallback) holds the marker while it runs.
+  - The model endpoint is a setting (`config.py`), so F-17's client doesn't care which server answers.
+
+### Q-33 · The two proposed decisions of 2026-12-09 · open (owner) · now
+Two of the round's decisions are Claude's suggestions. They're built as written unless you say no:
+1. **D-78, Python instead of TypeScript.** The prototype, library-pipeline and the nexus-ai app are all Python, so the recipe moves in instead of being rewritten. **Recommendation: yes.**
+2. **D-79, local models first.** The checks on Qwen3.8-27B (fallback Gemma 4 31B) on the workstation; enhance and cut-out by Real-ESRGAN and BiRefNet; the cloud only as a fallback behind a setting; each step switches to local only after a side-by-side test on about 30 portraits (Phase 6). **Recommendation: yes.**
 

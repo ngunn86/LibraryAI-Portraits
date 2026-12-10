@@ -699,3 +699,37 @@ Claude's choices that follow (proposed):
 - **CD is off** on staging's and production's deployment services: the harness puts the chosen build on them through Northflank's API.
 
 → architecture (Northflank layout, Secrets), O-8, the build plan's §4, the release checklist, `harness.yaml` comment, HT-04, HT-33
+
+## The owner's new direction: built by Claude, run on the workstation (2026-12-09)
+
+**D-74 · 2026-12-09 · Claude builds the tool directly; the Coding Harness is out** · owner ("I no longer want to wait for the coding harness to make this project") · *supersedes D-62..D-66, D-69, D-71..D-73 and the harness parts of D-01, D-11, D-12 and D-15*
+- Claude builds it card by card the way it builds Library-AI Rev1 (Rev1's `brain/reference/build-process.md`): for each card a fresh test author writes the locked tests first, a fresh builder builds to them, a fresh reviewer signs off (and a second fresh look at any fix commits); Claude merges cards into the phase branch; the owner merges one pull request per milestone after a Gemini Neon audit is triaged. Copied into `brain/reference/` (the playbook and the two briefs).
+- The code is built and tested in Claude's cloud workspace, which can install the Python packages (checked 2026-12-09: Python 3.13, OpenCV 5.0 with `FaceDetectorYN`); no check runner on the workstation is needed until the install. Live checks run on the workstation in Phase 6.
+- `harness.yaml`, the harness instructions and setup guide, the throwaway test and the harness questions move to `brain/history/harness/`. Library-AI's readiness gate G10 (a harness run on this tool) no longer applies here; Rev1's chat decides what replaces it.
+
+**D-75 · 2026-12-09 · It runs locally on the AI workstation, not on a web server** · owner ("I also no longer see a need for this to run on a web server, but I want to run it locally on my AI workstation") · *supersedes D-31 (fully hosted), D-35, D-36, D-70 and the hosting parts of D-42, D-53, D-55 and D-57*
+- One install on the owner's Ubuntu AI workstation: no Northflank, no environments, no staging, no pull-request copies, no web-triggered jobs, no R2 buckets of its own.
+- **Files on the archive drive** (`/archive/portraits/`), snapshotted and backed up with the workstation's backups; the off-site copy follows the library's (for now the Google Drive copy; owner: "backed up in the cloud").
+- It follows the workstation's rules (`AI-Workstation/brain/hermes-architecture.md`, `brain/security.md`): its own no-login system account, network only to the hosts it needs, long runs as systemd units at low priority, the worker card only when sermon, music and library jobs aren't using it, paused during calls and on UPS battery. The workstation's own planning installs it (hand-off: `brain/handoffs/workstation.md`).
+
+**D-76 · 2026-12-09 · Portraits are pushed to the library through the workstation, like the books** · owner ("I will push the portraits to the library app as I am currently building the library books themselves to push, through my Hermes app which runs locally") · *supersedes D-37's API and D-44's "the library pulls"; reverses D-38's direction*
+- The tool no longer serves an API. It writes each finished portrait as a **delivery package** (its files and a manifest), and the workstation ships packages to the library's intake bucket, the route library-pipeline's books take (`library-pipeline: Library-AI hand-off.md`, package contract draft 1). Claude's choice: the same intake bucket, under `portraits/`.
+- **The library's decisions come back by the tool asking for them**: it polls a small library endpoint for approvals, turn-downs, try-again notes, find-another and pasted links, and the main-portrait choice, and applies each once. Only outgoing connections; nothing on the workstation is reachable from the internet.
+- Rev1 must adopt the receiving side (its PORT-090 and SEC-077 have the library pulling from a hosted tool; none of it is built yet): hand-off `brain/handoffs/library-api.md`.
+
+**D-77 · 2026-12-09 · The owner's interface is a Portraits section in the nexus-ai app** · owner ("my nexus-ai app")
+- It copies the library section's design (`AI-Workstation/plan/library-pipeline-in-hermes.md`): the tool's commands answer in JSON; long runs are units the app starts through a control socket only the app can open; Hermes may read status but never starts, ships or spends; those are the owner's taps. The admin website, its login and its pages are withdrawn. Approving portraits stays in the library's own queue.
+
+**D-78 · 2026-12-09 · Python, not TypeScript** · *proposed* (Claude's suggestion, asked for by the owner) · *supersedes D-57*
+- D-57 chose TypeScript so the harness would rehearse the library's toolchain; that reason is gone. Python fits the workstation: the nexus-ai app is plain Python with SQLite, library-pipeline is Python, the workstation's image tools are Python, and the prototype is Python, so the recipe is moved into the package rather than ported (Phase 3's porting spike and its OpenCV.js traps go).
+- **SQLite** (one file, WAL) for the records and the queue; files on disk. Python from the workstation's own system Python in the tool's venv.
+
+**D-79 · 2026-12-09 · Local models first, the cloud only as a fallback** · *proposed* (Claude's suggestion, from research of 2026-12-09; the owner asked for local models, preferring local unless the cloud is "dramatically better")
+- **The checks** (pre-check, same photograph, draft check, note kind): **Qwen3.8-27B** with its vision file, served by llama.cpp's `llama-server` (ROCm build) on the worker card, an OpenAI-style endpoint on the workstation; shared with library-pipeline's planned vision model. Fallback **Gemma 4 31B**. Code decides first where it can (the frequency check for a printed screen; face and feature matching for the same photograph).
+- **Enhance**: a fixed local chain instead of a generative edit: the recipe's own descreen and scratch clean-up, **Real-ESRGAN x4plus** (already on the workstation), then **BiRefNet** matting (already installed) for the cut-out; the existing alignment and drift check stays. Fallback for badly damaged photos: **Qwen-Image-Edit-2511** (Apache-2.0) through ComfyUI. The cloud image model through OpenRouter only as a last resort, behind a setting.
+- **Cut-out**: BiRefNet; no generative call.
+- **Not to be used, for their licences:** CodeFormer, RMBG-2.0, the 4x-UltraSharp upscalers, FLUX.1 Kontext [dev].
+- **Each step moves to local only after a side-by-side test** against the cloud on about 30 portraits (a Phase 6 card); OpenRouter and its key become optional.
+
+→ everything: CLAUDE.md, requirements, architecture, contracts, build plan, cards (features draft 6), release checklist, hand-offs
+

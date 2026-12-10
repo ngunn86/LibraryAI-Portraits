@@ -1,57 +1,61 @@
 # Reviews
 
-Other AI tools review the plan before the build starts. This folder holds their feedback, so it's kept apart from the spec and every point can be traced back.
+Other AI tools review the work here, so their feedback is kept apart from the spec and every point can be traced back. A review proposes; nothing changes until Claude brings its points to the owner (only those that are the owner's to decide) and the decisions are written into the notes.
 
-## What to review now (rounds from 2026-10-20)
+Two kinds of review land here:
+- **milestone audits** during the build: one per phase, by Gemini Neon (D-74, as in Library-AI Rev1);
+- **plan reviews** before or between phases, like the Argon round of 2026-10-20.
 
-The plan changed a lot on 2026-10-19 and 2026-10-20. The tool is now:
-- a hosted Northflank app in TypeScript, like the library (D-70; it was Railway until 2026-10-23);
-- serving an API the library pulls from, with up to three portraits per teacher and three versions each.
+## Milestone audits (from Phase 1)
 
-The owner's decisions (D-24..D-61) are settled. Review how well the plan carries them out:
+At each phase's close the conductor follows [How a phase is built](../reference/build-process.md), "The phase's close". The files, for phase N:
 
-- [spec/requirements.md](../spec/requirements.md) (consolidated 2026-10-20) against the decisions: anything contradictory, missing or unverifiable;
-- [plan/features.md](../plan/features.md): cards too big for one build step, wrong dependencies, checks that can't run offline, live steps without a cap;
-- [contracts/portraits-api.openapi.json](../contracts/portraits-api.openapi.json): whether the library could build its side from it alone;
-- [spec/architecture.md](../spec/architecture.md): the TypeScript port of the image steps (OpenCV.js) and its fallbacks; the Northflank layout;
-- rights, licences and credits (SRC-02, SRC-08, SRC-11);
-- spend and failure paths: anything that could stall an unattended build or spend money unexpectedly.
+| File | Written by | What it holds |
+| --- | --- | --- |
+| `phase-N.md` | Claude | **The review packet**: what to review, the cards, how they were built and checked, what to look hard at, what's known and queued |
+| `phase-N-gemini.md` | the owner saves Neon's reply | Neon's findings, numbered, each with a severity: must-fix, should-fix or nit |
+| `phase-N-gemini-triage.md` | Claude | **The triage**: each finding, whether it's accepted, its batch and its fix, then "How it went" once the fixes merge |
+| `phase-N-gemini-2.md`, `-2-triage.md` | as above | A second round, when the first asked for fixes |
+| `phase-N-notes.md` | Claude | **The phase's notes**: how it went, the rulings, what the reviews caught, the red runs that weren't a card's code |
 
-No questions are open. The Python prototype in `prototype/` is the reference, not the product (recipe 0.5.0; its per-operation references are in `prototype/parity/`).
+### The review packet (`phase-N.md`)
 
-**Rounds so far:** [2026-10-20-argon-round-2.md](2026-10-20-argon-round-2.md) (Gemini 4 Argon, 19 points, all merged; see its Responses).
+1. **Header:** "Review packet: phase N, <name> (date)". For Gemini Neon; a review proposes; save your notes beside this file as `phase-N-gemini.md`.
+2. **What to review:** the branch `phase/<n>-<name>` on GitHub (`https://github.com/ngunn86/libraryai-portraits`), and the compare that shows only this phase (`phase/<n-1>-<name>...phase/<n>-<name>` while the earlier phase isn't merged; otherwise `main...phase/<n>-<name>`); what the phase turns on, in two or three sentences.
+3. **The cards:** a table of each card and what it built.
+4. **How it was built and checked:** tests first by a separate session and locked; built by a second; the tests run in a clean venv on each card's final commit; a fresh review, with a second look at fix commits; the gate's tests by a verifier.
+5. **Look hard at:** numbered areas, each naming the files and the requirement IDs, and the question to ask (for example: can a request leave the allowlist? can a key reach a log, a package or a `--json` answer? can a decision from the library be applied twice? can a package change after its manifest is written? can a portrait go out without its rights record?), plus weight: anything heavier than the owner asked for.
+6. **Known and already queued:** what Claude already knows and has put off, with where.
 
-## For a reviewer
+### The triage (`phase-N-gemini-triage.md`)
 
-1. Read `CLAUDE.md`, then the files in `brain/` in the order given in `brain/README.md`.
-   Read the *Responses* of earlier rounds too, so accepted points aren't raised again.
-2. Write **one file** named `YYYY-MM-DD-<reviewer>-round-<n>.md` (for example `2026-10-20-codex-round-2.md`). If you can't write to the repo, give the file's full content in your reply, and the owner will add it.
-3. **Don't edit any other file.**
-4. Number your points: `<reviewer>-<n>` (for example `codex-3`). For each point, give:
-   - **Refers to:** the IDs or files concerned (for example `PIP-10`, `F-20`).
-   - **Severity:** `blocker` (it can't be built or will be wrong), `major` (likely bugs, rework or wasted spend), `minor` (it would be better) or `nit`.
-   - **Problem:** what's wrong or missing, concretely.
-   - **Suggestion:** what to change. Quote replacement text where you can.
-5. Items marked **fixed** are the owner's. Challenge them only if you see a real conflict or a risk, and say so plainly.
-6. Most useful:
-   - contradictions between files;
-   - requirements that can't be verified;
-   - features too large for one harness step;
-   - missing failure cases;
-   - rights or licence gaps;
-   - anything that would make an unattended build stall or spend money.
+- One opening paragraph: how many findings of each severity, how many accepted, which need the owner, and the batches (a batch is built like a card on `review/phase-N-gemini`: failing regression tests first, locked, then the fix, the test run and a fresh review).
+- A table: `#`, severity, finding (with the IDs it touches), batch, the fix (Claude's choices marked).
+- **How it went** (date), filled in after the merge: the merge commits, what the fresh reviews added beyond Neon's findings, the choices kept, and the lessons written into the playbook, the briefs and [gotchas](../gotchas/).
 
-## For Claude (merging)
+### A prompt the owner can paste into Gemini Neon
 
-- Answer every point in a `## Responses` section added at the end of the review file: *accepted* (with what changed), *declined* (with why) or *for the owner* (added as a Q).
-- Owner decisions go in `decisions.md`.
-
-## A prompt the owner can paste into another tool
-
-> You are reviewing the plan for a small hosted app before an autonomous build harness builds it. The repo is https://github.com/ngunn86/LibraryAI-Portraits (public).
+> You are auditing one milestone of a small Python tool built card by card by Claude. The repo is https://github.com/ngunn86/libraryai-portraits (public).
 >
-> 1. Read CLAUDE.md, then brain/README.md, and follow its reading order. Read brain/reviews/README.md for what to focus on in this round.
-> 2. Write your review as instructed there: a single new file in brain/reviews/, or its full content in your reply if you can't write to the repo. Don't edit any other file.
-> 3. The owner's decisions (brain/decisions.md, D-24..D-61) are settled. Review how well the requirements, feature cards, API contract and architecture carry them out.
-> 4. Focus on contradictions, requirements that can't be verified, feature cards too big for one build step, missing failure cases, rights and licence gaps, and anything that would make an unattended build stall or waste money.
-> 5. Be concrete and cite IDs (requirements, F-cards, D-numbers).
+> 1. Read CLAUDE.md, then brain/reviews/phase-N.md (the review packet), and what it points to.
+> 2. Review the branch it names. Number your findings and give each a severity (must-fix, should-fix or nit), the files and lines, the requirement IDs, and a concrete fix.
+> 3. The owner's decisions (brain/decisions.md) are settled; challenge one only for a real conflict or risk, and say so plainly.
+> 4. Reply with one Markdown file's content; the owner saves it as brain/reviews/phase-N-gemini.md.
+
+## Plan reviews
+
+**Rounds so far:** [2026-10-20-argon-round-2.md](2026-10-20-argon-round-2.md) (Gemini 4 Argon, 19 points, all merged; see its Responses). It reviewed the earlier hosted plan; the plan was rewritten on 2026-12-09 for the local tool (D-74..D-79).
+
+### For a reviewer
+
+1. Read `CLAUDE.md`, then the files in `brain/` in the order given in `brain/README.md`. Read the *Responses* of earlier rounds too, so accepted points aren't raised again.
+2. Write **one file** named `YYYY-MM-DD-<reviewer>-round-<n>.md`. If you can't write to the repo, give the file's full content in your reply, and the owner will add it.
+3. **Don't edit any other file.**
+4. Number your points `<reviewer>-<n>`. For each: **Refers to** (IDs or files), **Severity** (`blocker`, `major`, `minor` or `nit`), **Problem**, **Suggestion** (quote replacement text where you can).
+5. Items marked **fixed** are the owner's. Challenge them only for a real conflict or risk.
+6. Most useful: contradictions between files; requirements that can't be verified; cards too large for one build step; missing failure cases; rights or licence gaps; anything that could spend money or reach the network unexpectedly.
+
+### For Claude (merging)
+
+- Answer every point in a `## Responses` section at the end of the review file: *accepted* (with what changed), *declined* (with why) or *for the owner* (added as a Q).
+- Owner decisions go in `decisions.md`.

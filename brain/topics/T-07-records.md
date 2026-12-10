@@ -3,20 +3,23 @@
 **Status:** accepted as proposed (D-43, 2026-10-19), with the additions below (2026-10-20).
 **Tracker:** [T-07](../tracker.md) · **Builds on:** D-14 (complete credits), D-22 (teacher ids), D-38 (the library's decisions come back), D-39 (the files of a portrait), D-40 (photographs and copies), D-41 (approximate date), D-42 (storage, history)
 
-The database (Postgres, a Northflank add-on since D-70) is the source of truth. The API (T-08) exposes these records, and `record.json` in the bucket is a copy of each portrait's (OUT-12). Every id is stable across runs and never reused.
+> **Updated 2026-12-09 (D-75, D-76, D-78):** the database is now one **SQLite** file on the owner's workstation (`/fast/db/portraits/portraits.db`), its tables written as plain SQL migrations ([../spec/architecture.md](../spec/architecture.md), *Database*). The tool serves no API: portraits go to the library as delivery packages (OUT-15), and the library's decisions and requests come back by the tool's poll of its outbox (OUT-16). The record names below still hold; the API wording is replaced where it appears.
+
+The database is the source of truth. `record.json` beside each portrait's files on the archive drive (`/archive/portraits/portraits/<teacher_id>/<portrait_id>/`) is a copy of its record (OUT-12), and its package's manifest carries the same record without status or `main` (OUT-15). Every id is stable across runs and never reused.
 
 ## Additions since D-43 (2026-10-20)
 
-The requirements and the API contract win where this page says less. Since D-43, the records also carry:
+The requirements and the package and outbox contracts win where this page says less. Since D-43, the records also carry:
 
-- **Teacher:** `lcnaf_id` (IN-13), `ids_from` and `dates_from` (where the ids and years came from: the list, found by the tool, or none), and `key_works` (IN-12, used only to tell apart people who share a name, SRC-06b). The ids can come from the authors list's optional columns (D-60). Also `suggestion` (IN-13): for a teacher whose id or dates the tool couldn't settle, what it suggests adding to `authors.csv` (`name`, `aliases`, `dates`, `wikidata_qid`, `lcnaf_id`) and its evidence; empty otherwise. The admin site lists them and makes the CSV (F-35, F-46).
+- **Teacher:** `lcnaf_id` (IN-13), `ids_from` and `dates_from` (where the ids and years came from: the list, found by the tool, or none), and `key_works` (IN-12, used only to tell apart people who share a name, SRC-06b). The ids can come from the authors list's optional columns (D-60). Also `suggestion` (IN-13): for a teacher whose id or dates the tool couldn't settle, what it suggests adding to `authors.csv` (`name`, `aliases`, `dates`, `wikidata_qid`, `lcnaf_id`) and its evidence; empty otherwise. They are listed among the owner's waiting items in the nexus-ai app, and written as a CSV (F-35, F-59).
 - **Candidate:** the preview link, its SHA-256, and the original's full width and height from the source (PIP-21); the verdict `held` for CC BY-SA 1.0 (SRC-02, SRC-12).
 - **Photograph:** each copy's stored fingerprint (a 64-bit difference hash) and feature points, computed once (PIP-20).
 - **Portrait:** `replaces` as in the table below (D-61, PIP-14); `failed` portraits set their candidate aside (OUT-04).
 - **Request:** `refused_reason` as one of IN-06's codes.
-- **Run and spend:** each spend line's budget (`trial`, `trial_examples`, `first_pass`, `regular`), and `first_pass_state` in the stored settings (RUN-04).
+- **Run and spend:** each spend line's budget (`trial`, `trial_examples`, `side_by_side`, `first_pass`, `regular`), where it ran (`local` or `cloud`) and its worker-card seconds; a `worker_time` ledger (F-17); `first_pass_state`, `outbox_cursor` and `deliver_cursor` in `app_settings` (RUN-04, OUT-15, OUT-16).
 - **Step cache:** keyed on the images sent, the step, the model, the prompt version, the note and the attempt (RUN-03).
-- **Trial:** `trial_runs` and `trial_items`, apart from the portraits (TRI-09).
+- **Trial:** `trial_runs`, `trial_items` and `side_by_side_items`, apart from the portraits (TRI-09).
+- **Delivery (2026-12-09):** `changes` (what needs the library: a portrait published, an outbox item answered) and `packages` (each package `<portrait_id>-v<N>` or answer made, with `supersedes`); see [../spec/architecture.md](../spec/architecture.md).
 
 ## The records
 
@@ -31,7 +34,7 @@ From library-pipeline's `collection/authors.csv` (IN-12, IN-13), read through Gi
 | `born`, `died` | Years, each with where it came from (the list, Wikidata, or both agreeing) |
 | `wikidata_qid` | Resolved by the tool, with how it was matched (IN-13) |
 | `list_row` | The authors-list row it came from, and the commit it was read at |
-| `on_list` | False if the teacher has since left the list. Their portraits are kept, and the API says so |
+| `on_list` | False if the teacher has since left the list. Their portraits are kept |
 | `first_seen`, `last_seen` | When the tool first and last saw the teacher on the list |
 
 ### Candidate (the rights log, SRC-12)
@@ -73,20 +76,20 @@ One per file of a portrait: the eight of OUT-11.
 | Field | What |
 |---|---|
 | `portrait_id`, `kind` | `original`, `original-view`, `white-1000`, `white-500`, `bw-1000`, `bw-500`, `enhanced`, `mask` |
-| `key` | Its place in the bucket (OUT-12) |
+| `key` | Its path in the archive store (OUT-12) |
 | `bytes`, `width`, `height`, `format`, `sha256` | File facts; the SHA-256 lets the library check its own copy (D-42) |
 | `licence`, `credit` | Each file's own licence and credit line (T-13) |
 | `created` | When it was written |
 
 ### Library decision
 
-Everything the library sends back through the API (D-38). Append-only.
+Every decision the library sends back, as an item of its outbox (D-38, OUT-16). Append-only.
 
 | Field | What |
 |---|---|
-| `decision_id` | Given by the library, so a repeated send is recognised and not applied twice |
+| `decision_id` | The outbox item's id, given by the library, so a repeated item is recognised and not applied twice (IN-08) |
 | `portrait_id` | The portrait it's about |
-| `kind` | `approve` · `turn_down` · `set_main` · `correct` (date or best-known flag). Approving a better copy is the swap (refined at T-08) |
+| `kind` | `approve` · `turn_down` · `set_main` · `correct` (date or best-known flag). Approving an offer with `replaces` is the swap (IN-07) |
 | `reason` | For a turn-down: `not_this_teacher` · `do_not_use` · `quality` · `other`, with an optional note (PIP-17) |
 | `value` | For a correction: the new value |
 | `by` | A label for the library admin who decided, never an email or other personal detail |
@@ -94,21 +97,21 @@ Everything the library sends back through the API (D-38). Append-only.
 
 ### Request
 
-The library's asks (IN-06, IN-07), now through the API instead of `requests.json`.
+The library's asks (IN-06), as items of its outbox (OUT-16).
 
 | Field | What |
 |---|---|
-| `request_id` | Given by the library |
+| `request_id` | The outbox item's id, given by the library |
 | `teacher_id`, `portrait_id` | Who it's about, and which portrait if any |
 | `kind` | `try_again` (with an optional note, Q-08) · `another_original` · `try_link` (a pasted link, checked by the same match rules); IN-06's names |
-| `status`, `result` | `queued`, `working`, `done` or `refused` (and why); the portrait it produced |
+| `status`, `result` | `queued`, `working`, `done` or `refused` (and why), or `conflict`; the portrait it produced. Its answer goes back in `Outgoing/_answers/` (OUT-15) |
 
 ### Run and spend
 
 | Record | What |
 |---|---|
 | Run | `run_id`, trigger (schedule, manual or request), start and end, counts, errors, whether it stopped at the cap (OUT-06) |
-| Spend | One line per model call: run, teacher, candidate or portrait, step, model, cost (RUN-04) |
+| Spend | One line per model call: run, teacher, candidate or portrait, step, model, where it ran, cost, worker-card seconds, budget (RUN-04, RUN-15) |
 | Portrait history | An append-only list of every change to a portrait (status, main, corrections): what, when and by whom (tool or library). This is the history D-42 keeps |
 
 ## What isn't kept
@@ -119,6 +122,6 @@ The library's asks (IN-06, IN-07), now through the API instead of `requests.json
 
 ## Left for later topics
 
-- The API's shape and paths, and the OpenAPI file: T-08.
+- ~~The API's shape and paths: T-08~~: replaced by the package and outbox contracts in `../contracts/` (D-76).
 - Each file's licence and credit-line format: T-13.
 - The run's order, and when requests are handled: T-19.

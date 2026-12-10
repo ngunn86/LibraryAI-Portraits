@@ -66,8 +66,8 @@ Wikidata ids are left blank in this example on purpose. Real ids go in the owner
 
 ## Where the file lives, and where it comes from (*proposed*, Q-14, D-22)
 
-- `data/teachers.csv` in this repo, so the list is versioned and the harness can see changes. Test fixtures live separately, in `tests/fixtures/`.
-- **It is generated, not hand-written:** `portraits teachers sync` builds it from the library-pipeline's `collection/authors.csv`, which is read-only (IN-12). The owner keeps editing one authors list, for the books and the portraits alike.
+- **On the workstation it lives in the tool's database** (2026-12-09, D-75), not as a file in this repo; this page still defines its columns, which `portraits sync --json` reports. Test fixtures live in `tests/fixtures/`.
+- **It is generated, not hand-written:** `portraits sync` builds it from the library-pipeline's `collection/authors.csv`, which is read-only (IN-12). The owner keeps editing one authors list, for the books and the portraits alike.
 
 | authors.csv (pipeline) | teachers.csv (portraits) |
 |---|---|

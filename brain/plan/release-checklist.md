@@ -1,40 +1,45 @@
 # Release checklist (the owner's)
 
-Steps around the release that a card can't do: they need the owner, or they take longer than a card may run. The harness alerts on the control issue when each one is due (D-63). Tick them here or in chat.
+The steps around the workstation install and the first delivery that only the owner can do: approvals, sign-ins, secrets and taps (D-75..D-77). Claude says in chat when each one is due, and does every click and command it can itself. Tick them here or in chat. The owner inputs (O-) are in [build-plan.md](build-plan.md) §3.
 
-## Before the hosting card (Phase 1, F-36)
+**Secrets** go in one file on the workstation, `/etc/portraits/env` (owned by root, group `portraits`, mode 640). Open it in your own terminal with `sudo nano /etc/portraits/env`, paste each line, and save. Never paste a key into chat.
 
-All of these are in Northflank's and Cloudflare's dashboards, in a browser (Northflank has no phone app). Secrets go into Northflank's **secret groups**: `production` in the production project, `staging` and `preview` in the staging project (D-70).
+## Now (while the build runs)
 
-- [ ] **Rotate any key you ever put in Railway** (Railway's disclosure of 2026-10-21): make a new one at its provider, switch the old one off, and use only the new one below.
-- [ ] **O-8:** a Northflank account and the two projects set up with the harness chat in the layout the architecture gives (a shared build service in staging, web and worker services in each, Postgres, the `pr-copy` preview blueprint), this repo linked, the three secret groups (`production`; `staging` and `preview`), each with `PORTRAITS_ENV` set to its own name and its own random `SESSION_SECRET`, a billing alert (about $60 a month), notifications for crashes, failed health checks and failed releases, and the two tokens for the harness (one per project), connected with `harness hosting connect`. The harness chat walks you through three details: CD off on every deployment service; every resource the `pr-copy` blueprint makes named after the copy; and the API roles with project permissions only.
-- [ ] **O-14:** Cloudflare R2: the three buckets (`portraits-production`, `portraits-staging`, `portraits-previews`, the last deleting objects after 7 days), one token per bucket, and their values in the matching secret group.
+- [ ] **O-19:** paste [../handoffs/workstation.md](../handoffs/workstation.md) into the AI-Workstation planning chat, and [../handoffs/library-api.md](../handoffs/library-api.md) into the Library-AI (Rev1) chat, so each can plan its side.
+- [ ] **O-10:** give Claude the contact email for the tool's User-Agent (one meant for the app). It isn't a secret.
+- [ ] **Rotate any old key:** if a key was ever put in Railway or Northflank for this project, make a new one at its provider and switch the old one off. Use only new keys below.
 
-## Before the build's first smoke checks (Phase 1, F-49)
+## The install (after Phase 5's milestone)
 
-- [ ] **O-13:** the ops keys (one per secret group), and the test admin password and library key (staging and preview groups only, with different values in each), set in Northflank and in the harness's store.
+- [ ] **O-16:** paste the install prompt (the end of the workstation hand-off, as Claude updates it) into the workstation's Claude Code, read its short summary, and run the one `sudo` line it gives you.
+- [ ] **O-17:** approve the model downloads it lists (Qwen3.8-27B and its vision file, Gemma 4 31B, and whatever the upscaler and cut-out still need beyond the files the box already has; ComfyUI with Qwen-Image-Edit-2511 can come later, once its licence is checked).
+- [ ] **O-18:** approve the firewall exceptions for the `portraits` account (the sources, GitHub, the library's address, OpenRouter only if you use it).
+- [ ] **O-9:** a read-only GitHub token for library-pipeline (contents only), as `GITHUB_TOKEN=...` in `/etc/portraits/env`; and the contact email as `USER_AGENT_CONTACT=...`.
+- [ ] **O-4 (optional):** the tool's own OpenRouter key as `OPENROUTER_API_KEY=...`, with its limit at OpenRouter set to **$40, no reset**. Skip it to stay fully local; the side-by-side test then compares only what it can.
+- [ ] Check: the Portraits section in nexus-ai shows "All set" (`portraits doctor`).
 
-## Before Phase 2's smoke checks (F-31, F-38)
+## Phase 6: prove it
 
-- [ ] **O-9:** the GitHub token, and **O-10:** the User-Agent contact, set in all three secret groups; O-10 in the harness's store too, for recordings.
+- [ ] **The first live run** (F-27): tap **Run** for the few teachers Claude names. Nothing is delivered. Glance at the results in the Portraits section.
+- [ ] **The side-by-side test** (F-60): start it as Claude says, from the Portraits section or through the workstation's Claude Code. Look at the boards; each step that compares well switches to local. Veto any switch you don't like, in chat.
+- [ ] **The trial board** (F-52): open it in the Portraits section (the tool writes it as data and images; the app draws it). The winner is chosen by the scores; say "veto" in chat if it looks wrong. If engravings look bad, say "turn off engravings" (D-47).
 
-## Before the first live card (F-27)
+## The first delivery (F-47)
 
-- [ ] **O-4:** the OpenRouter key set in the **production and staging secret groups only** (never in the preview group). Its limit at OpenRouter: **$50, no reset** (D-67).
-
-## The release (F-47): production's first deploy
-
-- [ ] The harness posts the promotion notice on the control issue. `/veto` within **24 hours** if anything looks wrong (D-66). The nightly schedule is on from this first deploy.
-- [ ] **Raise the key's limit at OpenRouter by $100**, for the first pass ($150 in all since the key was made). Do this before the window ends; if you don't, the first night simply stops at the limit.
-- [ ] **O-11:** make the library's key: in Northflank's dashboard, open a shell on production's web service and run `node dist/cli.js keys new`. Copy it into the library's settings. It's shown once.
+- [ ] **O-11:** once Rev1 has built its side, make the library's portraits key in Rev1's Keys screen (shown once) and put it in `/etc/portraits/env` as `LIBRARY_PORTRAITS_KEY=...`. If the library's address isn't set yet, add `LIBRARY_API_URL=...` too (it isn't a secret; Claude can put it in the settings instead).
+- [ ] **O-15:** in Cloudflare (Claude does the clicks; you sign in), make the intake key for portraits (or confirm `library-ship`'s existing key covers `portraits/`; Q-30) and place it in the `library-ship` account's settings in your own terminal, as Claude shows you.
+- [ ] Tap **Deliver** for the first few packages, then check the library's approval queue shows them.
+- [ ] If a step still uses the cloud: **raise the key's limit at OpenRouter by $100** for the first pass.
+- [ ] **Switch on the nightly timer** with the tap in the Portraits section.
 
 ## During the first pass (the nights it takes)
 
-- [ ] Each morning, glance at the admin site's front page: the night's run, the first pass's spend against $100, errors.
-- [ ] When the front page says the first pass is done, **switch the key's limit at OpenRouter to $40 a month** (production's $30 and staging's $10, D-67).
-- [ ] Check the teachers to identify, and add the suggested ids and dates to `authors.csv` (O-3). They're searched on a later night.
-- [ ] Look at the trial board's engraving results (F-52). If engravings look bad, reply `/direct turn off engravings` on the control issue (D-47).
+- [ ] Each morning, glance at the Portraits section: last night's run, anything waiting, cloud spend if any.
+- [ ] When it says the first pass is done and a step still uses the cloud, **switch the key's limit to $30 a month**.
+- [ ] Add the suggested ids and dates to `authors.csv` (O-3). They're searched on a later night.
+- [ ] Approve or turn down the portraits in the library's own queue.
 
 ## After
 
-- [ ] Nothing regular. The admin site's front page lists anything that needs you.
+- [ ] Nothing regular. The Portraits section lists anything that needs you.

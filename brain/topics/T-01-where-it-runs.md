@@ -1,15 +1,24 @@
 # T-01 · Where the app runs and how the library reaches it
 
-**Status: decided (2026-10-19); host changed 2026-10-23. Host: Northflank** (D-70), replacing Railway (D-36).
+**Status: decided (2026-10-19); host changed 2026-10-23; replaced 2026-12-09. Now: local on the owner's AI workstation** (D-75), not hosted. Northflank (D-70) and Railway (D-36) before it are history.
 
-> **Update, 2026-10-23.** The owner moved hosting to Northflank (the harness's HD-60, recorded as D-70) after Railway disclosed on 2026-10-21 that attackers may have read customers' environment variables. The Railway analysis below is kept for the record; it no longer describes the app. Now:
+> **Update, 2026-12-09.** The owner no longer wants the tool on a web server: "I want to run it locally on my AI workstation" (D-75). Everything below about hosting (Railway, then Northflank, environments, staging, the API) no longer describes the tool, and is kept for the record. Now:
+> - **one install on the workstation**, under its own no-login system account `portraits`, with its files on the archive drive (`/archive/portraits/`, snapshotted and backed up) and its secrets in `/etc/portraits/env` (RUN-13, RUN-16);
+> - **the owner runs it from the nexus-ai app** (D-77, RUN-14): no admin website, no login;
+> - **the library is reached by pushing, not pulling** (D-76): finished portraits become delivery packages that the workstation ships to the library's intake bucket, and the tool polls the library for its decisions (OUT-15, OUT-16). Nothing on the workstation is reachable from the internet;
+> - **long runs are systemd units at low priority**, taking turns on the worker card (RUN-15);
+> - the workstation's own planning installs it ([../handoffs/workstation.md](../handoffs/workstation.md)); the structure is in [../spec/architecture.md](../spec/architecture.md).
+>
+> D-31 (fully hosted), D-35, D-36 and D-70 are superseded; D-32 (the authors list through GitHub) and D-34 (extra keys kept to a minimum) still stand; D-33's admin page is replaced by the nexus-ai section.
+
+> **Update, 2026-10-23 (history).** The owner moved hosting to Northflank (the harness's HD-60, recorded as D-70) after Railway disclosed on 2026-10-21 that attackers may have read customers' environment variables. The Railway analysis below is kept for the record; it no longer describes the app. Now:
 > - **two Northflank projects:** staging, which also holds the pull-request copies (preview environments, at most 3 days each), and production, which the harness's everyday token can't reach;
 > - **staging** deploys on each merge to `main`; **production** only through its own release flow (build the commit, back up the database, migrate, deploy), started by the conductor after the 24-hour window or by the owner in the dashboard (D-35, D-66);
 > - **Postgres add-ons, files on Cloudflare R2,** settings as templates in `northflank/`, and secrets in one secret group per environment;
 > - **billed by the hour per instance:** about $25 a month for production, plus staging while it runs; no hard cap, only a billing alert;
 > - **the owner's path** is the dashboard in a browser (no phone app). D-31..D-35 still stand.
 >
-> The current layout is in [../spec/architecture.md](../spec/architecture.md) (Northflank layout), and the details in D-70.
+> The Northflank layout was in `spec/architecture.md` v2 (replaced 2026-12-09), and the details are in D-70.
 
 *Before 2026-10-23:* the host was Railway (D-36), from the library's planning, which wrote one hosting review for both projects (Rev1 `brain/reference/hosting-railway-review.md`). The Replit spike was skipped.
 
