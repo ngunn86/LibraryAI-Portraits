@@ -229,7 +229,10 @@ def _candidate(
         }
         if teacher_name:
             record["teacher_name"] = teacher_name
-        credit = original_credit(record)
+        try:
+            credit = original_credit(record)
+        except ValueError:  # no title and no teacher's name (a pasted link): F-32 refuses it
+            credit = None
 
     return FoundCandidate(
         source=SOURCE,

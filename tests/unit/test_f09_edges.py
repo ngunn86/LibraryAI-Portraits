@@ -100,3 +100,40 @@ def test_f09_underscore_modules_are_skipped(monkeypatch, tmp_path):
     finally:
         for name in names:
             sys.modules.pop(name, None)
+
+
+def _info_answer(title: str, width: int, height: int, meta: dict) -> dict:
+    info = {
+        "size": 1000,
+        "width": width,
+        "height": height,
+        "url": "https://upload.wikimedia.org/wikipedia/commons/x/xx/F.jpg",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/F.jpg",
+        "mime": "image/jpeg",
+        "extmetadata": {k: {"value": v} for k, v in meta.items()},
+    }
+    return {"query": {"pages": {"1": {"pageid": 1, "ns": 6, "title": title, "imageinfo": [info]}}}}
+
+
+class _Client:
+    """Answers every imageinfo request with one canned file; keeps the URLs asked."""
+
+    def __init__(self, answer: dict):
+        self.answer = answer
+        self.urls: list[str] = []
+
+    def get_json(self, url: str):
+        self.urls.append(url)
+        if "iiurlwidth" in url:
+            raise AssertionError(f"no preview should be asked: {url}")
+        return self.answer
+
+
+def test_f09_fetch_by_id_of_an_allowed_file_without_a_title_has_no_credit():
+    title = "File:Untitled portrait.jpg"
+    client = _Client(_info_answer(title, 800, 1000, {"LicenseShortName": "Public domain"}))
+    c = commons.fetch_by_id(client, title)
+    assert c is not None
+    assert c.verdict == "tier1"
+    assert c.title is None
+    assert c.credit is None
