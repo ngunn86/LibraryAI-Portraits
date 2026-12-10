@@ -112,6 +112,7 @@ SOURCE_HOSTS = frozenset(
     }
 )
 
+# model ids: proposed default; set at install / checked by `portraits doctor`
 _LOCAL_MODEL = "qwen3.8-27b"
 _ALTERNATE = "gemma-4-31b"
 _EDIT_MODEL = "qwen-image-edit-2511"
@@ -144,10 +145,12 @@ _COMMITTED: dict[str, Any] = {
         "library_pipeline": {"owner": "ngunn86", "repo": "library-pipeline"},
     },
     "library": {
+        # host: proposed default; set at install / checked by `portraits doctor`
         "api_base": "https://library.newthoughtnexus.net",
         "poll_page_size": 100,
     },
     "models": {
+        # ports 8080 and 8188: proposed default; set at install / checked by `portraits doctor`
         "local": {"endpoint": "http://127.0.0.1:8080/v1", "model": _LOCAL_MODEL},
         "comfyui": {"endpoint": "http://127.0.0.1:8188"},
         "retries": 2,
@@ -162,7 +165,8 @@ _COMMITTED: dict[str, Any] = {
             "enabled": False,
             "endpoint": "https://openrouter.ai/api/v1",
             "image_model": _IMAGE_MODEL,
-            # the most one call may cost, for the caps' check before each call (RUN-04)
+            # the most one call may cost, for the caps' check before each call (RUN-04);
+            # proposed default; set at install / checked by `portraits doctor`
             "prices": {
                 _HAIKU: {"max_usd_per_call": 0.02},
                 _SONNET: {"max_usd_per_call": 0.10},
@@ -180,6 +184,7 @@ _COMMITTED: dict[str, Any] = {
         },
     },
     "restore": {
+        # the two ONNX file names: proposed default; set at install / checked by `portraits doctor`
         "upscaler": {
             "file": "/fast/models/portraits/realesr-general-x4v3.onnx",
             "sha256": None,
@@ -216,6 +221,7 @@ _COMMITTED: dict[str, Any] = {
         "trial_examples": 3.0,
         "side_by_side": 10.0,
     },
+    # max_wait_minutes: proposed default; set at install / checked by `portraits doctor`
     "worker_card": {"max_minutes_per_night": 240, "max_wait_minutes": 120},
     "schedule": {"hour": 1, "research_full_teachers": True, "search_interval_days": 30},
     "delivery": {"after_nightly": True},
@@ -237,6 +243,7 @@ _LOCAL_EXACT = frozenset(
         "restore.matte.file",
         "restore.matte.sha256",
         "restore.providers",
+        "restore.edit_fallback.enabled",  # off at install until ComfyUI is in (ruling)
         "models.local.endpoint",
         "models.comfyui.endpoint",
         "models.cloud.endpoint",
@@ -517,6 +524,16 @@ def _is_loopback_url(url: str) -> bool:
         return False
 
 
+def _origin(url: str) -> str:
+    """scheme://host:port only, so an error never shows credentials or a path."""
+    parts = urlsplit(url)
+    try:
+        port = f":{parts.port}" if parts.port else ""
+    except ValueError:
+        port = ""
+    return f"{parts.scheme}://{parts.hostname or ''}{port}"
+
+
 def _check_values(data: dict, env: Env) -> None:
     s = Settings(data)
     v = s.value
@@ -533,7 +550,7 @@ def _check_values(data: dict, env: Env) -> None:
     _need(v("library.poll_page_size") > 0, "library.poll_page_size must be above 0")
 
     for name in ("models.local.endpoint", "models.comfyui.endpoint"):
-        _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {v(name)}")
+        _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {_origin(v(name))}")
     _need(v("models.cloud.endpoint").startswith("https://"), "models.cloud.endpoint must be https://")
     _need(v("models.retries") >= 0, "models.retries must be 0 or more")
     for step, block in v("models.steps").items():
