@@ -1,0 +1,67 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Charles Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990054001/",
+    "url": "https://www.loc.gov/item/9990054001/",
+    "title": "Charles Fillmore, half-length portrait",
+    "date": "1905",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990054002/",
+    "url": "https://www.loc.gov/item/9990054002/",
+    "title": "Charles Fillmore, seated",
+    "date": "1930",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990054003/",
+    "url": "https://www.loc.gov/item/9990054003/",
+    "title": "Charles Fillmore, surveyor",
+    "date": "1880",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "next": null,
+   "previous": null,
+   "total": 3,
+   "of": 3,
+   "perpage": 25
+  }
+ }
+}
