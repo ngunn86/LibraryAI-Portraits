@@ -1,8 +1,8 @@
 # Architecture (v3, local on the AI workstation)
 
 **Status (2026-12-09):**
-- **Fixed:** it runs locally on the owner's AI workstation, not on a web server (D-75); portraits reach the library as packages the workstation ships, and the library's decisions come back by the tool polling (D-76); the owner's interface is a Portraits section in the nexus-ai app (D-77).
-- **Proposed** (Claude's choice; the owner can veto): Python and SQLite (D-78); local models first, the cloud only as a fallback (D-79); everything else on this page.
+- **Fixed:** it runs locally on the owner's AI workstation, not on a web server (D-75); portraits reach the library as packages the workstation ships, and the library's decisions come back by the tool polling (D-76); the owner's interface is a Portraits section in the nexus-ai app (D-77); Python 3.13+ and SQLite (D-78, D-81); local models first, the cloud only as a fallback (D-79); `library-ship` ships the packages (D-80); one shared `vision-model.service` (D-82).
+- **Proposed** (Claude's choice; the owner can veto): everything else on this page.
 - **Facts about the workstation** come from the AI-Workstation repo (commit `1dc5817`, 2026-12-09) and library-pipeline's branch `library-ai-handoff`. Anything not confirmed there is marked *to verify*. The workstation's own planning installs the tool, from [../handoffs/workstation.md](../handoffs/workstation.md).
 - **Reconciled with features draft 6** (2026-12-09): module, function, table and setting names follow the cards ([../plan/features.md](../plan/features.md)); where this page and a card disagree on a name the card introduces, the card wins.
 

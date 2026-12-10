@@ -13,6 +13,7 @@
 
 - 2026-12-09: first version (D-74..D-79).
 - 2026-12-09, same round: package folders are `<portrait_id>-v<N>`; no `keys-free` command, exit codes added; the shared model service is `vision-model.service`; shipping by the existing `library-ship` account (no `portraits-ship.service`; Q-30); the trial board is JSON and images, no HTML page; the model files are those already on the box, to verify; `/etc/portraits/local.toml` for local settings.
+- 2026-12-09, 23:10: the owner confirmed Python 3.13+ (D-81), shipping by `library-ship` (D-80) and one shared `vision-model.service` (D-82); D-78 and D-79 are fixed.
 
 ## 1. What the tool is, in one paragraph
 

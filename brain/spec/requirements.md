@@ -763,7 +763,7 @@ Each step uses only what earlier steps produced:
 
 *Verify:* a 4,000 × 5,000 synthetic original finishes within a time and memory limit set in the card; the owner's examples, already small, are unaffected (F-12, F-13, F-14, F-16).
 
-**PIP-24 · Local models for the checks, code first** *proposed* · C, D-79
+**PIP-24 · Local models for the checks, code first** *fixed* · D-79; details *proposed* · C
 - **The four model checks** are the pre-check (PIP-02), the same-photograph tie-break (PIP-20), the draft check (PIP-09) and the note kind (IN-06).
 - **Code decides first where it can:** a printed screen by the frequency check (PIP-05), the same photograph by fingerprint and feature matching (PIP-20), faces and landmarks by YuNet (PIP-04). A model is asked only what code can't answer.
 - **Model:** **Qwen3.8-27B** with its vision file, served by llama.cpp's `llama-server` (ROCm build) on the worker card (RUN-15), as an OpenAI-style endpoint on loopback (`http://127.0.0.1:<port>/v1`, from settings). The server is the workstation's shared `vision-model.service` (proposed; also library-pipeline's vision model); the tool only calls it.
@@ -776,7 +776,7 @@ Each step uses only what earlier steps produced:
 
 *Verify:* with the stub client: the schema is forced on every request, a malformed answer is retried once and then stops the job cleanly, a server that doesn't answer stops the step without a cloud call, the alternate model checks an edit-fallback draft, and a `cloud` route is refused while the cloud is off, without the key or past a cap (F-17, F-18, F-21, F-43, F-57, F-55); *live*, on the workstation (F-27), and local against cloud (AC-07, F-60).
 
-**PIP-25 · The local enhance chain** *proposed* · C, D-79
+**PIP-25 · The local enhance chain** *fixed* · D-79; details *proposed* · C
 - **The enhanced copy (PIP-13) and the cut-out (PIP-03) come from a fixed local chain**, not a generative edit:
   1. the recipe's descreen and edge-preserving blur (PIP-05), plus scratch and dust clean-up by code;
   2. a **Real-ESRGAN** upscaler (ONNX, through `onnxruntime`) upscales the working region; the copy is kept at its larger size and aligned (PIP-13);

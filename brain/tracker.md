@@ -44,7 +44,7 @@
 | T-20 | Spend | 5 Running | T-03, T-18, T-19 | **decided** (D-54): first run $100; then $10 a night, $30 a month; trial $30 |
 | T-21 | Security | 5 Running | T-01, T-08 | **decided** (D-55): one admin password; the same AI key everywhere, with low caps off production; **changed 2026-12-09 by D-75, D-77**: no admin password or web page; keys in `/etc/portraits/env`, the tool's own account and firewall rules |
 | T-22 | The trial | 5 Running | T-14 – T-18, T-20 | **decided** (D-56): three enhance models; the checker picks, the owner can veto; no-blend shown beside |
-| T-23 | Stack and architecture | 6 Build | T-01, T-06, T-08 | **decided** (D-57, replaced 2026-12-09 by D-75, D-78 *proposed*): Python on the workstation, SQLite; [architecture v3](spec/architecture.md) |
+| T-23 | Stack and architecture | 6 Build | T-01, T-06, T-08 | **decided** (D-57, replaced 2026-12-09 by D-75, D-78, confirmed 2026-12-09): Python on the workstation, SQLite; [architecture v3](spec/architecture.md) |
 | T-24 | Testing approach | 6 Build | T-23 | **proposed in full** (D-74; [build plan §5](plan/build-plan.md)): pytest in Claude's cloud workspace, offline fixtures and recordings, live checks only in Phase 6 on the workstation |
 | T-25 | Feature cards | 6 Build | all above | **done** (D-71; redone 2026-12-09 for D-74): [features.md](plan/features.md) draft 6, 53 cards in 6 phases with gate cards |
 | T-26 | Outside reviews and plan freeze | 6 Build | T-25 | **in progress**: Argon's round merged 2026-10-20 (D-60, D-61); more rounds to come ([reviews/README.md](reviews/README.md)) |

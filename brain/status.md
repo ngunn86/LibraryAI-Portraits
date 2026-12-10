@@ -20,21 +20,20 @@
 | Sources | [spec/sources.md](spec/sources.md): Wikidata/Commons, the LoC and Wellcome (D-46) |
 | Build plan and features | [plan/build-plan.md](plan/build-plan.md) and [plan/features.md](plan/features.md) (draft 6: 53 cards, format 1; F-36, F-44, F-46, F-49 withdrawn; F-56..F-60 new) |
 | Build process | [reference/build-process.md](reference/build-process.md), with the test author's and builder's briefs: Rev1's process, with tests run in Claude's cloud workspace |
-| Decisions | D-01..D-79 (D-78 and D-79 proposed) |
+| Decisions | D-01..D-82 (D-78 and D-79 confirmed by the owner 2026-12-09; D-80..D-82 the owner's answers to Q-30..Q-32) |
 | Open questions | [open-questions.md](open-questions.md): Q-29..Q-33 (the round's proposals) |
 | Style prototype | Recipe 0.5.0 (`prototype/`), moved into the package in Phase 3 |
 | Reviews | Format and prompt in [reviews/README.md](reviews/README.md). Argon's round merged 2026-10-20 |
 
 ## Waiting on the owner
 
-1. **Confirm or veto the round's proposals** ([open-questions.md](open-questions.md), Q-29..Q-33), above all D-78 (Python) and D-79 (local models first).
-2. **Relay the two hand-offs** (O-19): `handoffs/library-api.md` to the Library-AI Rev1 chat, `handoffs/workstation.md` to the AI-Workstation chat.
-3. Later, as the build reaches them: the owner inputs in [build plan §3](plan/build-plan.md) (the install approval, model downloads, firewall exceptions, the intake key for portraits, the library's portraits key), and the [release checklist](plan/release-checklist.md).
+1. **Relay the two hand-offs** (O-19): `handoffs/library-api.md` to the Library-AI Rev1 chat, `handoffs/workstation.md` to the AI-Workstation chat.
+2. Later, as the build reaches them: the owner inputs in [build plan §3](plan/build-plan.md) (the install approval, model downloads, firewall exceptions, the intake key for portraits, the library's portraits key), and the [release checklist](plan/release-checklist.md).
 
 ## Next planning steps, in order
 
-1. The owner's answers to Q-29..Q-33; Claude records them.
-2. Phase 1 build (foundations) can start straight after: it needs nothing from the workstation or the library.
+1. ~~The owner's answers to Q-29..Q-33~~ (done 2026-12-09: D-78, D-79 confirmed; D-80..D-82).
+2. **Phase 1 build (foundations)**, started 2026-12-09: it needs nothing from the workstation or the library.
 3. T-09 once Rev1's chat adopts the package and outbox; the workstation install before Phase 6.
 
 ## Session log
@@ -206,3 +205,4 @@
 - **2026-10-23 (evening):** **The harness's Northflank layout** (HD-70, recorded as D-72): a shared build service in staging, web and worker deployment services in each project, the `pr-copy` preview blueprint (6 hours), production deploying staging's tested build. With no release workflow, the app migrates itself at start-up under a lock, and the nightly schedule moved from a cron job into production's worker. F-36 makes a `Dockerfile` and a setup note instead of templates. Updated: requirements, architecture, cards (F-01, F-25, F-31, F-36, F-47), `harness.yaml`, build plan, release checklist, throwaway test, harness questions.
 - **2026-10-24:** The harness's three hosting rules (HD-71) recorded as D-73: copies name everything after themselves, API roles with project permissions only, CD off. Architecture, O-8, build plan, release checklist, throwaway test and harness questions updated.
 - **2026-12-09:** **New direction** (D-74..D-79). The owner no longer waits for the Coding Harness: Claude builds the tool with Rev1's process. No web server: the tool runs locally on the AI workstation, from the nexus-ai app, and pushes portraits to the library the way the books go (packages through the intake bucket), with decisions coming back by polling. Claude proposed Python (D-78) and, after researching local models, local checks and enhancement first (D-79: a vision model on the worker card shared with library-pipeline, Real-ESRGAN and BiRefNet, a Qwen image-edit fallback, the cloud last). Parallel agents rewrote the requirements, architecture (v3), contracts (package and outbox), build plan, release checklist, playbook and briefs, and the 53 cards (draft 6); a reconciliation pass made them agree. Hand-offs written for Rev1's chat and the workstation's chat. Harness files moved to `history/harness/`.
+- **2026-12-09 (23:10):** The owner said yes to all the recommendations: D-78 (Python) and D-79 (local models first) confirmed; D-80 `library-ship` ships portraits, D-81 Python 3.13+, D-82 one shared vision model. Q-30..Q-33 resolved; Q-29 waits for Rev1's chat. The Phase 1 build starts.

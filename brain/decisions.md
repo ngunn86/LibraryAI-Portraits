@@ -720,11 +720,11 @@ Claude's choices that follow (proposed):
 **D-77 · 2026-12-09 · The owner's interface is a Portraits section in the nexus-ai app** · owner ("my nexus-ai app")
 - It copies the library section's design (`AI-Workstation/plan/library-pipeline-in-hermes.md`): the tool's commands answer in JSON; long runs are units the app starts through a control socket only the app can open; Hermes may read status but never starts, ships or spends; those are the owner's taps. The admin website, its login and its pages are withdrawn. Approving portraits stays in the library's own queue.
 
-**D-78 · 2026-12-09 · Python, not TypeScript** · *proposed* (Claude's suggestion, asked for by the owner) · *supersedes D-57*
+**D-78 · 2026-12-09 · Python, not TypeScript** · *fixed*: Claude's suggestion, confirmed by the owner 2026-12-09 23:10 (Q-33: "Yes to all your recommendations") · *supersedes D-57*
 - D-57 chose TypeScript so the harness would rehearse the library's toolchain; that reason is gone. Python fits the workstation: the nexus-ai app is plain Python with SQLite, library-pipeline is Python, the workstation's image tools are Python, and the prototype is Python, so the recipe is moved into the package rather than ported (Phase 3's porting spike and its OpenCV.js traps go).
 - **SQLite** (one file, WAL) for the records and the queue; files on disk. Python from the workstation's own system Python in the tool's venv.
 
-**D-79 · 2026-12-09 · Local models first, the cloud only as a fallback** · *proposed* (Claude's suggestion, from research of 2026-12-09; the owner asked for local models, preferring local unless the cloud is "dramatically better")
+**D-79 · 2026-12-09 · Local models first, the cloud only as a fallback** · *fixed*: confirmed by the owner 2026-12-09 23:10 (Q-33) (Claude's suggestion, from research of 2026-12-09; the owner asked for local models, preferring local unless the cloud is "dramatically better")
 - **The checks** (pre-check, same photograph, draft check, note kind): **Qwen3.8-27B** with its vision file, served by llama.cpp's `llama-server` (ROCm build) on the worker card, an OpenAI-style endpoint on the workstation; shared with library-pipeline's planned vision model. Fallback **Gemma 4 31B**. Code decides first where it can (the frequency check for a printed screen; face and feature matching for the same photograph).
 - **Enhance**: a fixed local chain instead of a generative edit: the recipe's own descreen and scratch clean-up, **Real-ESRGAN x4plus** (already on the workstation), then **BiRefNet** matting (already installed) for the cut-out; the existing alignment and drift check stays. Fallback for badly damaged photos: **Qwen-Image-Edit-2511** (Apache-2.0) through ComfyUI. The cloud image model through OpenRouter only as a last resort, behind a setting.
 - **Cut-out**: BiRefNet; no generative call.
@@ -733,3 +733,20 @@ Claude's choices that follow (proposed):
 
 → everything: CLAUDE.md, requirements, architecture, contracts, build plan, cards (features draft 6), release checklist, hand-offs
 
+## The owner's answers to the round's questions (2026-12-09, 23:10)
+
+The owner: "Yes to all your recommendations. Please proceed."
+
+**D-80 · 2026-12-09 · The existing `library-ship` account ships portraits too** · owner, on Claude's recommendation (Q-30)
+- `library-ship` also copies `/archive/portraits/Outgoing/` to the intake bucket under `portraits/`, files first, manifests last; no separate portraits ship account or unit. It uses a key limited to `portraits/` if R2 allows one, otherwise its existing bucket-limited key. The tool itself never holds an upload key (OUT-15).
+→ `handoffs/workstation.md`, Q-30, O-15
+
+**D-81 · 2026-12-09 · Python 3.13 and newer** · owner, on Claude's recommendation (Q-31)
+- `requires-python = ">=3.13"`, using nothing newer than 3.13, so the code tested in Claude's cloud workspace (3.13) runs on the workstation's 3.14. `portraits doctor` reports the version.
+→ F-01, architecture
+
+**D-82 · 2026-12-09 · One shared vision model on the worker card** · owner, on Claude's recommendation (Q-32); the workstation's planning writes the unit
+- One `vision-model.service` (llama-server, ROCm build; Qwen3.8-27B with its vision file, Gemma 4 31B on request for the same-family rule) serves library-pipeline and the portraits. The portraits are a lower-priority client and hold `/run/workstation/busy.d/portraits` only while they use the worker card (RUN-15).
+→ `handoffs/workstation.md`, Q-32, F-17
+
+The owner also agreed with Q-29's proposal (Rev1 adopts the receiving side as written); it stays open until Rev1's chat adopts it.

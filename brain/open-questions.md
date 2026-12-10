@@ -29,7 +29,7 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 | Q-12 | How are dates validated? | — | — | resolved → D-45 (the `authors.csv` forms; anything else is unknown and reported) |
 | Q-13 | What happens to duplicate `teacher_id`s? | — | — | resolved → D-45 (a clashing slug gets `-2` and is reported) |
 | Q-14 | Where does `teachers.csv` live? | — | — | superseded by D-31, D-45 (teachers live in the tool's database, synced from `authors.csv`; SQLite since D-78) |
-| Q-15 | What stack? | — | — | resolved → D-57 (TypeScript); superseded by D-78 (Python, SQLite; *proposed*, see Q-33) |
+| Q-15 | What stack? | — | — | resolved → D-57 (TypeScript); superseded by D-78 (Python, SQLite; confirmed 2026-12-09) |
 | Q-16 | Does the manifest carry the portrait's own licence (CC BY-SA share-alike)? | — | — | resolved → D-48 (each file's licence, link and credit travel with the portrait: in the package's manifest since D-76) |
 | Q-17 | Where is the harness planned and built, and what format does it read? | — | Its own repo; this repo supplies feature cards in a fixed format | resolved → D-15; superseded by D-74 (Claude builds it directly; harness files in `history/harness/`) |
 | Q-18 | Which cut-out provider? | — | An OpenRouter image model, with the cut-out from the enhanced copy's keyed background | resolved → D-19; superseded by D-79 (BiRefNet on the workstation; *proposed*, see Q-33) |
@@ -43,11 +43,11 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 | Q-26 | Which authors become teachers: `active` only, or `proposed` too? | — | — | resolved → D-45 (`active` only) |
 | Q-27 | B2 items restated for the hosted API: withdraw the zip, and accept the new acceptance wording? | — | — | resolved → D-58 (zip dropped; restated checks accepted); restated again 2026-12-09 for packages and the outbox (D-76) |
 | Q-28 | Search full teachers monthly too, for better copies? And how the first-run cap reads | — | — | resolved → D-59 (yes to both; the caps now apply to cloud calls only, D-79) |
-| Q-29 | Will Rev1 adopt the receiving side: packages in its intake bucket and the outbox endpoint? | build (Phase 5's gate uses a stand-in; Phase 6's F-47 needs the real one) | Yes, as written in `handoffs/library-api.md` | open (Rev1's chat, through the owner) |
-| Q-30 | Which key ships portraits to the intake bucket, and can R2 limit a key to `portraits/`? | build (Phase 6, F-47) | The existing `library-ship` account ships portraits too (no separate portraits ship account or unit), with a `portraits/`-only key if R2 allows one, else its bucket-limited key | open (owner, with the workstation's planning) |
-| Q-31 | Which Python: the cloud workspace's 3.13 or the workstation's 3.14? | now | Support 3.13 and newer; test on both | open (Claude's proposal; owner can veto) |
-| Q-32 | How do the portraits' model jobs share the worker card with library-pipeline's model server? | build (Phase 4, F-17; settled before Phase 6) | One shared `vision-model.service` for both; hold the `portraits` marker only while portraits use the worker card | open (the workstation's planning, through the owner) |
-| Q-33 | Confirm the two proposed decisions of 2026-12-09: Python (D-78) and local models first (D-79)? | now | Yes to both | open (owner) |
+| Q-29 | Will Rev1 adopt the receiving side: packages in its intake bucket and the outbox endpoint? | build (Phase 5's gate uses a stand-in; Phase 6's F-47 needs the real one) | Yes, as written in `handoffs/library-api.md` | open (Rev1's chat, through the owner; the owner agrees, 2026-12-09) |
+| Q-30 | Which key ships portraits to the intake bucket, and can R2 limit a key to `portraits/`? | build (Phase 6, F-47) | The existing `library-ship` account ships portraits too (no separate portraits ship account or unit), with a `portraits/`-only key if R2 allows one, else its bucket-limited key | resolved → D-80 |
+| Q-31 | Which Python: the cloud workspace's 3.13 or the workstation's 3.14? | now | Support 3.13 and newer; test on both | resolved → D-81 |
+| Q-32 | How do the portraits' model jobs share the worker card with library-pipeline's model server? | build (Phase 4, F-17; settled before Phase 6) | One shared `vision-model.service` for both; hold the `portraits` marker only while portraits use the worker card | resolved → D-82 |
+| Q-33 | Confirm the two proposed decisions of 2026-12-09: Python (D-78) and local models first (D-79)? | now | Yes to both | resolved → D-78, D-79 fixed |
 
 ---
 
@@ -173,7 +173,7 @@ Each question waits for the owner and carries Claude's proposal. **The order we 
 - **Questions:** where the harness is planned, and whether that work has started.
 
 ### Q-18 · Cut-out provider · resolved → D-19; superseded by D-79
-- **Update, 2026-12-09.** The cut-out is now BiRefNet on the workstation, with no generative call (D-79, PIP-25; *proposed*, Q-33). The option below became the plan.
+- **Update, 2026-12-09.** The cut-out is now BiRefNet on the workstation, with no generative call (D-79, PIP-25; confirmed 2026-12-09). The option below became the plan.
 - **Background.** B2 names Bria RMBG 2.0 through OpenRouter, or fal directly.
 - **Update, 2026-10-19.** The owner's own method used an AI tool for the cut-out, and it did better than the prototype's free stand-in.
 - **Option.** A free local model (for example BiRefNet, MIT licence) could run on the owner's PC with no key and no cost.
@@ -259,7 +259,7 @@ The consistency review (2026-10-20) found two places where the owner's decisions
   - decide what replaces its readiness gate G10 (a harness run on this tool), which no longer applies here (D-74).
 - **Proposal.** Rev1 adopts it as written in [handoffs/library-api.md](handoffs/library-api.md). Until it does, the tool is built and tested against its own stand-in (F-05), so only Phase 6's first delivery (F-47) waits.
 
-### Q-30 · Which key ships portraits · open (owner, with the workstation's planning) · build
+### Q-30 · Which key ships portraits · resolved → D-80 (owner, 2026-12-09)
 - **Background.** The books reach the intake bucket through the workstation's `library-ship` job, under its own account, with an R2 key limited to the one bucket (library-pipeline's `Library-AI hand-off.md`). R2 keys are limited by bucket; a key limited to one folder (`portraits/`) inside it would need checking, and may not exist.
 - **Options.**
   - **(a)** `library-ship` also ships `/archive/portraits/Outgoing/` to `library-intake/portraits/`, with its existing key. One job, one key, one daily-report line.
@@ -267,11 +267,11 @@ The consistency review (2026-10-20) found two places where the owner's decisions
 - **Still to check:** whether R2 can give a lasting key limited to the `portraits/` prefix. If it can, `library-ship` gets that key for portraits; if not, its existing bucket-limited key covers them.
 - **Proposal: (a).** The tool itself never holds an upload key (OUT-15). O-15 stays: the owner places the `portraits/` key, or confirms the existing key is used, in `library-ship`'s settings.
 
-### Q-31 · Which Python · open (Claude's proposal; owner can veto) · now
+### Q-31 · Which Python · resolved → D-81 (owner, 2026-12-09)
 - **Background.** The code is built and tested in Claude's cloud workspace, which has Python 3.13. The workstation's system Python, which the tool's venv would use, is 3.14 (the nexus-ai app runs on 3.14.4, AI-Workstation `status.md`).
 - **Proposal.** `requires-python = ">=3.13"` in `pyproject.toml` (F-01), using nothing newer than 3.13. The conductor also runs the suite on 3.14 when the workspace has it. `portraits doctor` reports the version, and the install (the workstation's planning) checks that every package (`opencv-python-headless`, `onnxruntime`, NumPy, Pillow, SciPy, and the dev packages `pytest`, `ruff` and `onnx`, which F-56's tests use to build tiny stand-in models) installs on 3.14 before Phase 6.
 
-### Q-32 · Sharing the worker card with the library's model server · open (the workstation's planning, through the owner) · build
+### Q-32 · Sharing the worker card with the library's model server · resolved → D-82 (owner, 2026-12-09)
 - **Background.** D-79 runs the portraits' checks on Qwen3.8-27B with its vision file, which library-pipeline also plans to serve (`library-model.service`, holding `/run/workstation/busy.d/library` while loaded, giving way to sermon and music; AI-Workstation `plan/library-pipeline-in-hermes.md`). Loading a second copy on the same card wouldn't fit beside it.
 - **Proposal.**
   - **One shared `vision-model.service`** on the worker card (llama-server, ROCm build; Qwen3.8-27B with its vision file, fallback Gemma 4 31B), written by the workstation's planning and used by both library-pipeline and the portraits, never a `portraits-model.service` of our own.
@@ -280,7 +280,7 @@ The consistency review (2026-10-20) found two places where the owner's decisions
   - Real-ESRGAN and BiRefNet run on the CPU by default (D-79), so they need no marker; ComfyUI (the edit fallback) holds the marker while it runs.
   - The model endpoint is a setting (`config.py`), so F-17's client doesn't care which server answers.
 
-### Q-33 · The two proposed decisions of 2026-12-09 · open (owner) · now
+### Q-33 · The two proposed decisions of 2026-12-09 · resolved: D-78 and D-79 confirmed (owner, 2026-12-09)
 Two of the round's decisions are Claude's suggestions. They're built as written unless you say no:
 1. **D-78, Python instead of TypeScript.** The prototype, library-pipeline and the nexus-ai app are all Python, so the recipe moves in instead of being rewritten. **Recommendation: yes.**
 2. **D-79, local models first.** The checks on Qwen3.8-27B (fallback Gemma 4 31B) on the workstation; enhance and cut-out by Real-ESRGAN and BiRefNet; the cloud only as a fallback behind a setting; each step switches to local only after a side-by-side test on about 30 portraits (Phase 6). **Recommendation: yes.**
