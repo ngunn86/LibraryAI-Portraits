@@ -45,14 +45,29 @@ def test_f01_udp_and_name_lookups_are_refused(network_refused):
         socket.getaddrinfo("www.wikidata.org", 443)
 
 
+def test_f01_every_kind_of_name_lookup_is_refused(network_refused):
+    for lookup in (socket.gethostbyname, socket.gethostbyname_ex, socket.gethostbyaddr):
+        with pytest.raises(network_refused):
+            lookup("www.wikidata.org")
+    with pytest.raises(network_refused):
+        socket.gethostbyaddr("1.1.1.1")
+    with pytest.raises(network_refused):
+        socket.getnameinfo(("1.1.1.1", 443), 0)
+    assert socket.gethostbyname("localhost").startswith("127.")
+
+
 def test_f01_httpx_cannot_reach_the_internet(network_refused):
     with pytest.raises(httpx.ConnectError) as caught:
         httpx.get("https://1.1.1.1/", trust_env=False, timeout=5)
-    chain, e = [], caught.value
-    while e is not None:
-        chain.append(e)
-        e = e.__cause__ or e.__context__
-    assert any(isinstance(x, network_refused) for x in chain)
+    assert _caused_by(caught.value, network_refused)
+
+
+def _caused_by(error: BaseException, kind: type) -> bool:
+    while error is not None:
+        if isinstance(error, kind):
+            return True
+        error = error.__cause__ or error.__context__
+    return False
 
 
 def test_f01_loopback_is_refused_without_the_mark(network_refused):
@@ -81,6 +96,16 @@ def test_f01_loopback_marked_test_reaches_127_0_0_1():
     finally:
         t.join(5)
         server.close()
+
+
+@pytest.mark.loopback
+def test_f01_no_proxy_lets_a_loopback_test_out(network_refused):
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        assert name not in os.environ and name.lower() not in os.environ
+    # With the environment trusted (httpx's default), the request must still be refused.
+    with pytest.raises(httpx.ConnectError) as caught:
+        httpx.get("https://example.com/", timeout=5)
+    assert _caused_by(caught.value, network_refused)
 
 
 def test_f01_unix_sockets_are_allowed(tmp_path):
@@ -179,6 +204,11 @@ def test_f01_usage_error_exits_2(capsys):
     assert main(["trial", "--no-such-flag", "--json"]) == 2
     answer = json.loads(capsys.readouterr().out)
     assert answer["ok"] is False and answer["error"]["code"] == "usage"
+    assert main(["--json"]) == 2
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1
+    answer = json.loads(out)
+    assert answer["ok"] is False and answer["error"]["code"] == "usage"
 
 
 # --- stand-in commands --------------------------------------------------------------------
@@ -248,8 +278,44 @@ def test_f01_load_commands_picks_up_a_new_module(standin):
     assert sorted(load_commands(package)) == ["boom", "hello"]
 
 
+def test_f01_a_broken_command_module_breaks_only_itself(standin, capsys):
+    package, folder = standin
+    _add(folder, "hello", _HELLO)
+    _add(folder, "sync", "import no_such_module_anywhere\n")
+    assert main(["--help"], package=package) == 0
+    assert "hello" in capsys.readouterr().out
+    assert main(["hello", "--json"], package=package) == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+    assert main(["sync", "--json"], package=package) == 1
+    captured = capsys.readouterr()
+    answer = json.loads(captured.out)
+    assert answer["ok"] is False and answer["command"] == "sync"
+    assert answer["error"]["code"] == "error"
+    assert "ModuleNotFoundError" in answer["error"]["message"]
+    assert "Traceback" not in captured.out + captured.err
+
+
+def test_f01_broken_command_answers_its_load_error_whatever_the_arguments(standin, capsys):
+    package, folder = standin
+    _add(folder, "doctor", "raise RuntimeError('half-written doctor')\n")
+    _add(folder, "widget", "import no_such_module_anywhere\n")
+    assert main(["doctor", "--help"], package=package) == 0
+    assert "--network" in capsys.readouterr().out
+    for argv in (["doctor", "--network", "--json"], ["doctor", "--bogus", "--json"],
+                 ["widget", "--any", "thing", "--json"]):
+        assert main(argv, package=package) == 1, argv
+        answer = json.loads(capsys.readouterr().out)
+        assert answer["ok"] is False and answer["command"] == argv[0]
+        assert answer["error"]["code"] == "error"
+        assert "could not be loaded" in answer["error"]["message"]
+    assert main(["doctor", "--bogus"], package=package) == 1
+    assert "half-written doctor" in capsys.readouterr().err
+
+
 def test_f01_real_commands_package_loads():
-    assert isinstance(load_commands(), dict)
+    commands = load_commands()
+    assert isinstance(commands, dict)
+    assert [n for n, c in commands.items() if c.load_error] == []
 
 
 def test_f01_module_replaces_the_placeholder_and_gets_the_ctx_factory(standin, capsys):
