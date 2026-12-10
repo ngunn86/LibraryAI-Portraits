@@ -31,13 +31,7 @@ DAMAGE = {"none": 0, "light": 1, "heavy": 2}
 PROMPT_FILE = Path(__file__).resolve().parents[1] / "models" / "prompts" / "enhance_keyed.md"
 STEP = "enhance"
 # the cloud refusing or failing the request: "the cloud can't be used" for this attempt
-_CLOUD_FAILURES = (
-    CapReached,
-    ModelUnavailable,
-    ModelRequestRefused,
-    ModelAnswerInvalid,
-    ValueError,
-)
+_CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
 
 
 @dataclass(frozen=True)
