@@ -142,6 +142,16 @@ Phase 6's cards are built in the cloud like any other: their code, and tests tha
    Its body: a plain-language summary of what now works; the cards and what each built; the test results (the suite's summary line and each card's acceptance count); the review packet and triage, linked; what's known and queued. **Phase 5's** also shows a sample of the JSON the nexus-ai app will read: the output of each `--json` command (`sync`, `survey`, `run`, `trial`, `deliver`, `poll`, `status`, `doctor`), with the exit codes (0 ok, 1 error, 2 usage, 75 busy) run against the library stand-in (F-05) on fixture data, so the workstation's planning can build the Portraits section from it. If the previous phase's pull request isn't merged yet, this phase's branch starts from that phase branch, and its pull request says it goes in after that one. The owner merges it, after the triage.
 7. **The prompt for Gemini Neon,** given to the owner in chat.
 
+## Lessons from the first night (2026-12-09/10, Phases 1–4)
+
+- **Work ahead, then stack.** Test authors wrote later cards' tests before their dependencies merged, reading the dependencies' locked tests on their branches (`git show build/F-NN:…`) to match their names. Builders worked on a merge of their dependencies' unmerged branches. Up to about twenty agents ran at once; the limit was the conductor's merges and the workspace's two cores, not the agents.
+- **Scripts for the mechanical steps** (in the conductor's workspace, `/home/claude/bin/`): `card-prep` merges the phase tip into the card's branch and fixes import order in its locked tests; `card-check` runs ruff, the card's tests and the whole suite in a clean worktree and venv; `card-ship` does both and merges only when everything passed. **Never pipe a check through `tail` without keeping its exit code**: that is how F-18 once merged on a red suite.
+- **A dependency's late fix can break a dependant's locked test** (F-17's no-run refusal broke F-18's cloud test). Run the whole suite on the merge commit, and when a card's fix changes behaviour others rely on, check the dependants' tests before merging it.
+- **Second looks pay.** Three cards needed a third round (F-01, F-07, F-35); on F-07 a ruling that listed every case ended the back-and-forth faster than another round.
+- **Verifiers find cross-card bugs** (F-54 found held originals turning refused; F-55 found steps that can't go to the cloud). Give the gate's verifier the phase's notes so far.
+- **Hand-made recordings** stand in for the sources while the workspace can't reach them; each fixture README lists what to check at the real recording.
+- **Load:** with many agents on two cores, timing-sensitive tests can flake (F-04's migration race). One rerun is allowed when the failure is clearly elsewhere; say so in the merge message.
+
 ## Planning rounds
 
 Notes-only changes (rulings, cards, decisions) go on `planning/<name>` and merge into `main` by Claude once written, since their decisions were made in chat; Claude says so in chat. Then merge `main` into the open phase branch, so the cards there match. Claude never pushes a card straight to `main`, never merges a milestone and never deploys; the owner can have any merge reverted.
