@@ -1,0 +1,68 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Charles+Fillmore&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Charles Fillmore"
+  },
+  "search": [
+   {
+    "id": "Q9900003507",
+    "title": "Q9900003507",
+    "pageid": 880507,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003507",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003507",
+    "display": {
+     "label": {
+      "value": "Charles Fillmore",
+      "language": "en"
+     },
+     "description": {
+      "value": "American mystic, co-founder of the Unity Church (1854-1948)",
+      "language": "en"
+     }
+    },
+    "label": "Charles Fillmore",
+    "description": "American mystic, co-founder of the Unity Church (1854-1948)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Charles Fillmore"
+    }
+   },
+   {
+    "id": "Q9900003508",
+    "title": "Q9900003508",
+    "pageid": 880508,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003508",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003508",
+    "display": {
+     "label": {
+      "value": "Charles J. Fillmore",
+      "language": "en"
+     },
+     "description": {
+      "value": "American linguist (1929-2014)",
+      "language": "en"
+     }
+    },
+    "label": "Charles J. Fillmore",
+    "description": "American linguist (1929-2014)",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Charles Fillmore"
+    },
+    "aliases": [
+     "Charles Fillmore"
+    ]
+   }
+  ],
+  "success": 1
+ }
+}
