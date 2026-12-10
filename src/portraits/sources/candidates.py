@@ -181,6 +181,13 @@ def _photograph_ids(ctx: Any, teacher_id: str, groups: list[list[Copy]]) -> list
         votes = Counter(known[c.candidate_id] for c in copies if c.candidate_id in known)
         ranked = sorted(votes.items(), key=lambda kv: (not kv[0][1], -kv[1], kv[0][0]))
         chosen = next((pid for (pid, _), _ in ranked if pid not in taken), None)
+        if len(votes) > 1:
+            ctx.log.warning(
+                "grouping merged photographs %s of %s; kept %s",
+                ", ".join(sorted(pid for pid, _ in votes)),
+                teacher_id,
+                chosen,
+            )
         if chosen is not None:
             taken.add(chosen)
         ids.append(chosen)

@@ -150,3 +150,22 @@ def test_f11_download_original_skips_the_client_cache():
     with pytest.raises(HttpStatusError):
         cm.download_original(ctx, _a_copy(), f"{TID}-1")
     assert seen == [{"cache": False}]
+
+
+def test_f11_merging_two_known_photographs_is_logged():
+    ctx = _ctx()
+    _link(ctx.db, "commons:a", f"{TID}-ph1")
+    _link(ctx.db, "commons:b", f"{TID}-ph2")
+    ids = cm._photograph_ids(ctx, TID, [[_copy("commons:a"), _copy("commons:b")]])
+    assert ids == [f"{TID}-ph1"]
+    warnings = [m for level, m in ctx.log.records if level == "warning"]
+    assert warnings == [
+        f"grouping merged photographs {TID}-ph1, {TID}-ph2 of {TID}; kept {TID}-ph1"
+    ]
+
+
+def test_f11_one_known_photograph_logs_nothing():
+    ctx = _ctx()
+    _link(ctx.db, "commons:a", f"{TID}-ph1")
+    cm._photograph_ids(ctx, TID, [[_copy("commons:a"), _copy("commons:new")]])
+    assert ctx.log.records == []
