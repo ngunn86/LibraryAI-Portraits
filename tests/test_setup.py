@@ -273,6 +273,23 @@ def test_f01_load_commands_picks_up_a_new_module(standin):
     assert sorted(load_commands(package)) == ["boom", "hello"]
 
 
+def test_f01_a_broken_command_module_breaks_only_itself(standin, capsys):
+    package, folder = standin
+    _add(folder, "hello", _HELLO)
+    _add(folder, "sync", "import no_such_module_anywhere\n")
+    assert main(["--help"], package=package) == 0
+    assert "hello" in capsys.readouterr().out
+    assert main(["hello", "--json"], package=package) == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+    assert main(["sync", "--json"], package=package) == 1
+    captured = capsys.readouterr()
+    answer = json.loads(captured.out)
+    assert answer["ok"] is False and answer["command"] == "sync"
+    assert answer["error"]["code"] == "error"
+    assert "ModuleNotFoundError" in answer["error"]["message"]
+    assert "Traceback" not in captured.out + captured.err
+
+
 def test_f01_real_commands_package_loads():
     assert isinstance(load_commands(), dict)
 

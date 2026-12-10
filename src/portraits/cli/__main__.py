@@ -95,12 +95,32 @@ PLACEHOLDERS: dict[str, Command] = {
 }
 
 
+def _broken(name: str, error: Exception) -> Command:
+    # A command module that fails to import answers with its error when called, so the other
+    # commands and --help keep working.
+    kind = type(error).__name__
+
+    def run(args: argparse.Namespace, ctx_factory: CtxFactory) -> dict:
+        raise CommandError("error", f"portraits {name} could not be loaded: {kind}: {error}")
+
+    return Command(name=name, describe="(could not be loaded)", add_arguments=_no_arguments,
+                   run=run)
+
+
 def load_commands(package: str = COMMANDS_PACKAGE) -> dict[str, Command]:
-    """Import every module in `package` and return the COMMAND each defines, by name."""
+    """Import every module in `package` and return the COMMAND each defines, by name.
+
+    A module that fails to import is returned under its module name as a command that answers
+    with the import error.
+    """
     pkg = importlib.import_module(package)
     found: dict[str, Command] = {}
     for info in sorted(pkgutil.iter_modules(pkg.__path__), key=lambda i: i.name):
-        module = importlib.import_module(f"{package}.{info.name}")
+        try:
+            module = importlib.import_module(f"{package}.{info.name}")
+        except Exception as e:  # noqa: BLE001 - one broken command mustn't break the others
+            found.setdefault(info.name, _broken(info.name, e))
+            continue
         command = getattr(module, "COMMAND", None)
         if command is None:
             continue
