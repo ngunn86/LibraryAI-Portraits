@@ -35,6 +35,8 @@ import logging
 from pathlib import Path
 
 import pytest
+
+from portraits import __version__
 from portraits.config import (
     PLACEHOLDER_CONTACT,
     SETTINGS,
@@ -44,8 +46,6 @@ from portraits.config import (
     read_env,
     user_agent,
 )
-
-from portraits import __version__
 
 SECRETS = ("GITHUB_TOKEN", "LIBRARY_PORTRAITS_KEY", "OPENROUTER_API_KEY")
 
