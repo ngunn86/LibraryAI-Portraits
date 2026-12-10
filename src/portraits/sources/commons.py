@@ -84,11 +84,14 @@ def file_title(name: str) -> str:
     return f"File:{title}"
 
 
+def fits_as_preview(width: int, height: int) -> bool:
+    """A file within 1,600 x 1,600 is its own preview."""
+    return max(width, height) <= PREVIEW_MAX
+
+
 def preview_width(width: int, height: int) -> int | None:
-    """The largest standard width whose thumbnail fits 1,600 x 1,600; None when the file
-    itself fits (it is its own preview)."""
-    if max(width, height) <= PREVIEW_MAX:
-        return None
+    """The largest standard width, narrower than the file, whose thumbnail fits 1,600 x 1,600;
+    None when none does (a very thin file), which then gets no preview."""
     best = None
     for w in STANDARD_WIDTHS:
         if w >= width or w > PREVIEW_MAX:
@@ -206,10 +209,9 @@ def _candidate(
     source_id = page.get("title") or title
     preview: tuple[str | None, int | None, int | None] = (None, None, None)
     if allowed and width and height:
-        thumb_width = preview_width(width, height)
-        if thumb_width is None:
+        if fits_as_preview(width, height):
             preview = (file_url, width, height)
-        else:
+        elif (thumb_width := preview_width(width, height)) is not None:
             preview = _preview(client, source_id, thumb_width)
 
     fields: dict[str, Any] = {

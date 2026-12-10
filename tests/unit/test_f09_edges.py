@@ -14,8 +14,6 @@ from portraits.sources.registry import FoundCandidate, load_sources
 @pytest.mark.parametrize(
     ("size", "expected"),
     [
-        ((1600, 1600), None),  # fits: the file is its own preview
-        ((1200, 1500), None),
         ((2400, 3000), 1280),  # 1280 x 1600 exactly
         ((4000, 3000), 1280),
         ((3000, 4500), 960),
@@ -23,10 +21,19 @@ from portraits.sources.registry import FoundCandidate, load_sources
         ((1200, 2400), 500),  # 960 would be 1920 tall
         ((1700, 1000), 1280),  # wide: never a width as large as the file
         ((1000, 20000), 60),  # very tall: 60 x 1200
+        ((10, 5000), None),  # no standard width narrower than the file fits
+        ((100, 50000), None),  # 60 wide would be 30,000 tall
     ],
 )
 def test_f09_preview_width(size, expected):
     assert commons.preview_width(*size) == expected
+
+
+def test_f09_fits_as_preview():
+    assert commons.fits_as_preview(1600, 1600)
+    assert commons.fits_as_preview(1200, 1500)
+    assert not commons.fits_as_preview(1601, 10)
+    assert not commons.fits_as_preview(10, 5000)
 
 
 def test_f09_file_title_forms():
@@ -137,3 +144,13 @@ def test_f09_fetch_by_id_of_an_allowed_file_without_a_title_has_no_credit():
     assert c.verdict == "tier1"
     assert c.title is None
     assert c.credit is None
+
+
+def test_f09_a_file_no_standard_width_fits_gets_no_preview():
+    title = "File:Thin strip.jpg"
+    client = _Client(_info_answer(title, 10, 5000, {"LicenseShortName": "CC0", "ObjectName": "S"}))
+    c = commons.fetch_by_id(client, title)
+    assert c is not None and c.verdict == "tier1"
+    assert (c.preview_url, c.preview_width, c.preview_height) == (None, None, None)
+    assert c.file_url  # the full file is never used as an over-size preview
+    assert len(client.urls) == 1
