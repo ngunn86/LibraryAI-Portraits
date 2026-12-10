@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore at Unity Farm.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99003": {
+     "pageid": 99003,
+     "ns": 6,
+     "title": "File:Charles Fillmore at Unity Farm.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 4500300,
+       "width": 3000,
+       "height": 4500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Charles_Fillmore_at_Unity_Farm.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_at_Unity_Farm.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99003",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "Artist": {
+         "value": "Unknown author",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "cc0",
+         "source": "commons-desc-page"
+        },
+        "Copyrighted": {
+         "value": "False",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore Christian Healing 1909.pdf",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99005": {
+     "pageid": 99005,
+     "ns": 6,
+     "title": "File:Charles Fillmore Christian Healing 1909.pdf",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 9000000,
+       "width": 1275,
+       "height": 1650,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/Charles_Fillmore_Christian_Healing_1909.pdf",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_Christian_Healing_1909.pdf",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99005",
+       "mime": "application/pdf",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Christian Healing",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

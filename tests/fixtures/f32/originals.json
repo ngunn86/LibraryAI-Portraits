@@ -1,0 +1,163 @@
+{
+  "about": "Originals for F-32's rights-log tests. HAND-MADE (2026-12-09): no network is needed or used; each original's rights come from F-07's fixture tests/fixtures/f07/rights_strings.json, by its id. See README.md.",
+  "hand_made": true,
+  "teacher": {
+    "teacher_id": "charles-fillmore",
+    "name": "Charles Fillmore",
+    "aliases": "[\"Charles S. Fillmore\"]",
+    "born": 1854,
+    "died": 1948,
+    "wikidata_qid": "Q1065500",
+    "lcnaf_id": "n50034567",
+    "ids_from": "list",
+    "dates_from": "list",
+    "key_works": "[\"Christian Healing\"]",
+    "suggestion": "{}",
+    "list_row": "{\"row\": 7, \"commit\": \"abc123\"}",
+    "on_list": 1,
+    "first_seen": "2026-12-01T02:00:00Z",
+    "last_seen": "2026-12-09T02:00:00Z"
+  },
+  "originals": {
+    "loc_tier1": {
+      "rights_id": "s08",
+      "verdict_reason": null,
+      "entry": {
+        "source": "loc",
+        "source_id": "2004672143",
+        "item_url": "https://www.loc.gov/item/2004672143/",
+        "file_url": "https://tile.loc.gov/storage-services/service/pnp/ggbain/00000/00001v.jpg",
+        "title": "Charles Fillmore",
+        "creator": null,
+        "date": "c. 1895",
+        "credit": "Charles Fillmore, c. 1895. Photographer unknown. Library of Congress, Prints & Photographs Division. No known restrictions on publication.",
+        "matched_by": "name_dates",
+        "matched_to": "Fillmore, Charles, 1854-1948",
+        "match_evidence": "name heading \"Fillmore, Charles, 1854-1948\": name and years equal the teacher's",
+        "preview_url": "https://tile.loc.gov/image-services/iiif/service:pnp:ggbain:00000:00001v/full/!1600,1600/0/default.jpg",
+        "width": 2400,
+        "height": 3000,
+        "raw_record": {
+          "item": {
+            "id": "http://www.loc.gov/item/2004672143/",
+            "title": "Charles Fillmore",
+            "date": "c. 1895",
+            "contributor_names": ["Bain News Service, publisher"],
+            "subject_headings": ["Fillmore, Charles, 1854-1948"],
+            "rights_advisory": ["No known restrictions on publication. For information, see \"Bain News Service\" (http://www.loc.gov/rr/print/res/274_bain.html)"]
+          },
+          "resources": [{"image": "https://tile.loc.gov/storage-services/service/pnp/ggbain/00000/00001v.jpg"}]
+        }
+      }
+    },
+    "commons_tier2": {
+      "rights_id": "s19",
+      "verdict_reason": null,
+      "entry": {
+        "source": "commons",
+        "source_id": "M1000001",
+        "item_url": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_1910.jpg",
+        "file_url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Charles_Fillmore_1910.jpg",
+        "title": "Charles Fillmore 1910",
+        "creator": "J. W. Smith",
+        "date": "1910",
+        "credit": "Charles Fillmore 1910, 1910. J. W. Smith. Wikimedia Commons. CC BY-SA 3.0. https://commons.wikimedia.org/wiki/File:Charles_Fillmore_1910.jpg https://creativecommons.org/licenses/by-sa/3.0",
+        "matched_by": "commons_p180",
+        "matched_to": "Q1065500",
+        "match_evidence": "structured data: depicts (P180) Q1065500",
+        "preview_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Charles_Fillmore_1910.jpg/1280px-Charles_Fillmore_1910.jpg",
+        "width": 1800,
+        "height": 2400,
+        "raw_record": {
+          "pageid": 1000001,
+          "title": "File:Charles Fillmore 1910.jpg",
+          "imageinfo": [{
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Charles_Fillmore_1910.jpg",
+            "width": 1800,
+            "height": 2400,
+            "size": 812345,
+            "extmetadata": {
+              "LicenseShortName": {"value": "CC BY-SA 3.0"},
+              "LicenseUrl": {"value": "https://creativecommons.org/licenses/by-sa/3.0"},
+              "Artist": {"value": "J. W. Smith"},
+              "DateTimeOriginal": {"value": "1910"}
+            }
+          }]
+        }
+      }
+    },
+    "commons_held": {
+      "rights_id": "s25",
+      "verdict_reason": "CC BY-SA 1.0: held for the owner (SRC-02)",
+      "entry": {
+        "source": "commons",
+        "source_id": "M1000002",
+        "item_url": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_at_Unity.jpg",
+        "file_url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Charles_Fillmore_at_Unity.jpg",
+        "title": "Charles Fillmore at Unity",
+        "creator": "Unknown",
+        "date": "c. 1920",
+        "credit": "Charles Fillmore at Unity, c. 1920. Photographer unknown. Wikimedia Commons. CC BY-SA 1.0. https://commons.wikimedia.org/wiki/File:Charles_Fillmore_at_Unity.jpg https://creativecommons.org/licenses/by-sa/1.0",
+        "matched_by": "commons_p180",
+        "matched_to": "Q1065500",
+        "match_evidence": "structured data: depicts (P180) Q1065500",
+        "width": 1200,
+        "height": 1600,
+        "raw_record": {
+          "pageid": 1000002,
+          "title": "File:Charles Fillmore at Unity.jpg",
+          "imageinfo": [{"extmetadata": {"LicenseShortName": {"value": "CC BY-SA 1.0"}}}]
+        }
+      }
+    },
+    "commons_refused": {
+      "rights_id": "s27",
+      "verdict_reason": "non-commercial licence (CC BY-NC 2.0) is refused (SRC-02)",
+      "entry": {
+        "source": "commons",
+        "source_id": "M1000003",
+        "item_url": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_portrait_NC.jpg",
+        "file_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Charles_Fillmore_portrait_NC.jpg",
+        "title": "Charles Fillmore portrait",
+        "creator": "A. Uploader",
+        "date": "1930",
+        "credit": null,
+        "matched_by": "commons_p180",
+        "matched_to": "Q1065500",
+        "match_evidence": "structured data: depicts (P180) Q1065500",
+        "width": 900,
+        "height": 1200,
+        "raw_record": {
+          "pageid": 1000003,
+          "title": "File:Charles Fillmore portrait NC.jpg",
+          "imageinfo": [{"extmetadata": {"LicenseShortName": {"value": "CC BY-NC 2.0"}}}]
+        }
+      }
+    },
+    "wellcome_tier1": {
+      "rights_id": "s10",
+      "verdict_reason": null,
+      "entry": {
+        "source": "wellcome",
+        "source_id": "a2b3c4d5",
+        "item_url": "https://wellcomecollection.org/works/a2b3c4d5",
+        "file_url": "https://iiif.wellcomecollection.org/image/V0001234/full/full/0/default.jpg",
+        "title": "Charles Fillmore. Photograph.",
+        "creator": null,
+        "date": "1900-1910",
+        "credit": "Charles Fillmore. Photograph., 1900-1910. Photographer unknown. Wellcome Collection. Public Domain Mark.",
+        "matched_by": "lcnaf_id",
+        "matched_to": "n50034567",
+        "match_evidence": "subject id n50034567 equals the teacher's lcnaf_id",
+        "width": 2000,
+        "height": 2600,
+        "raw_record": {
+          "id": "a2b3c4d5",
+          "title": "Charles Fillmore. Photograph.",
+          "subjects": [{"label": "Fillmore, Charles, 1854-1948", "id": "n50034567"}],
+          "items": [{"locations": [{"license": {"id": "pdm", "label": "Public Domain Mark"}}]}]
+        }
+      }
+    }
+  }
+}

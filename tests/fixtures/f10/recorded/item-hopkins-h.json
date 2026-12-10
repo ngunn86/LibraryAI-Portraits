@@ -1,0 +1,75 @@
+{
+ "url": "https://www.loc.gov/item/9990001011/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990001011/",
+   "title": "Emma Curtis Hopkins, three-quarter length portrait",
+   "date": "1890",
+   "subject_headings": [
+    {
+     "title": "Hopkins, Emma Curtis",
+     "link": "http://id.loc.gov/authorities/names/n99900102"
+    },
+    "Portrait photographs--1880-1890."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "medium": [
+    "1 photographic print."
+   ],
+   "repository": [
+    "Library of Congress Prints and Photographs Division Washington, D.C. 20540 USA"
+   ],
+   "contributor_names": [
+    "Morrison, W. J., photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.3x99011/",
+    "image": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99011/3x99011r.jpg",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99011/3x99011_150px.jpg",
+       "width": 120,
+       "height": 150,
+       "size": 5219
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99011/3x99011r.jpg",
+       "width": 512,
+       "height": 640,
+       "size": 41000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99011/3x99011v.jpg",
+       "width": 2400,
+       "height": 3000,
+       "size": 900000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "info": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99011/info.json",
+       "url": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99011/full/pct:100/0/default.jpg"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

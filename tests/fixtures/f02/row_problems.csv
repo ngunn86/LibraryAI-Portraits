@@ -1,0 +1,11 @@
+name,aliases,dates,country,stream,tier,status,score,cited_in,key_works,notes,wikidata_qid,lcnaf_id
+Good One,G. One,1854-1948,US,New Thought,1,active,10,,,,,
+,Nameless Alias,1850-1900,US,New Thought,3,active,3,,,,,
+Bad Date,,1850s,US,New Thought,3,active,3,,,,,
+Backwards,,1900-1850,US,New Thought,3,active,3,,,,,
+Long Life,,1700-1850,US,New Thought,3,active,3,,,,,
+Future Year,,b. 2999,US,New Thought,3,active,3,,,,,
+Bad Qid,,1850-1920,US,New Thought,3,active,3,,,,Q0123,
+Bad Lcnaf,,1850-1920,US,New Thought,3,active,3,,,,,79021164
+Good Two,,d. 1925,US,Unity,2,active,8,,,,,
+Proposed Backwards,,1900-1850,US,New Thought,3,proposed,1,,,,,

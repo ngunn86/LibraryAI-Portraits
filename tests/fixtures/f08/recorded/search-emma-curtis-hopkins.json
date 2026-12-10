@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Emma+Curtis+Hopkins&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Emma Curtis Hopkins"
+  },
+  "search": [
+   {
+    "id": "Q9900000103",
+    "title": "Q9900000103",
+    "pageid": 880103,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000103",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000103",
+    "display": {
+     "label": {
+      "value": "Emma Curtis Hopkins",
+      "language": "en"
+     },
+     "description": {
+      "value": "American New Thought teacher (1849-1925)",
+      "language": "en"
+     }
+    },
+    "label": "Emma Curtis Hopkins",
+    "description": "American New Thought teacher (1849-1925)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Emma Curtis Hopkins"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

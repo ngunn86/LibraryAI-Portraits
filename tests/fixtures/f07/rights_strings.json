@@ -1,0 +1,609 @@
+{
+  "about": "Rights statements for F-07's table test. HAND-MADE: the source hosts could not be reached from the test author's workspace (2026-12-09); see README.md.",
+  "hand_made": true,
+  "entries": [
+    {
+      "id": "s01",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "Public domain"
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "public_domain",
+      "note": ""
+    },
+    {
+      "id": "s02",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "Public domain"
+      ],
+      "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "expected": "tier1",
+      "licence_kind": "public_domain",
+      "note": "the public domain mark"
+    },
+    {
+      "id": "s03",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "PD-US"
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "public_domain",
+      "note": "a Commons PD- template name"
+    },
+    {
+      "id": "s04",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "PD-old-70"
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "public_domain",
+      "note": "a Commons PD- template name"
+    },
+    {
+      "id": "s05",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC0"
+      ],
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "expected": "tier1",
+      "licence_kind": "cc0",
+      "note": ""
+    },
+    {
+      "id": "s06",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "No known restrictions on publication."
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "no_known_restrictions",
+      "note": ""
+    },
+    {
+      "id": "s07",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "No known restrictions on publication"
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "no_known_restrictions",
+      "note": "no full stop"
+    },
+    {
+      "id": "s08",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "No known restrictions on publication. For information, see \"Bain News Service\" (http://www.loc.gov/rr/print/res/274_bain.html)"
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "no_known_restrictions",
+      "note": "with a pointer to the collection's rights page"
+    },
+    {
+      "id": "s09",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "No known restrictions on publication. No renewal in Copyright office."
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "no_known_restrictions",
+      "note": ""
+    },
+    {
+      "id": "s10",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "Public Domain Mark"
+      ],
+      "licence_url": "https://creativecommons.org/share-your-work/public-domain/pdm/",
+      "expected": "tier1",
+      "licence_kind": "public_domain",
+      "note": ""
+    },
+    {
+      "id": "s11",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "CC0 1.0 Universal"
+      ],
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "expected": "tier1",
+      "licence_kind": "cc0",
+      "note": ""
+    },
+    {
+      "id": "s12",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY 1.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/1.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": ""
+    },
+    {
+      "id": "s13",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY 2.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/2.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": ""
+    },
+    {
+      "id": "s14",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY 2.5"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/2.5",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": ""
+    },
+    {
+      "id": "s15",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY 3.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/3.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": ""
+    },
+    {
+      "id": "s16",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY 4.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": ""
+    },
+    {
+      "id": "s17",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 2.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": ""
+    },
+    {
+      "id": "s18",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 2.5"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.5",
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": ""
+    },
+    {
+      "id": "s19",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 3.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": ""
+    },
+    {
+      "id": "s20",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 4.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": ""
+    },
+    {
+      "id": "s21",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 3.0 de"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": "a ported licence"
+    },
+    {
+      "id": "s22",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY 2.0 fr"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/2.0/fr/deed.en",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": "a ported licence"
+    },
+    {
+      "id": "s23",
+      "source": "commons",
+      "field": "a licence template name",
+      "statements": [
+        "CC-BY-SA-3.0"
+      ],
+      "licence_url": null,
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": "the template's spelling"
+    },
+    {
+      "id": "s24",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "Attribution 4.0 International (CC BY 4.0)"
+      ],
+      "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": ""
+    },
+    {
+      "id": "s25",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 1.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/1.0",
+      "expected": "held",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s26",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 1.0",
+        "GFDL"
+      ],
+      "licence_url": null,
+      "expected": "held",
+      "licence_kind": null,
+      "note": "dual-licensed: the most open allowed is still CC BY-SA 1.0"
+    },
+    {
+      "id": "s27",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-NC 2.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nc/2.0",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s28",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-NC-SA 2.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nc-sa/2.0",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s29",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-NC-ND 3.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nc-nd/3.0",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s30",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-ND 4.0"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nd/4.0",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s31",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "says Attribution and CC BY, but is NC"
+    },
+    {
+      "id": "s32",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s33",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "Fair use"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s34",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "Non-free"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s35",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "GFDL"
+      ],
+      "licence_url": "https://www.gnu.org/copyleft/fdl.html",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "GFDL alone"
+    },
+    {
+      "id": "s36",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "GFDL 1.2"
+      ],
+      "licence_url": "https://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "GFDL alone"
+    },
+    {
+      "id": "s37",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "Attribution"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "Commons' custom attribution template, not CC BY"
+    },
+    {
+      "id": "s38",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "Open Government Licence"
+      ],
+      "licence_url": "http://www.nationalarchives.gov.uk/doc/open-government-licence/version/2/",
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "custom attribution terms that aren't CC BY"
+    },
+    {
+      "id": "s39",
+      "source": "wellcome",
+      "field": "items[].locations[].license.label",
+      "statements": [
+        "In copyright"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s40",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "Rights status not evaluated. For general information see \"Copyright and Other Restrictions...\" (http://www.loc.gov/rr/print/195_copr.html)"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s41",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "Publication may be restricted. For information see the collection's rights page."
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s42",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [
+        "No known restrictions on images made by the U.S. Government; images copied from other sources may be restricted."
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "starts like tier 1 but carries a restriction"
+    },
+    {
+      "id": "s43",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        ""
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "blank"
+    },
+    {
+      "id": "s44",
+      "source": "loc",
+      "field": "item.rights_advisory",
+      "statements": [],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "missing"
+    },
+    {
+      "id": "s45",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "All rights reserved"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": ""
+    },
+    {
+      "id": "s46",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "Licensed under the uploader's own terms"
+      ],
+      "licence_url": null,
+      "expected": "refused",
+      "licence_kind": null,
+      "note": "unknown: refused, raw text kept"
+    },
+    {
+      "id": "s47",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "GFDL",
+        "CC BY-SA 3.0"
+      ],
+      "licence_url": null,
+      "expected": "tier2",
+      "licence_kind": "cc_by_sa",
+      "note": "dual-licensed (SRC-02's example)"
+    },
+    {
+      "id": "s48",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-NC 2.0",
+        "CC BY 2.0"
+      ],
+      "licence_url": null,
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": "dual-licensed"
+    },
+    {
+      "id": "s49",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 4.0",
+        "CC BY 4.0"
+      ],
+      "licence_url": null,
+      "expected": "tier2",
+      "licence_kind": "cc_by",
+      "note": "dual-licensed: CC BY is more open than CC BY-SA"
+    },
+    {
+      "id": "s50",
+      "source": "commons",
+      "field": "extmetadata.LicenseShortName",
+      "statements": [
+        "CC BY-SA 3.0",
+        "Public domain"
+      ],
+      "licence_url": null,
+      "expected": "tier1",
+      "licence_kind": "public_domain",
+      "note": "dual-licensed"
+    }
+  ]
+}

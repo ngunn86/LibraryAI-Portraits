@@ -1,0 +1,67 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Emma Curtis Hopkins&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990001011/",
+    "url": "https://www.loc.gov/item/9990001011/",
+    "title": "Emma Curtis Hopkins, three-quarter length portrait",
+    "date": "1890",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001012/",
+    "url": "https://www.loc.gov/item/9990001012/",
+    "title": "Emma Curtis Hopkins",
+    "date": "1895",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990001013/",
+    "url": "https://www.loc.gov/item/9990001013/",
+    "title": "Mrs. Emma Hopkins",
+    "date": "1900",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "next": null,
+   "previous": null,
+   "total": 3,
+   "of": 3,
+   "perpage": 25
+  }
+ }
+}

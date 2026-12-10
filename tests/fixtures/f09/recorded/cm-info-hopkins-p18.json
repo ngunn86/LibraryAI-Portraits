@@ -1,0 +1,57 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99101": {
+     "pageid": 99101,
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 950000,
+       "width": 1800,
+       "height": 2400,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/7/78/Emma_Curtis_Hopkins.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Emma_Curtis_Hopkins.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99101",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Emma Curtis Hopkins",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "J. W. Smith",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1890",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 2.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/2.0",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "cc-by-2.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
