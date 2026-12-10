@@ -1,0 +1,30 @@
+{
+  "_note": "Canned answers of the local check model to same_photo.md v1, written by hand in the prompt's answer shape (F-43's test author, 2026-12-09). Served by F-17's stub_model_client; never a real model call.",
+  "same": {
+    "verdict": "same",
+    "evidence": [
+      "the hair line has the same shape",
+      "the collar sits at the same angle",
+      "the catch-lights in the eyes match"
+    ],
+    "differences_that_survive_copying": []
+  },
+  "different": {
+    "verdict": "different",
+    "evidence": [
+      "the head is turned the other way",
+      "the tie is knotted differently"
+    ],
+    "differences_that_survive_copying": [
+      "the head is turned the other way",
+      "the parting is on the other side"
+    ]
+  },
+  "unsure": {
+    "verdict": "unsure",
+    "evidence": [
+      "the face is too blurred to compare the hair line"
+    ],
+    "differences_that_survive_copying": []
+  }
+}

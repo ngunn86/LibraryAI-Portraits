@@ -111,11 +111,12 @@ def _sum(db: sqlite3.Connection, where: str, params: tuple) -> float:
 
 
 def _run_started(db: sqlite3.Connection, run_id: int | None) -> datetime:
+    """The run's start, for the month cap when no `now` is given; never the wall clock."""
     row = None
     if run_id is not None:
         row = db.execute("SELECT started FROM runs WHERE run_id = ?", (run_id,)).fetchone()
     if row is None or not row[0]:
-        return datetime.now(UTC)
+        raise ValueError(f"the month cap needs `now` or a started run, not run_id {run_id!r}")
     started = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
     if started.tzinfo is None:
         started = started.replace(tzinfo=UTC)
@@ -128,7 +129,14 @@ def _month_bounds(when: datetime) -> tuple[str, str]:
     return utc_iso(start), utc_iso(end)
 
 
-def _spent(db: sqlite3.Connection, cap: str, *, teacher_id: str | None, run_id: int | None):
+def _spent(
+    db: sqlite3.Connection,
+    cap: str,
+    *,
+    teacher_id: str | None,
+    run_id: int | None,
+    now: datetime | None,
+):
     """The dollars already counted against `cap`, or None when it doesn't apply to this call."""
     if cap in ("first_pass", *SUB_BUDGETS):
         return _sum(db, "budget = ?", (cap,))
@@ -137,7 +145,7 @@ def _spent(db: sqlite3.Connection, cap: str, *, teacher_id: str | None, run_id: 
             return None
         return _sum(db, "budget = 'regular' AND run_id = ?", (run_id,))
     if cap == "month":
-        start, end = _month_bounds(_run_started(db, run_id))
+        start, end = _month_bounds(now if now is not None else _run_started(db, run_id))
         return _sum(db, "budget = 'regular' AND at >= ? AND at < ?", (start, end))
     if cap == "teacher_run":
         if teacher_id is None or run_id is None:
@@ -168,11 +176,15 @@ def check_caps(
     budget: str,
     teacher_id: str | None,
     run_id: int | None,
+    now: datetime | None = None,
 ) -> CapVerdict:
-    """Whether a cloud call costing up to `estimate_usd` fits under every cap that applies."""
+    """Whether a cloud call costing up to `estimate_usd` fits under every cap that applies.
+
+    The month cap counts the calendar month (UTC) of `now`, the call's time from `ctx.clock`;
+    without it, the month of the run's start."""
     last = CapVerdict(True, None, 0.0, 0.0)
     for cap in _caps_for(budget):
-        spent = _spent(db, cap, teacher_id=teacher_id, run_id=run_id)
+        spent = _spent(db, cap, teacher_id=teacher_id, run_id=run_id, now=now)
         if spent is None:
             continue
         limit = float(settings.value(f"budgets.{cap}"))

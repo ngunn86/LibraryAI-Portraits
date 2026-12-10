@@ -87,6 +87,34 @@ def test_f41_unit_a_drifted_copy_is_not_blended_and_says_so(monkeypatch):
     np.testing.assert_array_equal(result.images["white-1000"], plain.images["white-1000"])
 
 
+def test_f41_unit_a_copy_aligned_to_another_grey_is_not_blended(monkeypatch):
+    """Review fix: a copy aligned to a grey of another shape (another working region) is refused."""
+    import dataclasses
+
+    from portraits.imaging import blend
+    from portraits.imaging.align import EnhancedCopy, align_enhanced
+    from portraits.imaging.descreen import descreen
+
+    tid = "charles-fillmore"
+    s = H.settings()
+    c = H.copies().example_copies(tid, s)
+    grey, _ = descreen(c["grey"].copy(), c["cell_px"], s)
+    good = align_enhanced(grey, c["keyed"], s)
+    assert not good.refused
+    h, w = good.grey_shape
+    other = dataclasses.replace(good, grey_shape=(h + 40, w + 30))
+    calls = []
+    monkeypatch.setattr(blend, "blend_enhanced", lambda *a, **k: calls.append(a))
+
+    result = render_portrait(
+        _input(tid, enhanced=EnhancedCopy(rgb=c["keyed"], alignment=other)), SETTINGS
+    )
+
+    assert result.blended is False and calls == []
+    assert "aligned to a grey of" in result.blend_reason
+    _passes(result)
+
+
 def test_f41_unit_check_bw_names_a_master_of_another_size():
     bw = np.zeros((500, 500, 4), np.uint8)
     master = np.zeros((1000, 1000, 4), np.uint8)
