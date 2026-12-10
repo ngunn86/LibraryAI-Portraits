@@ -315,7 +315,7 @@ def download_original(ctx: Any, copy: Copy, portrait_id: str) -> StoredOriginal:
     is stored."""
     if not copy.file_url:
         raise ValueError(f"{copy.candidate_id} has no file link")
-    resp = ctx.http.get(copy.file_url)
+    resp = ctx.http.get(copy.file_url, cache=False)  # a second fetch must really fetch
     if not resp.ok:
         raise HttpStatusError(copy.file_url, resp.status)
     data = resp.body

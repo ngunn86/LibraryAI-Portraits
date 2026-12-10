@@ -135,3 +135,18 @@ def test_f11_a_copy_without_a_file_link_is_refused():
     copy.file_url = None
     with pytest.raises(ValueError):
         cm.download_original(ctx, copy, f"{TID}-1")
+
+
+def test_f11_download_original_skips_the_client_cache():
+    ctx = _ctx()
+    seen = []
+
+    class _Recording(_Http):
+        def get(self, url, **kw):
+            seen.append(kw)
+            return self.resp
+
+    ctx.http = _Recording(404)
+    with pytest.raises(HttpStatusError):
+        cm.download_original(ctx, _a_copy(), f"{TID}-1")
+    assert seen == [{"cache": False}]

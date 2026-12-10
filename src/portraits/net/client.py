@@ -330,11 +330,16 @@ class HttpClient:
 
     # -- public ------------------------------------------------------------------------------
 
-    def get(self, url: str, *, headers: Mapping[str, str] | None = None) -> Response:
+    def get(
+        self, url: str, *, headers: Mapping[str, str] | None = None, cache: bool = True
+    ) -> Response:
+        """GET `url`; `cache=False` neither reads nor writes the cache (full originals, F-11)."""
         host = self._allow.check(url)
         if self.mode == "replay":
             return self._replayed(url)
         lifetime = 0.0 if self.mode == "record" else CACHE_SECONDS.get(self._group(host), 0.0)
+        if not cache:
+            lifetime = 0.0
         if lifetime > 0:
             cached = self._cached(url, lifetime)
             if cached is not None:
