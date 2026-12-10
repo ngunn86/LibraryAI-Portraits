@@ -67,3 +67,26 @@ def test_f37_unit_check_returns_true_and_package_files_stay_open_before_the_mani
     store.put(outgoing_path(T, pkg, "white-1000.png"), b"w")
     store.put(outgoing_path(T, pkg, "bw-1000.png"), b"b")
     assert store.exists(outgoing_path(T, pkg, "bw-1000.png"))
+
+
+def test_f37_unit_a_portrait_id_or_package_must_be_its_teachers(tmp_path: Path):
+    from portraits.files import portrait_path, record_path
+
+    for bad in ("emma-curtis-hopkins-1", "charles-1", "charles-fillmore-x-1"):
+        with pytest.raises(LayoutError):
+            portrait_path(T, bad, "white-1000.png")
+        with pytest.raises(LayoutError):
+            record_path(T, bad)
+    for bad in ("emma-curtis-hopkins-1-v1", "charles-1-v1", "charles-fillmore-x-1-v2"):
+        with pytest.raises(LayoutError):
+            outgoing_path(T, bad, "manifest.json")
+    store = temp_archive_store(tmp_path)
+    for rel in (
+        "portraits/charles-fillmore/emma-curtis-hopkins-1/white-1000.png",
+        "Outgoing/charles-fillmore/emma-curtis-hopkins-1-v1/white-1000.png",
+    ):
+        with pytest.raises(LayoutError):
+            store.put(rel, b"x")
+    assert list(store.root.iterdir()) == []
+    assert portrait_path(T, f"{T}-12", "mask.png") == f"portraits/{T}/{T}-12/mask.png"
+    assert outgoing_path(T, f"{T}-12-v3", "mask.png") == f"Outgoing/{T}/{T}-12-v3/mask.png"

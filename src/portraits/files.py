@@ -68,6 +68,12 @@ def _file(name: str) -> str:
     return name
 
 
+def _of_teacher(teacher_id: str, value: str, tail: str, what: str) -> None:
+    """A portrait id is `<teacher_id>-<n>` and a package `<teacher_id>-<n>-v<N>` (the contract)."""
+    if not re.fullmatch(re.escape(teacher_id) + tail, value):
+        raise LayoutError(f"{what} {value!r} is not of teacher {teacher_id!r}")
+
+
 def _trial_id(value: int | str) -> str:
     if isinstance(value, bool):
         raise LayoutError(f"not a valid trial run id: {value!r}")
@@ -82,6 +88,7 @@ def portrait_path(teacher_id: str, portrait_id: str, file: str) -> str:
     """`portraits/<teacher_id>/<portrait_id>/<file>`."""
     t = _id(teacher_id, TEACHER_ID, "teacher id")
     p = _id(portrait_id, PORTRAIT_ID, "portrait id")
+    _of_teacher(t, p, r"-[0-9]+", "portrait id")
     return f"portraits/{t}/{p}/{_file(file)}"
 
 
@@ -99,6 +106,7 @@ def outgoing_path(teacher_id: str, package: str, file: str) -> str:
     """`Outgoing/<teacher_id>/<portrait_id>-v<N>/<file>`: a file of one delivery package."""
     t = _id(teacher_id, TEACHER_ID, "teacher id")
     pkg = _id(package, PACKAGE, "package name")
+    _of_teacher(t, pkg, r"-[0-9]+-v[1-9][0-9]*", "package name")
     return f"Outgoing/{t}/{pkg}/{_file(file)}"
 
 
