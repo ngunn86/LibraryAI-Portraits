@@ -31,6 +31,7 @@ class Command:
     describe: str
     add_arguments: Callable[[argparse.ArgumentParser], None]
     run: Callable[[argparse.Namespace, CtxFactory], dict]
+    load_error: str | None = None  # set only on the stand-in for a module that failed to import
 
 
 class CommandError(Exception):
@@ -95,12 +96,37 @@ PLACEHOLDERS: dict[str, Command] = {
 }
 
 
+def _broken(name: str, error: Exception) -> Command:
+    # A command module that fails to import answers with its error when called, so the other
+    # commands and --help keep working.
+    message = f"portraits {name} could not be loaded: {type(error).__name__}: {error}"
+
+    def run(args: argparse.Namespace, ctx_factory: CtxFactory) -> dict:
+        raise CommandError("error", message)
+
+    # Keep the placeholder's flags, so `--help` still shows them; any other arguments are
+    # answered with the load error in main(), not a usage error.
+    placeholder = PLACEHOLDERS.get(name)
+    add_arguments = placeholder.add_arguments if placeholder else _no_arguments
+    return Command(name=name, describe="(could not be loaded)", add_arguments=add_arguments,
+                   run=run, load_error=message)
+
+
 def load_commands(package: str = COMMANDS_PACKAGE) -> dict[str, Command]:
-    """Import every module in `package` and return the COMMAND each defines, by name."""
+    """Import every module in `package` and return the COMMAND each defines, by name.
+
+    A module that fails to import is returned under its module name as a command that answers
+    with the import error.
+    """
     pkg = importlib.import_module(package)
     found: dict[str, Command] = {}
     for info in sorted(pkgutil.iter_modules(pkg.__path__), key=lambda i: i.name):
-        module = importlib.import_module(f"{package}.{info.name}")
+        try:
+            module = importlib.import_module(f"{package}.{info.name}")
+        except Exception as e:  # noqa: BLE001 - one broken command mustn't break the others
+            # Registered under its module name: by convention cli/commands/<name>.py is <name>.
+            found.setdefault(info.name, _broken(info.name, e))
+            continue
         command = getattr(module, "COMMAND", None)
         if command is None:
             continue
@@ -163,6 +189,11 @@ def main(
         return int(stop.code or 0)
     except _UsageError as e:
         name = next((a for a in argv if a in commands), None)
+        broken = commands[name].load_error if name else None
+        if broken:  # the import error is the real problem, not the arguments
+            emit({"ok": False, "command": name,
+                  "error": {"code": "error", "message": broken}}, as_json)
+            return EXIT_ERROR
         if as_json:
             emit({"ok": False, "command": name,
                   "error": {"code": "usage", "message": str(e)}}, True)
@@ -171,7 +202,11 @@ def main(
             print(str(e), file=sys.stderr)
         return EXIT_USAGE
     if args.command is None:
-        parser.print_help(sys.stderr)
+        if args.json:
+            emit({"ok": False, "command": None,
+                  "error": {"code": "usage", "message": "portraits: no command given"}}, True)
+        else:
+            parser.print_help(sys.stderr)
         return EXIT_USAGE
 
     as_json = args.json
