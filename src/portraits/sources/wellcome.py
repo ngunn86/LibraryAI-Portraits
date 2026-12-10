@@ -7,6 +7,7 @@ import unicodedata
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from portraits.net.client import HttpStatusError
 from portraits.sources.credits import original_credit
 from portraits.sources.licences import RightsEvidence, classify_licence
 from portraits.sources.registry import FoundCandidate
@@ -70,7 +71,9 @@ def fetch_by_id(client: Any, item_id: str) -> FoundCandidate | None:
     resp = client.get(f"{API}/works/{quote(work_id, safe='')}?{urlencode({'include': INCLUDE})}")
     if resp.status == 404:
         return None
-    work = _json(resp)
+    if not resp.ok:  # a 429 or 5xx is a failure, not "no such work"
+        raise HttpStatusError(resp.url, resp.status)
+    work = _as_dict(resp.json())
     if not work.get("id"):
         return None
     return _candidate(client, work, "owner_link", None, None, teacher_name=None)
@@ -85,25 +88,20 @@ def preview_size(width: int, height: int) -> tuple[int, int]:
 # --- requests -------------------------------------------------------------------------------
 
 
-def _json(resp: Any) -> dict:
-    if not resp.ok:
-        return {}
-    data = resp.json()
+def _as_dict(data: Any) -> dict:
     return data if isinstance(data, dict) else {}
 
 
 def _search(client: Any, query: str) -> list[dict]:
     params = {"query": query, "workType": WORK_TYPES, "include": INCLUDE, "pageSize": PAGE_SIZE}
-    data = _json(client.get(f"{API}/works?{urlencode(params)}"))
+    data = _as_dict(client.get_json(f"{API}/works?{urlencode(params)}"))
     return [w for w in data.get("results") or [] if isinstance(w, dict)]
 
 
-def _iiif_location(client: Any, image_id: str) -> dict | None:
-    """The image record's `iiif-image` location (its info.json link and licence); None when the
-    image record is missing."""
-    data = _json(client.get(f"{API}/images/{quote(image_id, safe='')}"))
-    if not data:
-        return None
+def _iiif_location(client: Any, image_id: str) -> dict:
+    """The image record's `iiif-image` location (its info.json link and licence), or {}; a
+    failed answer raises (F-06's `HttpStatusError`)."""
+    data = _as_dict(client.get_json(f"{API}/images/{quote(image_id, safe='')}"))
     for location in data.get("locations") or []:
         if (
             isinstance(location, dict)
@@ -114,7 +112,9 @@ def _iiif_location(client: Any, image_id: str) -> dict | None:
 
 
 def _info_size(client: Any, info_url: str) -> tuple[int | None, int | None]:
-    data = _json(client.get(info_url))
+    """info.json's width and height; a failed answer leaves them None (the links still hold)."""
+    resp = client.get(info_url)
+    data = _as_dict(resp.json()) if resp.ok else {}
     return _int(data.get("width")), _int(data.get("height"))
 
 
@@ -203,8 +203,6 @@ def _candidate(
     if not images:
         return None
     location = _iiif_location(client, _clean(images[0]["id"]) or "")
-    if location is None:
-        return None
     licence = location.get("license") or {}
     label, licence_url = _clean(licence.get("label")), _clean(licence.get("url"))
     rights = RightsEvidence(

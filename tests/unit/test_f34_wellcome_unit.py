@@ -51,3 +51,34 @@ def test_f34_preview_size_fits_1600_and_never_enlarges():
     assert wellcome.preview_size(3000, 4500) == (1067, 1600)
     assert wellcome.preview_size(800, 600) == (800, 600)
     assert wellcome.preview_size(10000, 10) == (1600, 2)
+
+
+class _FailingClient:
+    """Answers every request with one status, as F-06's client would."""
+
+    def __init__(self, status):
+        self.status = status
+
+    def get(self, url, **_):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(url=url, status=self.status, ok=False, json=lambda: {})
+
+    def get_json(self, url, **_):
+        from portraits.net.client import HttpStatusError
+
+        raise HttpStatusError(url, self.status)
+
+
+def test_f34_a_failed_search_or_work_answer_raises_rather_than_finding_nothing():
+    import pytest
+
+    from portraits.net.client import HttpStatusError
+
+    teacher = type("T", (), {"name": "Émile Coué", "aliases": [], "born": 1857, "died": 1926})
+    for status in (429, 503):
+        with pytest.raises(HttpStatusError):
+            wellcome.wellcome_candidates(_FailingClient(status), teacher)
+        with pytest.raises(HttpStatusError):
+            wellcome.fetch_by_id(_FailingClient(status), "w1")
+    assert wellcome.fetch_by_id(_FailingClient(404), "w1") is None
