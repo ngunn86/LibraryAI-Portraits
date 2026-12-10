@@ -63,42 +63,43 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 | 15 | F-34 | Wellcome Collection | 2 | F-07, F-09, F-32 | none | network (the recording only) | yes | 1 |
 | 16 | F-35 | Finding missing dates and ids | 2 | F-08, F-31 | none | network (the recording only) | yes | 1 |
 | 17 | F-38 | Coverage survey | 2 | F-09, F-31 | none | network (the recording only) | no | 1 |
-| 18 | F-54 | Phase 2 gate | 2 | F-32, F-38 | none | none | no | 1 |
-| 19 | F-39 | Imaging foundations: the prototype moved into the package | 3 | F-01, F-51 | none | none | no | 1 |
-| 20 | F-12 | Face landmarks and crop | 3 | F-39 | none | none | no | 1 |
-| 21 | F-13 | Descreen and edge-preserving blur | 3 | F-12 | none | none | no | 1 |
-| 22 | F-14 | Tone and halftone | 3 | F-39 | none | none | no | 1 |
-| 23 | F-15 | Mask, code outline, master and cut-out limits | 3 | F-12, F-14 | none | none | no | 1 |
-| 24 | F-30 | Enhanced copy: alignment, drift check, blend and the green key | 3 | F-12, F-13 | none | none | no | 1 |
-| 25 | F-41 | Black-and-white, 500 px and the whole recipe | 3 | F-15, F-30 | none | none | no | 1 |
-| 26 | F-42 | Same photograph or different (code layers) | 3 | F-39 | none | none | no | 1 |
-| 27 | F-56 | The local enhance chain | 3 | F-13, F-15, F-30 | none | none | no | 1 |
-| 28 | F-16 | Parity with the prototype | 3 | F-13, F-15, F-30, F-41, F-42, F-56 | none | none | no | 1 |
-| 29 | F-17 | The model client: local endpoint, optional cloud, ledgers and budgets | 4 | F-04, F-06 | none | migration | no | 1 |
-| 30 | F-18 | Pre-check | 4 | F-17, F-41 | none | none | no | 1 |
-| 31 | F-19 | Enhance and cut-out: local chain first, edit fallback, cloud last | 4 | F-17, F-30, F-41, F-56 | none | none | no | 1 |
-| 32 | F-21 | Draft check and compare-with-target | 4 | F-17, F-15, F-41 | none | none | no | 1 |
-| 33 | F-43 | Same-photograph tie-break | 4 | F-17, F-42 | none | none | no | 1 |
-| 34 | F-57 | Note kind | 4 | F-17 | none | none | no | 1 |
-| 35 | F-55 | Phase 4 gate | 4 | F-18, F-19, F-21, F-43, F-57 | none | none | no | 1 |
-| 36 | F-11 | Candidates: gather, previews, group, order | 5 | F-09, F-32, F-37, F-42, F-43 | none | none | no | 1 |
-| 37 | F-24 | Publishing a portrait locally | 5 | F-03, F-04, F-07, F-37, F-41 | none | none | no | 1 |
-| 38 | F-23 | One teacher end to end, and the failure policy | 5 | F-11, F-16, F-18, F-19, F-21, F-24 | none | none | no | 1 |
-| 39 | F-25 | Queue, schedule, turns on the worker card and run reports | 5 | F-23, F-31 | none | none | no | 1 |
-| 40 | F-48 | Later runs: better copies, turn-downs, corrections | 5 | F-23, F-25 | none | none | no | 1 |
-| 41 | F-58 | Delivery packages | 5 | F-03, F-24, F-25 | none | migration | no | 1 |
-| 42 | F-45 | The library's decisions and requests: poll and apply | 5 | F-03, F-09, F-23, F-25, F-57, F-58 | none | none | no | 1 |
-| 43 | F-05 | Library stand-in | 5 | F-03, F-45 | none | none | no | 1 |
-| 44 | F-28 | The trial and the side-by-side, offline | 5 | F-21, F-23, F-25, F-38, F-57 | none | migration | no | 1 |
-| 45 | F-59 | The nexus-ai interface | 5 | F-25, F-28, F-31, F-38, F-45, F-58 | none | none | no | 1 |
-| 46 | F-22 | Commands, `status` and `doctor` | 5 | F-17, F-19, F-45, F-59 | none | none | yes | 1 |
-| 47 | F-26 | End-to-end offline run | 5 | F-05, F-22, F-48 | none | none | no | 1 |
-| 48 | F-27 | First live run on the workstation | 6 | F-26 | O-9, O-10, O-16, O-17, O-18, O-19 | live (on the workstation) | no | 1 |
-| 49 | F-60 | Local versus cloud models, side by side | 6 | F-27 | O-4 | live (on the workstation); paid (≤ $10) | yes | 1 |
-| 50 | F-52 | The recipe trial | 6 | F-60 | none | live (on the workstation); paid (≤ $27) | no | 1 |
-| 51 | F-50 | The trial's winner in the settings | 6 | F-52 | none | none | no | 1 |
-| 52 | F-29 | The examples against the hand-made targets | 6 | F-50 | none | live (on the workstation); paid (≤ $3) | yes | 1 |
-| 53 | F-47 | First delivery and the schedule on | 6 | F-27, F-50 | O-11, O-15, O-19 | live (on the workstation); external write (packages shipped to the library's intake by the workstation); paid (the first pass, ≤ $100, only when the cloud fallback is on) | no | 1 |
+| 18 | F-61 | Phase 2 cleanup | 2 | F-01, F-32 | none | none | no | 1 |
+| 19 | F-54 | Phase 2 gate | 2 | F-32, F-38, F-61 | none | none | no | 1 |
+| 20 | F-39 | Imaging foundations: the prototype moved into the package | 3 | F-01, F-51 | none | none | no | 1 |
+| 21 | F-12 | Face landmarks and crop | 3 | F-39 | none | none | no | 1 |
+| 22 | F-13 | Descreen and edge-preserving blur | 3 | F-12 | none | none | no | 1 |
+| 23 | F-14 | Tone and halftone | 3 | F-39 | none | none | no | 1 |
+| 24 | F-15 | Mask, code outline, master and cut-out limits | 3 | F-12, F-14 | none | none | no | 1 |
+| 25 | F-30 | Enhanced copy: alignment, drift check, blend and the green key | 3 | F-12, F-13 | none | none | no | 1 |
+| 26 | F-41 | Black-and-white, 500 px and the whole recipe | 3 | F-15, F-30 | none | none | no | 1 |
+| 27 | F-42 | Same photograph or different (code layers) | 3 | F-39 | none | none | no | 1 |
+| 28 | F-56 | The local enhance chain | 3 | F-13, F-15, F-30 | none | none | no | 1 |
+| 29 | F-16 | Parity with the prototype | 3 | F-13, F-15, F-30, F-41, F-42, F-56 | none | none | no | 1 |
+| 30 | F-17 | The model client: local endpoint, optional cloud, ledgers and budgets | 4 | F-04, F-06 | none | migration | no | 1 |
+| 31 | F-18 | Pre-check | 4 | F-17, F-41 | none | none | no | 1 |
+| 32 | F-19 | Enhance and cut-out: local chain first, edit fallback, cloud last | 4 | F-17, F-30, F-41, F-56 | none | none | no | 1 |
+| 33 | F-21 | Draft check and compare-with-target | 4 | F-17, F-15, F-41 | none | none | no | 1 |
+| 34 | F-43 | Same-photograph tie-break | 4 | F-17, F-42 | none | none | no | 1 |
+| 35 | F-57 | Note kind | 4 | F-17 | none | none | no | 1 |
+| 36 | F-55 | Phase 4 gate | 4 | F-18, F-19, F-21, F-43, F-57 | none | none | no | 1 |
+| 37 | F-11 | Candidates: gather, previews, group, order | 5 | F-09, F-32, F-37, F-42, F-43 | none | none | no | 1 |
+| 38 | F-24 | Publishing a portrait locally | 5 | F-03, F-04, F-07, F-37, F-41 | none | none | no | 1 |
+| 39 | F-23 | One teacher end to end, and the failure policy | 5 | F-11, F-16, F-18, F-19, F-21, F-24 | none | none | no | 1 |
+| 40 | F-25 | Queue, schedule, turns on the worker card and run reports | 5 | F-23, F-31 | none | none | no | 1 |
+| 41 | F-48 | Later runs: better copies, turn-downs, corrections | 5 | F-23, F-25 | none | none | no | 1 |
+| 42 | F-58 | Delivery packages | 5 | F-03, F-24, F-25 | none | migration | no | 1 |
+| 43 | F-45 | The library's decisions and requests: poll and apply | 5 | F-03, F-09, F-23, F-25, F-57, F-58 | none | none | no | 1 |
+| 44 | F-05 | Library stand-in | 5 | F-03, F-45 | none | none | no | 1 |
+| 45 | F-28 | The trial and the side-by-side, offline | 5 | F-21, F-23, F-25, F-38, F-57 | none | migration | no | 1 |
+| 46 | F-59 | The nexus-ai interface | 5 | F-25, F-28, F-31, F-38, F-45, F-58 | none | none | no | 1 |
+| 47 | F-22 | Commands, `status` and `doctor` | 5 | F-17, F-19, F-45, F-59 | none | none | yes | 1 |
+| 48 | F-26 | End-to-end offline run | 5 | F-05, F-22, F-48 | none | none | no | 1 |
+| 49 | F-27 | First live run on the workstation | 6 | F-26 | O-9, O-10, O-16, O-17, O-18, O-19 | live (on the workstation) | no | 1 |
+| 50 | F-60 | Local versus cloud models, side by side | 6 | F-27 | O-4 | live (on the workstation); paid (≤ $10) | yes | 1 |
+| 51 | F-52 | The recipe trial | 6 | F-60 | none | live (on the workstation); paid (≤ $27) | no | 1 |
+| 52 | F-50 | The trial's winner in the settings | 6 | F-52 | none | none | no | 1 |
+| 53 | F-29 | The examples against the hand-made targets | 6 | F-50 | none | live (on the workstation); paid (≤ $3) | yes | 1 |
+| 54 | F-47 | First delivery and the schedule on | 6 | F-27, F-50 | O-11, O-15, O-19 | live (on the workstation); external write (packages shipped to the library's intake by the workstation); paid (the first pass, ≤ $100, only when the cloud fallback is on) | no | 1 |
 | — | F-36 | ~~Deploys and the health check~~ | — | — | — | — | — | *withdrawn* (D-75) |
 | — | F-49 | ~~Jobs started over the web~~ | — | — | — | — | — | *withdrawn* (D-75) |
 | — | F-44 | ~~API: reads, change feed, files, keys~~ | — | — | — | — | — | *withdrawn* (D-76) |
@@ -166,6 +167,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: S
+- Rulings: 2026-12-09: `restore.edit_fallback.enabled` may be set in the local settings file; `worker_card.max_minutes_per_night` is a budget and may not.
 - Stop if: the requirements name no alternate check model of another family for drafts made by the edit fallback (the ruling: Gemma 4 31B, `models.steps.draft_check.alternate`)
 
 
@@ -198,6 +200,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: M
+- Rulings: 2026-12-09: `open_db` connects with `check_same_thread=False`; a connection may move between threads but is never used by two at once. Queue writes need a running job and an optional matching worker.
 
 
 ### F-37: The archive file store
@@ -225,6 +228,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: S
+- Rulings: 2026-12-09: a portrait id must start with its teacher id, checked by the path helpers.
 
 
 ### F-03: The delivery package contract in code
@@ -367,6 +371,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: M
+- Rulings: 2026-12-09: Owns widens to the migration `src/portraits/db/schema/0003_f31_teacher_notes.sql` (adds `teachers.notes`, IN-01); an author with a row problem stays on the list; Wikidata ids match only when accepted.
 
 
 ### F-07: Licence classifier and credit lines
@@ -391,6 +396,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: network (the recording only)
 - Parkable: no
 - Size: S
+- Rulings: 2026-12-09: negated or hedged public-domain statements are refused (not, no longer, never, non-, neither, cannot, any n't word, may be, possibly, probably, unlikely, "public domain: no").
 
 
 ### F-32: Rights log
@@ -412,6 +418,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: S
+- Rulings: 2026-12-09: Owns widens to the migration `src/portraits/db/schema/0002_f32_rights_fields.sql` (adds `candidates.medium` and `candidates.bytes`, SRC-08).
 
 
 ### F-09: Commons: P18 and depicts
@@ -480,6 +487,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: network (the recording only)
 - Parkable: yes
 - Size: S
+- Rulings: 2026-12-10: contributors (who made the picture) never count as matches, only subjects, as on the LoC (F-10).
 
 
 ### F-35: Finding missing dates and ids
@@ -526,12 +534,30 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Stop if: the sources' limits would make a survey of every active teacher take longer than a night (estimated from the pacing in settings)
 
 
+### F-61: Phase 2 cleanup
+- Phase: 2
+- Goal: Fix what Phase 2's reviews and gate found across cards. Main example: a held original (CC BY-SA 1.0) found by any source is kept in the rights log as `held`, with its reason, even though it has no credit, so `list_held` finds it and it can be looked at again; an allowed original with no credit is still refused (SRC-08). Failure example: a held original never turns into `refused` for a missing credit. Also: F-01's loopback test can't hang the suite when loopback is down (its stand-in server thread is a daemon with a timeout). It creates no new modules.
+- Covers: SRC-02, SRC-08
+- Defers: none
+- Depends on: F-01, F-32
+- Owner input: none
+- Owns: `src/portraits/sources/rights_log.py`, `tests/test_setup.py`
+- Reads: `brain/spec/requirements.md` SRC-02, SRC-08, SRC-12; `brain/rulings.md`
+- Checks:
+  - blocking: F-61 a held original with no credit is stored as `held` with its reason, and `list_held` returns it; `find_refusal` returns None for it
+  - blocking: F-61 an allowed (tier 1 or tier 2) original with no credit is still stored as `refused`, naming the missing field
+  - blocking: F-61 with loopback unavailable, F-01's loopback test fails within its time limit instead of hanging
+- Test data: none
+- Side effects: none
+- Parkable: no
+- Size: S
+
 ### F-54: Phase 2 gate
 - Phase: 2
 - Goal: Prove it: Phase 2's pieces work together offline, from the authors list to candidates in the rights log, and every recorded request went only to an allowed host. This is Phase 2's gate card; the verifier adds its tests here. It creates nothing: it's a gate.
 - Covers: none
 - Defers: none
-- Depends on: F-32, F-38
+- Depends on: F-32, F-38, F-61
 - Owner input: none
 - Owns: none
 - Reads: `brain/spec/requirements.md` SRC-01, SRC-03, SRC-12; `brain/spec/sources.md`
@@ -843,6 +869,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: S
+- Rulings: 2026-12-10: a candidate carries an optional `run_id`, passed into the model request (F-17 refuses a regular cloud call without one).
 
 
 ### F-19: Enhance and cut-out: local chain first, edit fallback, cloud last
@@ -878,6 +905,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: M
+- Rulings: 2026-12-10: ComfyUI is reached through `net/client.py`; Owns widens to add a loopback-only `post_file` to the client, allowed only at `models.comfyui.endpoint`.
 - Stop if: the edit workflow can't be committed without a file whose licence isn't permissive (Qwen-Image-Edit-2511's licence is checked on its model card at download; newer Qwen-Image releases may be non-commercial)
 
 
@@ -990,6 +1018,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Side effects: none
 - Parkable: no
 - Size: M
+- Rulings: 2026-12-10: full originals skip the client cache; Owns widens to add `cache=False` to `net/client.py`'s `get`. Comparing new candidates with set-aside photographs not among this run's previews is deferred to F-48.
 
 
 ### F-24: Publishing a portrait locally
