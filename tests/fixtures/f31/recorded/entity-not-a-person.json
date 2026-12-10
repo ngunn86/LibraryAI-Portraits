@@ -1,0 +1,44 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003104&props=labels|aliases|claims&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900003104": {
+    "type": "item",
+    "id": "Q9900003104",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Not A Person"
+     }
+    },
+    "aliases": {},
+    "claims": {
+     "P31": [
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "property": "P31",
+        "datavalue": {
+         "value": {
+          "entity-type": "item",
+          "numeric-id": 43229,
+          "id": "Q43229"
+         },
+         "type": "wikibase-entityid"
+        },
+        "datatype": "wikibase-item"
+       },
+       "type": "statement",
+       "rank": "normal"
+      }
+     ]
+    }
+   }
+  },
+  "success": 1
+ }
+}
