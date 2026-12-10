@@ -158,3 +158,46 @@ def test_f31_notes_hold_the_rows_stream_and_tier():
     assert notes == {"ann-lee": "Stream: Unity; Tier: 2", "bo-day": ""}
     again = sync_teachers(conn, text, client=NoNetwork(), commit="c", now=NOW)
     assert sorted(again.unchanged) == ["ann-lee", "bo-day"]
+
+
+def _command(http, monkeypatch, tmp_path):
+    """Run `portraits sync --json` with `http` as the client; returns (exit code, answer)."""
+    import io
+    from contextlib import redirect_stdout
+
+    from portraits.cli.__main__ import main
+    from portraits.config import Env
+    from portraits.context import make_test_ctx
+
+    ctx = make_test_ctx(http=http, env=Env.for_tests(GITHUB_TOKEN="-".join(["t", "f31"])))
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = main(["sync", "--json"], ctx_factory=lambda: ctx)
+    return code, json.loads(out.getvalue())
+
+
+class Failing:
+    """Answers authors.csv, then fails every other request with `error`; or fails at once."""
+
+    def __init__(self, error, csv_first: bool):
+        self.error, self.csv_first = error, csv_first
+
+    def get_json(self, url, **kw):
+        if self.csv_first and "api.github.com" in url:
+            return _contents((HEADER + "Ann Lee,,1800-1850,active,Q7,\n").encode())
+        raise self.error
+
+
+def test_f31_request_failures_get_the_github_and_wikidata_codes(monkeypatch, tmp_path):
+    # Review nit: named error codes for a GitHub connection error and a Wikidata failure.
+    import httpx
+
+    from portraits.net.client import HttpStatusError
+
+    code, answer = _command(Failing(httpx.ConnectTimeout("timed out"), False), monkeypatch,
+                            tmp_path)
+    assert code == 1 and answer["error"]["code"] == "github"
+
+    for error in (httpx.ConnectError("no route"), HttpStatusError("https://w.example", 503)):
+        code, answer = _command(Failing(error, True), monkeypatch, tmp_path)
+        assert code == 1 and answer["error"]["code"] == "wikidata", error
