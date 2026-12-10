@@ -1,0 +1,110 @@
+"""F-31 builder's unit tests: slugs, found ids, a teacher coming back, odd GitHub answers."""
+
+from __future__ import annotations
+
+import base64
+import json
+from datetime import UTC, datetime
+
+import pytest
+
+from portraits.db.store import open_test_db
+from portraits.teachers.authors import AuthorsFileError
+from portraits.teachers.github import GitHubReadError, fetch_authors_csv
+from portraits.teachers.sync import slugify, sync_teachers
+
+NOW = datetime(2026, 12, 9, 3, 0, tzinfo=UTC)
+HEADER = "name,aliases,dates,status,wikidata_qid,lcnaf_id\n"
+
+
+class NoNetwork:
+    def get_json(self, url, **kw):
+        raise AssertionError(f"unexpected request: {url}")
+
+
+class Answer:
+    def __init__(self, answer):
+        self.answer = answer
+        self.urls: list[str] = []
+
+    def get_json(self, url, **kw):
+        self.urls.append(url)
+        return self.answer
+
+
+class Settings:
+    def value(self, key):
+        return {"sources.library_pipeline.owner": "o",
+                "sources.library_pipeline.repo": "r"}[key]
+
+
+def test_f31_slugify_handles_accents_punctuation_and_empty_names():
+    assert slugify("Émile Coué") == "emile-coue"
+    assert slugify("  RALPH  Waldo -- Trine. ") == "ralph-waldo-trine"
+    assert slugify("Ørsted, H. C.") == "rsted-h-c"
+    assert slugify("...") == "teacher"
+
+
+def test_f31_two_new_rows_with_one_slug_get_2_and_3():
+    conn = open_test_db()
+    text = HEADER + "Ann Lee,,1800-1850,active,,\nAnn Lee,,1810-1860,active,,\n" \
+        "Ann Lee,,1820-1870,active,,\n"
+    report = sync_teachers(conn, text, client=NoNetwork(), commit="c", now=NOW)
+    assert report.added == ["ann-lee", "ann-lee-2", "ann-lee-3"]
+    assert [c["slug"] for c in report.slug_clashes] == ["ann-lee", "ann-lee"]
+
+
+def test_f31_ids_and_years_the_tool_found_are_kept_when_the_list_gives_none():
+    conn = open_test_db()
+    sync_teachers(conn, HEADER + "Ann Lee,,,active,,\n", client=NoNetwork(), commit="c", now=NOW)
+    conn.execute("UPDATE teachers SET wikidata_qid = 'Q5', ids_from = 'found', born = 1800,"
+                 " died = 1850, dates_from = 'found'")
+    conn.commit()
+    report = sync_teachers(conn, HEADER + "Ann Lee,,,active,,\n", client=NoNetwork(),
+                           commit="c", now=NOW)
+    row = dict(conn.execute("SELECT * FROM teachers").fetchone())
+    assert (row["wikidata_qid"], row["ids_from"], row["born"], row["dates_from"]) == (
+        "Q5", "found", 1800, "found")
+    assert report.unchanged == ["ann-lee"]
+    assert report.eligibility == {"ann-lee": "qid"}
+
+
+def test_f31_a_teacher_back_on_the_list_is_reported_as_updated():
+    conn = open_test_db()
+    text = HEADER + "Ann Lee,,1800-1850,active,,\nBo Day,,,active,,\n"
+    sync_teachers(conn, text, client=NoNetwork(), commit="c", now=NOW)
+    gone = sync_teachers(conn, HEADER + "Bo Day,,,active,,\n", client=NoNetwork(), commit="c",
+                         now=NOW)
+    assert gone.left_list == ["ann-lee"]
+    back = sync_teachers(conn, text, client=NoNetwork(), commit="c", now=NOW)
+    assert back.updated == ["ann-lee"] and back.added == [] and back.left_list == []
+
+
+def _contents(raw: bytes, **extra) -> dict:
+    return {"type": "file", "encoding": "base64", "sha": "abc",
+            "content": base64.b64encode(raw).decode("ascii"), **extra}
+
+
+def test_f31_fetch_reads_the_file_and_refuses_odd_answers():
+    client = Answer(_contents(b"name\n"))
+    assert fetch_authors_csv(client, "t", Settings()) == ("name\n", "abc")
+    assert client.urls == ["https://api.github.com/repos/o/r/contents/collection/authors.csv"]
+
+    for odd in ([], {"type": "dir"}, _contents(b"x", encoding="none"),
+                {**_contents(b"x"), "sha": ""}, {**_contents(b"x"), "content": "%%%"}):
+        with pytest.raises(GitHubReadError):
+            fetch_authors_csv(Answer(odd), "t", Settings())
+
+    with pytest.raises(AuthorsFileError) as caught:
+        fetch_authors_csv(Answer(_contents(b"Cou\xe9")), "t", Settings())
+    assert caught.value.reason == "not_utf8"
+
+
+def test_f31_the_report_is_json_ready():
+    import dataclasses
+
+    conn = open_test_db()
+    report = sync_teachers(conn, HEADER + "Ann Lee,,c. 1800,active,,\nBo Day,,,active,,\n",
+                           client=NoNetwork(), commit="c", now=NOW)
+    as_json = json.loads(json.dumps(dataclasses.asdict(report)))
+    assert as_json["row_problems"] == [{"row": 2, "name": "Ann Lee", "reason": "unreadable_date"}]
