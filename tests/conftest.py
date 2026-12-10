@@ -129,6 +129,14 @@ def pytest_configure(config):
     socket.getnameinfo = _getnameinfo
 
 
+def pytest_unconfigure(config):
+    for name in ("connect", "connect_ex", "sendto", "sendmsg"):
+        setattr(socket.socket, name, _real[name])
+    for name in ("create_connection", "getaddrinfo", "gethostbyname", "gethostbyname_ex",
+                 "gethostbyaddr", "getnameinfo"):
+        setattr(socket, name, _real[name])
+
+
 @pytest.fixture(autouse=True)
 def _offline(request, monkeypatch, tmp_path):
     global _allow_loopback
