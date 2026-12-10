@@ -1,0 +1,24 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=categorymembers&cmtitle=Category:Charles Fillmore&cmtype=file&cmlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "categorymembers": [
+    {
+     "pageid": 99201,
+     "ns": 6,
+     "title": "File:Unity Village tower.jpg"
+    },
+    {
+     "pageid": 99001,
+     "ns": 6,
+     "title": "File:Charles Fillmore.jpg"
+    }
+   ]
+  }
+ }
+}
