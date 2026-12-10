@@ -140,3 +140,25 @@ def test_f17_unit_a_regular_or_first_pass_cloud_call_without_a_run_is_refused(
     # a sub-budget is a total across runs, so it needs no run
     client.call_json(_request(budget="side_by_side"))
     assert len(http.posts) == 1
+
+
+def test_f17_unit_the_month_cap_counts_the_month_of_the_call_when_given():
+    from portraits.config import load_settings
+    from portraits.db.store import open_test_db
+    from portraits.models.ledger import check_caps, record_spend
+
+    db, settings = open_test_db(), load_settings()
+    h.add_teacher(db, "t")
+    for d in (2, 3, 4):
+        day = datetime(2026, 12, d, 2, tzinfo=UTC)
+        run = h.add_run(db, day)
+        record_spend(
+            db, run_id=run, teacher_id="t", step="precheck", model="m", dollars=10.0,
+            estimated=False, budget="regular", at=day,
+        )
+    # a run started on 30 November, still calling on 9 December: December's month counts
+    run_id = h.add_run(db, datetime(2026, 11, 30, 23, tzinfo=UTC))
+    args = {"estimate_usd": 0.5, "budget": "regular", "teacher_id": "t", "run_id": run_id}
+    assert check_caps(db, settings, **args).ok
+    verdict = check_caps(db, settings, **args, now=h.T0)
+    assert verdict.ok is False and verdict.cap == "month"

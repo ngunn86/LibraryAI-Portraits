@@ -438,6 +438,7 @@ class ModelClient:
             budget=request.budget,
             teacher_id=request.teacher_id,
             run_id=request.run_id,
+            now=ctx.clock.now(),
         )
         if not verdict.ok:
             msg = (
