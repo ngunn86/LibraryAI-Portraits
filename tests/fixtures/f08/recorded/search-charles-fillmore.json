@@ -1,0 +1,118 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Charles+Fillmore&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Charles Fillmore"
+  },
+  "search": [
+   {
+    "id": "Q9900000101",
+    "title": "Q9900000101",
+    "pageid": 880101,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000101",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000101",
+    "display": {
+     "label": {
+      "value": "Charles Fillmore",
+      "language": "en"
+     },
+     "description": {
+      "value": "American mystic, co-founder of the Unity Church (1854-1948)",
+      "language": "en"
+     }
+    },
+    "label": "Charles Fillmore",
+    "description": "American mystic, co-founder of the Unity Church (1854-1948)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Charles Fillmore"
+    }
+   },
+   {
+    "id": "Q9900000202",
+    "title": "Q9900000202",
+    "pageid": 880202,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000202",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000202",
+    "display": {
+     "label": {
+      "value": "Charles Fillmore",
+      "language": "en"
+     },
+     "description": {
+      "value": "1950 biography by James Dillet Freeman",
+      "language": "en"
+     }
+    },
+    "label": "Charles Fillmore",
+    "description": "1950 biography by James Dillet Freeman",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Charles Fillmore"
+    }
+   },
+   {
+    "id": "Q9900000102",
+    "title": "Q9900000102",
+    "pageid": 880102,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000102",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000102",
+    "display": {
+     "label": {
+      "value": "Charles J. Fillmore",
+      "language": "en"
+     },
+     "description": {
+      "value": "American linguist (1929-2014)",
+      "language": "en"
+     }
+    },
+    "label": "Charles J. Fillmore",
+    "description": "American linguist (1929-2014)",
+    "match": {
+     "type": "alias",
+     "language": "en",
+     "text": "Charles Fillmore"
+    },
+    "aliases": [
+     "Charles Fillmore"
+    ]
+   },
+   {
+    "id": "Q9900000204",
+    "title": "Q9900000204",
+    "pageid": 880204,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000204",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000204",
+    "display": {
+     "label": {
+      "value": "Charles Fillmore Hall",
+      "language": "en"
+     },
+     "description": {
+      "value": "building at Unity Village",
+      "language": "en"
+     }
+    },
+    "label": "Charles Fillmore Hall",
+    "description": "building at Unity Village",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Charles Fillmore Hall"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

@@ -177,17 +177,23 @@ def test_f01_help_from_python_m_and_the_console_script(how):
     assert sorted(_listed_commands(done.stdout)) == sorted(COMMANDS)
 
 
-def test_f01_unbuilt_command_says_not_built_yet(capsys):
-    assert main(["sync"]) == 1
+# The placeholder tests use an empty stand-in commands package, so every command is unbuilt
+# however many real command modules later cards add (conductor's ruling, after F-01's merge).
+
+
+def test_f01_unbuilt_command_says_not_built_yet(standin, capsys):
+    package, _ = standin
+    assert main(["sync"], package=package) == 1
     captured = capsys.readouterr()
     assert "not built yet" in captured.out + captured.err
 
 
 @pytest.mark.parametrize("name", COMMANDS)
 @pytest.mark.parametrize("flag_first", [False, True])
-def test_f01_unbuilt_command_json(capsys, name, flag_first):
+def test_f01_unbuilt_command_json(standin, capsys, name, flag_first):
+    package, _ = standin
     argv = ["--json", name] if flag_first else [name, "--json"]
-    assert main(argv) == 1
+    assert main(argv, package=package) == 1
     out = capsys.readouterr().out
     assert out.count("\n") == 1
     answer = json.loads(out)
@@ -197,14 +203,15 @@ def test_f01_unbuilt_command_json(capsys, name, flag_first):
     assert "not built yet" in answer["error"]["message"]
 
 
-def test_f01_usage_error_exits_2(capsys):
-    assert main(["trial", "--no-such-flag"]) == 2
-    assert main(["no-such-command"]) == 2
+def test_f01_usage_error_exits_2(standin, capsys):
+    package, _ = standin
+    assert main(["trial", "--no-such-flag"], package=package) == 2
+    assert main(["no-such-command"], package=package) == 2
     capsys.readouterr()
-    assert main(["trial", "--no-such-flag", "--json"]) == 2
+    assert main(["trial", "--no-such-flag", "--json"], package=package) == 2
     answer = json.loads(capsys.readouterr().out)
     assert answer["ok"] is False and answer["error"]["code"] == "usage"
-    assert main(["--json"]) == 2
+    assert main(["--json"], package=package) == 2
     out = capsys.readouterr().out
     assert out.count("\n") == 1
     answer = json.loads(out)
