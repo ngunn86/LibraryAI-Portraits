@@ -109,9 +109,8 @@ def test_f09_load_sources_returns_every_source_in_registered():
 def test_f09_a_new_module_in_registered_is_picked_up_without_editing_any_other_file(
     tmp_path, monkeypatch
 ):
-    from portraits.sources.registry import load_sources
-
     import portraits.sources.registered as registered
+    from portraits.sources.registry import load_sources
 
     folder = tmp_path / "more_sources"
     folder.mkdir()
