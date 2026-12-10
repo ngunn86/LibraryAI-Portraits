@@ -40,8 +40,9 @@ rest is the test author's plainest choice, following F-09's tests where they fix
     trailing full stop may be dropped); None from `fetch_by_id`; `match_evidence`: a non-empty
     string (None allowed from `fetch_by_id`);
   - `raw_record`: the work object as the API gave it, as a dict.
-- **Matching (SRC-05).** A work's headings are its contributors' `agent`s, its `subjects` and
-  each subject's `concepts`, each with a `label` and `identifiers`. A work matches when a heading
+- **Matching (SRC-05).** A work's headings are its `subjects` and each subject's `concepts`, each
+  with a `label` and `identifiers`. Contributors (who made the picture) never match, by id or by
+  name and dates (conductor's ruling, 2026-12-10, as on the LoC). A work matches when a heading
   has an identifier of type `lc-names` whose value is the teacher's `lcnaf_id` (`lcnaf_id`, which
   wins when both hold), or when a heading's label, as `Surname, Forenames, BBBB-DDDD` (a trailing
   full stop allowed), reordered to `Forenames Surname` and normalised (case, accents,
@@ -105,19 +106,21 @@ QUIMBY = Teacher("Phineas Quimby", ["Phineas Parkhurst Quimby"], 1802, 1866, Non
 COUE = Teacher("Émile Coué", [], 1857, 1926, None, COUE_ID)
 
 Q_ID_SUBJECT = "f34qmb01"  # subject with Quimby's LoC id, PDM
-Q_ALIAS_CONTRIB = "f34qmb02"  # contributor "Quimby, Phineas Parkhurst, 1802-1866.", CC BY 4.0
+Q_CONTRIB_NAME = "f34qmb02"  # contributor "Quimby, Phineas Parkhurst, 1802-1866.": no match
+Q_ALIAS_SUBJECT = "f34qmb09"  # subject "Quimby, Phineas Parkhurst, 1802-1866.", CC BY 4.0
 Q_NC = "f34qmb03"  # subject "Quimby, Phineas, 1802-1866", CC BY-NC 4.0
 Q_NEAR_MISS = "f34qmb04"  # "Quimby, Phineas, 1835-1901", another person's id
 Q_UNDATED = "f34qmb05"  # "Quimby, Phineas Parkhurst"
 Q_TITLE_ONLY = "f34qmb06"  # the name only in the title
 Q_BIRTH_ONLY = "f34qmb07"  # "Quimby, Phineas Parkhurst, 1802-"
 Q_ALIAS_ONLY = "f34qmb08"  # found only by the alias search; CC0; 1200 x 1500
-C_ID_CONTRIB = "f34coe01"  # contributor with Coué's LoC id, CC0
+C_CONTRIB_ID = "f34coe01"  # contributor with Coué's LoC id: no match
+C_ID_SUBJECT = "f34coe03"  # subject "Coué, Émile, 1857-1926" with Coué's LoC id, CC0
 C_NO_ACCENTS = "f34coe02"  # subject "Coue, Emile, 1857-1926", PDM
 NO_IMAGE = "f34noimg"
 GONE = "f34gone1"
 
-NOT_MATCHING_IMAGES = ("f34im004", "f34im005", "f34im006", "f34im007")
+NOT_MATCHING_IMAGES = ("f34im002", "f34im004", "f34im005", "f34im006", "f34im007", "f34im011")
 
 API = "https://api.wellcomecollection.org/catalogue/v2/"
 IIIF = "https://iiif.wellcomecollection.org/image/"
@@ -230,25 +233,25 @@ def test_f34_a_record_whose_subject_carries_the_teachers_loc_name_id_becomes_a_t
 # --- matching: the id, and the name with matching dates ---------------------------------------
 
 
-def test_f34_a_record_whose_contributor_or_subject_carries_the_teachers_loc_name_id_matches_and_so_does_one_with_the_name_and_matching_dates(  # noqa: E501
+def test_f34_a_record_whose_subject_carries_the_teachers_loc_name_id_matches_and_so_does_one_with_the_name_and_matching_dates(  # noqa: E501
     wellcome, client
 ):
     quimby = _by_id(wellcome.wellcome_candidates(client, QUIMBY))
     coue = _by_id(wellcome.wellcome_candidates(client, COUE))
 
-    # the id, on a subject and on a contributor; the id wins over a matching name and dates
+    # the id on a subject; it wins over a matching name and dates (f34coe03 has both)
     assert (quimby[Q_ID_SUBJECT].matched_by, quimby[Q_ID_SUBJECT].matched_to) == (
         "lcnaf_id",
         QUIMBY_ID,
     )
-    assert (coue[C_ID_CONTRIB].matched_by, coue[C_ID_CONTRIB].matched_to) == (
+    assert (coue[C_ID_SUBJECT].matched_by, coue[C_ID_SUBJECT].matched_to) == (
         "lcnaf_id",
         COUE_ID,
     )
 
-    # the name (or an alias) with matching dates, on a contributor and on a subject
+    # the name (or an alias) with matching dates, on a subject
     cases = [
-        (quimby, Q_ALIAS_CONTRIB, "Quimby, Phineas Parkhurst, 1802-1866"),  # the alias
+        (quimby, Q_ALIAS_SUBJECT, "Quimby, Phineas Parkhurst, 1802-1866"),  # the alias
         (quimby, Q_ALIAS_ONLY, "Quimby, Phineas Parkhurst, 1802-1866"),
         (quimby, Q_NC, "Quimby, Phineas, 1802-1866"),  # matched, though refused
         (coue, C_NO_ACCENTS, "Coue, Emile, 1857-1926"),  # accents normalised
@@ -265,16 +268,16 @@ def test_f34_without_the_teachers_id_a_heading_with_the_id_still_matches_by_name
 ):
     no_id = Teacher("Émile Coué", [], 1857, 1926, None, None)
     found = _by_id(wellcome.wellcome_candidates(client, no_id))
-    assert set(found) == {C_ID_CONTRIB, C_NO_ACCENTS}
-    assert found[C_ID_CONTRIB].matched_by == "name_dates"
-    assert found[C_ID_CONTRIB].matched_to.rstrip(".") == "Coué, Émile, 1857-1926"
+    assert set(found) == {C_ID_SUBJECT, C_NO_ACCENTS}
+    assert found[C_ID_SUBJECT].matched_by == "name_dates"
+    assert found[C_ID_SUBJECT].matched_to.rstrip(".") == "Coué, Émile, 1857-1926"
 
 
 def test_f34_a_teacher_with_only_an_id_matches_by_the_id_alone(wellcome, client):
     undated = Teacher("Émile Coué", [], None, None, None, COUE_ID)
     found = _by_id(wellcome.wellcome_candidates(client, undated))
-    assert set(found) == {C_ID_CONTRIB}
-    assert found[C_ID_CONTRIB].matched_by == "lcnaf_id"
+    assert set(found) == {C_ID_SUBJECT}
+    assert found[C_ID_SUBJECT].matched_by == "lcnaf_id"
 
 
 def test_f34_a_near_miss_an_undated_heading_a_birth_year_only_and_a_name_only_in_the_title_dont_match(  # noqa: E501
@@ -289,13 +292,30 @@ def test_f34_a_near_miss_an_undated_heading_a_birth_year_only_and_a_name_only_in
         assert f"/catalogue/v2/images/{image_id}" not in asked, image_id
 
 
+def test_f34_a_contributor_carrying_the_teachers_id_or_name_with_dates_doesnt_match(
+    wellcome, client, transport
+):
+    # ruling 2026-12-10: who made the picture isn't who it shows
+    quimby = _by_id(wellcome.wellcome_candidates(client, QUIMBY))
+    coue = _by_id(wellcome.wellcome_candidates(client, COUE))
+    no_id = _by_id(
+        wellcome.wellcome_candidates(client, Teacher("Émile Coué", [], 1857, 1926, None, None))
+    )
+    assert Q_CONTRIB_NAME not in quimby  # name with matching dates, as a contributor
+    assert C_CONTRIB_ID not in coue  # the teacher's LoC id, as a contributor
+    assert C_CONTRIB_ID not in no_id  # its name and dates, as a contributor
+    asked = set(_paths(transport))
+    for image_id in ("f34im002", "f34im011"):
+        assert f"/catalogue/v2/images/{image_id}" not in asked, image_id
+
+
 def test_f34_every_match_is_returned_once_and_nothing_else(wellcome, client, transport):
     quimby = wellcome.wellcome_candidates(client, QUIMBY)
     ids = [c.source_id for c in quimby]
-    assert len(ids) == len(set(ids))  # f34qmb02 is found by both searches
-    assert set(ids) == {Q_ID_SUBJECT, Q_ALIAS_CONTRIB, Q_NC, Q_ALIAS_ONLY}
+    assert len(ids) == len(set(ids))  # f34qmb09 is found by both searches
+    assert set(ids) == {Q_ID_SUBJECT, Q_ALIAS_SUBJECT, Q_NC, Q_ALIAS_ONLY}
     assert {c.source_id for c in wellcome.wellcome_candidates(client, COUE)} == {
-        C_ID_CONTRIB,
+        C_ID_SUBJECT,
         C_NO_ACCENTS,
     }
     # each name was searched (the alias found f34qmb08), and each only once
@@ -331,8 +351,8 @@ def test_f34_licences_map_through_f07_pdm_and_cc0_to_tier_1_cc_by_to_tier_2_and_
         Q_ID_SUBJECT: ("Public Domain Mark", PDM_URL, "tier1", "public_domain", 1),
         C_NO_ACCENTS: ("Public Domain Mark", PDM_URL, "tier1", "public_domain", 1),
         Q_ALIAS_ONLY: ("CC0 1.0 Universal", CC0_URL, "tier1", "cc0", 1),
-        C_ID_CONTRIB: ("CC0 1.0 Universal", CC0_URL, "tier1", "cc0", 1),
-        Q_ALIAS_CONTRIB: (
+        C_ID_SUBJECT: ("CC0 1.0 Universal", CC0_URL, "tier1", "cc0", 1),
+        Q_ALIAS_SUBJECT: (
             "Attribution 4.0 International (CC BY 4.0)",
             BY_URL,
             "tier2",
@@ -394,9 +414,9 @@ def test_f34_a_cc_by_nc_record_comes_back_refused_with_f07s_reason(wellcome, cli
     ("teacher", "work_id", "iiif_id", "full", "preview"),
     [
         (QUIMBY, Q_ID_SUBJECT, "V9934001", (2400, 3000), (1280, 1600)),
-        (QUIMBY, Q_ALIAS_CONTRIB, "V9934002", (4000, 3000), (1600, 1200)),
+        (QUIMBY, Q_ALIAS_SUBJECT, "V9934009", (4000, 3000), (1600, 1200)),
         (QUIMBY, Q_ALIAS_ONLY, "V9934008", (1200, 1500), (1200, 1500)),  # never enlarged
-        (COUE, C_ID_CONTRIB, "V9934011", (3000, 4500), (1067, 1600)),
+        (COUE, C_ID_SUBJECT, "V9934013", (3000, 4500), (1067, 1600)),
         (COUE, C_NO_ACCENTS, "V9934012", (2000, 2000), (1600, 1600)),
     ],
 )
@@ -426,7 +446,7 @@ def test_f34_gathering_downloads_no_image_and_asks_only_wellcomes_hosts(
     # info.json only for the tier 1 and tier 2 works
     assert sorted(_info_requests(transport)) == sorted(
         f"/image/{v}/info.json"
-        for v in ("V9934001", "V9934002", "V9934008", "V9934011", "V9934012")
+        for v in ("V9934001", "V9934009", "V9934008", "V9934013", "V9934012")
     )
     assert transport.unmatched == []
 

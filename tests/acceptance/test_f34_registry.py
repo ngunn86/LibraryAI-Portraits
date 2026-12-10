@@ -80,7 +80,7 @@ def test_f34_the_wellcome_source_finds_what_wellcome_candidates_finds(client):
     direct = wellcome.wellcome_candidates(client, COUE)
     key = lambda c: (c.source_id, c.matched_by, c.verdict)  # noqa: E731
     assert sorted(map(key, found)) == sorted(map(key, direct))
-    assert {c.source_id for c in found} == {"f34coe01", "f34coe02"}
+    assert {c.source_id for c in found} == {"f34coe03", "f34coe02"}
 
 
 def test_f34_fetch_by_id_through_the_registry_reads_one_work_with_its_licence_classified(
@@ -89,10 +89,10 @@ def test_f34_fetch_by_id_through_the_registry_reads_one_work_with_its_licence_cl
     from portraits.sources.registry import load_sources
 
     source = next(s for s in load_sources() if s.name == "wellcome")
-    c = source.fetch_by_id(client, "f34coe01")
+    c = source.fetch_by_id(client, "f34coe03")
     assert c is not None
     assert c.source == "wellcome"
-    assert c.source_id == "f34coe01"
+    assert c.source_id == "f34coe03"
     assert c.matched_by == "owner_link"
     assert (c.verdict, c.licence, c.licence_kind, c.licence_tier) == (
         "tier1",

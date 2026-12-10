@@ -8,7 +8,7 @@
   "type": "ResultList",
   "pageSize": 100,
   "totalPages": 1,
-  "totalResults": 7,
+  "totalResults": 8,
   "results": [
    {
     "id": "f34qmb01",
@@ -456,6 +456,65 @@
     "images": [
      {
       "id": "f34im007",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   },
+   {
+    "id": "f34qmb09",
+    "title": "Phineas Parkhurst Quimby, seated",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "b9934b09",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Quimby, Phineas Parkhurst, 1802-1866.",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Quimby, Phineas Parkhurst, 1802-1866.",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [
+     {
+      "label": "1859",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "1859",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f34im009",
       "type": "Image"
      }
     ],
