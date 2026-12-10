@@ -93,7 +93,9 @@ def _classify_one(statement: str) -> _One:
     if re.search(r"\bgfdl\b|gnu free documentation", text):
         return _refused("GFDL alone")
 
-    if re.search(r"\bnot\b[^.]*\bpublic domain\b", text):
+    # Read on the lower-cased statement, not `text`, so "isn't" and ";" survive: a negation
+    # in the same clause before "public domain" refuses it ("Public domain; not renewed" stays).
+    if re.search(r"\b(?:not|isn['\u2019]?t|non|never)\b[^.;]*\bpublic[\s-]+domain\b", lowered):
         return _refused("says the work is not in the public domain")
 
     if re.search(r"\bcc0\b|\bcc zero\b", text):
