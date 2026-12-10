@@ -1,0 +1,28 @@
+{
+  "id": "chatcmpl-f17standin0001",
+  "object": "chat.completion",
+  "created": 1796778000,
+  "model": "stand-in",
+  "system_fingerprint": "b0000-f17standin",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"verdict\": \"pass\", \"face_box\": [0.31, 0.18, 0.42, 0.55]}"
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1312,
+    "completion_tokens": 31,
+    "total_tokens": 1343
+  },
+  "timings": {
+    "prompt_n": 1312,
+    "prompt_ms": 2104.5,
+    "predicted_n": 31,
+    "predicted_ms": 902.1
+  }
+}
