@@ -121,8 +121,12 @@ def sync_teachers(
             report.eligibility[teacher_id] = _eligibility(values, refused)
 
         matched = {t["teacher_id"] for t in matches.values()}
+        held = _held_by_problems(read.problems, teachers, matched)
         for t in teachers:
-            if t["on_list"] == 1 and t["teacher_id"] not in matched:
+            if t["on_list"] == 1 and t["teacher_id"] in held:
+                # Still active, but its row has a problem: it stays on the list as it was.
+                report.eligibility[t["teacher_id"]] = _eligibility(t, False)
+            elif t["on_list"] == 1 and t["teacher_id"] not in matched:
                 conn.execute("UPDATE teachers SET on_list = 0 WHERE teacher_id = ?",
                              (t["teacher_id"],))
                 report.left_list.append(t["teacher_id"])
@@ -152,6 +156,22 @@ def _match(rows: list[AuthorRow], teachers: list[dict]) -> dict[int, dict]:
                     taken.add(t["teacher_id"])
                     break
     return found
+
+
+def _held_by_problems(problems: list, teachers: list[dict], matched: set[str]) -> set[str]:
+    """Unmatched teachers on the list named (name or alias) like an active row with a problem:
+    only an author no longer active leaves the list (IN-12), not one whose row is broken."""
+    held: set[str] = set()
+    for problem in problems:
+        wanted = normalise_name(problem.name)
+        if not wanted:
+            continue
+        for t in teachers:
+            if (t["on_list"] == 1 and t["teacher_id"] not in matched | held
+                    and wanted in _names(t["name"], _list(t["aliases"]))):
+                held.add(t["teacher_id"])
+                break
+    return held
 
 
 def _names(name: str, aliases: list[str]) -> set[str]:

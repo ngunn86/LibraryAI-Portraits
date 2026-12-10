@@ -108,3 +108,17 @@ def test_f31_the_report_is_json_ready():
                            client=NoNetwork(), commit="c", now=NOW)
     as_json = json.loads(json.dumps(dataclasses.asdict(report)))
     assert as_json["row_problems"] == [{"row": 2, "name": "Ann Lee", "reason": "unreadable_date"}]
+
+
+def test_f31_an_active_author_whose_row_has_a_problem_stays_on_the_list():
+    # Review fix: a row with a problem isn't an author no longer active (IN-12).
+    conn = open_test_db()
+    sync_teachers(conn, HEADER + "Ann Lee,,1800-1850,active,,\n", client=NoNetwork(),
+                  commit="c", now=NOW)
+    before = dict(conn.execute("SELECT * FROM teachers").fetchone())
+    report = sync_teachers(conn, HEADER + "Ann Lee,,c. 1800,active,,\n", client=NoNetwork(),
+                           commit="d", now=NOW)
+    assert report.left_list == []
+    assert [p["reason"] for p in report.row_problems] == ["unreadable_date"]
+    assert dict(conn.execute("SELECT * FROM teachers").fetchone()) == before
+    assert report.eligibility == {"ann-lee": "lcnaf_or_years"}
