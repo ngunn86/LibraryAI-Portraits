@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from portraits.imaging.align import Alignment, align_enhanced, key_mask, local_drift
-from portraits.imaging.blend import blend_enhanced, map_mask_back
+from portraits.imaging.blend import blend_enhanced, copy_in_frame, map_mask_back
 from portraits.imaging.crop import Region
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "f30"
@@ -117,3 +117,33 @@ def test_f30_blend_takes_float64_and_returns_float32():
     out = blend_enhanced(a, b, 0.5)
     assert out.dtype == np.float32
     np.testing.assert_allclose(out, 0.4, atol=1e-6)
+
+
+def test_f30_copy_in_frame_matches_the_prototypes_sampling_and_blur(small):
+    grey, _figure, face, copy, _fig, _matrix = small
+    s = H.recipe_settings()
+    a = align_enhanced(grey, copy, s)
+    crop = H.crop_transform(face, s)
+    before = copy.copy()
+
+    got = copy_in_frame(copy, a, crop, s)
+
+    np.testing.assert_array_equal(copy, before)
+    want = H.copy_in_frame(copy, a.matrix, crop, s)
+    assert got.shape == (s["size_px"], s["size_px"]) and got.dtype == np.float32
+    np.testing.assert_allclose(got, want, rtol=0, atol=1e-6)
+    # the blur is read from settings
+    other = copy_in_frame(copy, a, crop, H.recipe_settings(edge_blur_cells=0.1))
+    assert np.abs(other - got).max() > 0.01
+
+
+def test_f30_copy_in_frame_needs_a_matrix():
+    a = Alignment(None, 0.0, True, "refused", (10, 10))
+    with pytest.raises(ValueError):
+        copy_in_frame(np.zeros((20, 20, 3), np.float32), a, np.eye(2, 3), H.recipe_settings())
+
+
+def test_f30_a_figure_mask_not_the_copys_size_is_refused(small):
+    grey, _figure, _face, copy, fig, _matrix = small
+    a = align_enhanced(grey, copy, H.recipe_settings(), figure_mask=fig[:-1])
+    assert a.refused is True and a.matrix is None and "figure_mask" in a.reason

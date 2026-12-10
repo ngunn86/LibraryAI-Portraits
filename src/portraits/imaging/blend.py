@@ -2,11 +2,37 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import numpy as np
 
 from portraits.imaging import ops
-from portraits.imaging.align import Alignment
+from portraits.imaging.align import Alignment, to_grey
 from portraits.imaging.crop import Region
+
+
+def copy_in_frame(
+    copy_rgb: np.ndarray, alignment: Alignment, crop: np.ndarray, settings: Mapping
+) -> np.ndarray:
+    """The copy's grey sampled into the portrait's frame, with the original's edge-preserving blur.
+
+    `crop` is the 2 x 3 map from the aligned grey's pixels to the N x N frame. The copy is sampled
+    through the alignment (cubic, edges replicated), then given the same bilateral blur as the
+    original got, so the copy's own fine texture can't beat with the dots (make_master, PIP-13).
+    """
+    if alignment.matrix is None:
+        raise ValueError("copy_in_frame needs an alignment with a matrix")
+    n = settings["size_px"]
+    w3 = np.vstack([np.asarray(crop, np.float64)[:2], [0, 0, 1]])
+    frame_to_copy = np.asarray(alignment.matrix, np.float64) @ np.linalg.inv(w3)
+    grey = to_grey(copy_rgb) if np.ndim(copy_rgb) == 3 else np.asarray(copy_rgb, np.float32)
+    ec = ops.warp_affine(grey, frame_to_copy, (n, n), "cubic", inverse=True)
+    pitch = n / settings["dots_across"]
+    return ops.bilateral_filter(
+        np.clip(ec, 0, 1).astype(np.float32),
+        settings["edge_blur_color"],
+        settings["edge_blur_cells"] * pitch,
+    )
 
 
 def blend_enhanced(cropped_grey: np.ndarray, aligned_crop: np.ndarray, share: float) -> np.ndarray:
