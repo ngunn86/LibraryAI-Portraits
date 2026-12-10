@@ -60,6 +60,9 @@ def _grey8(image: np.ndarray) -> np.ndarray:
     Kept private here until F-39's `imaging/io.py` lands; it should then call `grey`.
     """
     image = np.asarray(image)
+    if image.dtype != np.uint8:
+        # A float 0-1 picture would fingerprint as 0 and merge different photographs.
+        raise TypeError(f"expected a uint8 image, got {image.dtype}")
     if image.ndim == 2:
         return np.ascontiguousarray(image, dtype=np.uint8)
     rgb = image[..., :3].astype(np.float32) / 255
@@ -94,8 +97,8 @@ def _sift_side(g: np.ndarray) -> _Side:
 
 def feature_points(image: np.ndarray) -> Features:
     """SIFT points (2,000, at 600 px on the long side) of the picture and of its mirror."""
-    _stats["feature_point_runs"] += 1
     g = _grey8(image)
+    _stats["feature_point_runs"] += 1
     return Features(_sift_side(g), _sift_side(np.ascontiguousarray(g[:, ::-1])))
 
 
