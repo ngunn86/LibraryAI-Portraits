@@ -48,11 +48,15 @@ def test_f01_udp_and_name_lookups_are_refused(network_refused):
 def test_f01_httpx_cannot_reach_the_internet(network_refused):
     with pytest.raises(httpx.ConnectError) as caught:
         httpx.get("https://1.1.1.1/", trust_env=False, timeout=5)
-    chain, e = [], caught.value
-    while e is not None:
-        chain.append(e)
-        e = e.__cause__ or e.__context__
-    assert any(isinstance(x, network_refused) for x in chain)
+    assert _caused_by(caught.value, network_refused)
+
+
+def _caused_by(error: BaseException, kind: type) -> bool:
+    while error is not None:
+        if isinstance(error, kind):
+            return True
+        error = error.__cause__ or error.__context__
+    return False
 
 
 def test_f01_loopback_is_refused_without_the_mark(network_refused):
@@ -81,6 +85,16 @@ def test_f01_loopback_marked_test_reaches_127_0_0_1():
     finally:
         t.join(5)
         server.close()
+
+
+@pytest.mark.loopback
+def test_f01_no_proxy_lets_a_loopback_test_out(network_refused):
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+        assert name not in os.environ and name.lower() not in os.environ
+    # With the environment trusted (httpx's default), the request must still be refused.
+    with pytest.raises(httpx.ConnectError) as caught:
+        httpx.get("https://example.com/", timeout=5)
+    assert _caused_by(caught.value, network_refused)
 
 
 def test_f01_unix_sockets_are_allowed(tmp_path):

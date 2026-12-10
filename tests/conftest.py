@@ -14,6 +14,12 @@ class NetworkRefused(OSError):
 
 _SECRETS = ("GITHUB_TOKEN", "LIBRARY_PORTRAITS_KEY", "OPENROUTER_API_KEY", "USER_AGENT_CONTACT")
 
+# A proxy on loopback would let a `loopback` test tunnel out to any host, so none is set.
+_PROXIES = tuple(
+    v for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
+    for v in (name, name.lower())
+)
+
 # Set per test by the autouse fixture below: True only for tests marked `loopback`.
 _allow_loopback = False
 
@@ -102,7 +108,7 @@ def pytest_configure(config):
 def _offline(request, monkeypatch, tmp_path):
     global _allow_loopback
     _allow_loopback = request.node.get_closest_marker("loopback") is not None
-    for name in _SECRETS:
+    for name in _SECRETS + _PROXIES:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("PORTRAITS_ENV_FILE", str(tmp_path / "missing-env"))
     monkeypatch.setenv("PORTRAITS_LOCAL_SETTINGS", str(tmp_path / "missing-local.toml"))
