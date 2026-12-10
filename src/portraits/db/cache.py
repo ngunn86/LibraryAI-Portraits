@@ -54,7 +54,12 @@ def get_cached(conn: sqlite3.Connection, key: str) -> Any | None:
 
 
 def put_cached(conn: sqlite3.Connection, key: str, value: Any) -> None:
-    """Store a JSON-serialisable value under `key` (a later put replaces it)."""
+    """Store a JSON-serialisable value under `key` (a later put replaces it).
+
+    None is refused: it would read back as a miss.
+    """
+    if value is None:
+        raise ValueError("the step cache can't store None (it reads back as a miss)")
     conn.execute(
         "INSERT OR REPLACE INTO step_cache (key, value, created) VALUES (?, ?, ?)",
         (key, json.dumps(value, sort_keys=True), utc_iso()),

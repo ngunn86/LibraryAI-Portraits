@@ -14,7 +14,7 @@ from portraits.sources.wikidata import ItemNotFoundError, fetch_person
 
 API = "https://commons.wikimedia.org/w/api.php"
 SOURCE = "commons"
-SEARCH_LIMIT = 50
+SEARCH_LIMIT = 50  # the first page only: far more files than any teacher has tagged
 FILE_NAMESPACE = "6"
 PREVIEW_MAX = 1600  # PIP-21: previews at most 1,600 px on both sides
 # Wikimedia's standard thumbnail widths (a hypothesis to recheck at the recording).
@@ -64,6 +64,7 @@ def commons_candidates(client: Any, teacher: Any) -> list[FoundCandidate]:
         seen.add(title)
         evidence = f"Commons structured data: depicts (P180) {qid}"
         c = _candidate(client, title, "commons_p180", qid, evidence, name)
+        # a redirected title can name a file already found under its own title
         if c is not None and c.source_id not in {f.source_id for f in found}:
             found.append(c)
     return found
@@ -84,11 +85,14 @@ def file_title(name: str) -> str:
     return f"File:{title}"
 
 
+def fits_as_preview(width: int, height: int) -> bool:
+    """A file within 1,600 x 1,600 is its own preview."""
+    return max(width, height) <= PREVIEW_MAX
+
+
 def preview_width(width: int, height: int) -> int | None:
-    """The largest standard width whose thumbnail fits 1,600 x 1,600; None when the file
-    itself fits (it is its own preview)."""
-    if max(width, height) <= PREVIEW_MAX:
-        return None
+    """The largest standard width, narrower than the file, whose thumbnail fits 1,600 x 1,600;
+    None when none does (a very thin file), which then gets no preview."""
     best = None
     for w in STANDARD_WIDTHS:
         if w >= width or w > PREVIEW_MAX:
@@ -206,10 +210,9 @@ def _candidate(
     source_id = page.get("title") or title
     preview: tuple[str | None, int | None, int | None] = (None, None, None)
     if allowed and width and height:
-        thumb_width = preview_width(width, height)
-        if thumb_width is None:
+        if fits_as_preview(width, height):
             preview = (file_url, width, height)
-        else:
+        elif (thumb_width := preview_width(width, height)) is not None:
             preview = _preview(client, source_id, thumb_width)
 
     fields: dict[str, Any] = {
@@ -229,7 +232,10 @@ def _candidate(
         }
         if teacher_name:
             record["teacher_name"] = teacher_name
-        credit = original_credit(record)
+        try:
+            credit = original_credit(record)
+        except ValueError:  # no title and no teacher's name (a pasted link): F-32 refuses it
+            credit = None
 
     return FoundCandidate(
         source=SOURCE,
