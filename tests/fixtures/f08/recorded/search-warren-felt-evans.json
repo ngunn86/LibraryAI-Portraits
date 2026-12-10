@@ -1,0 +1,65 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Warren+Felt+Evans&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Warren Felt Evans"
+  },
+  "search": [
+   {
+    "id": "Q9900000107",
+    "title": "Q9900000107",
+    "pageid": 880107,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000107",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000107",
+    "display": {
+     "label": {
+      "value": "Warren Felt Evans",
+      "language": "en"
+     },
+     "description": {
+      "value": "American mind-cure writer (1817-1889)",
+      "language": "en"
+     }
+    },
+    "label": "Warren Felt Evans",
+    "description": "American mind-cure writer (1817-1889)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Warren Felt Evans"
+    }
+   },
+   {
+    "id": "Q9900000108",
+    "title": "Q9900000108",
+    "pageid": 880108,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000108",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000108",
+    "display": {
+     "label": {
+      "value": "Warren Felt Evans",
+      "language": "en"
+     },
+     "description": {
+      "value": "duplicate item, birth year only",
+      "language": "en"
+     }
+    },
+    "label": "Warren Felt Evans",
+    "description": "duplicate item, birth year only",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Warren Felt Evans"
+    }
+   }
+  ],
+  "success": 1
+ }
+}
