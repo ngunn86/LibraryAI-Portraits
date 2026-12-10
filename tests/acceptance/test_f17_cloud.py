@@ -317,6 +317,7 @@ def test_f17_the_openrouter_key_goes_only_to_openrouter_never_into_logs_answers_
     tmp_path, monkeypatch, caplog, capsys
 ):
     import httpx
+
     from portraits.models.client import (
         ModelAnswerInvalid,
         ModelUnavailable,

@@ -88,7 +88,8 @@ def test_f17_unit_call_image_is_cached_and_a_jpeg_answer_comes_back_as_png(tmp_p
     url["url"] = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
     ctx, http = _ctx(tmp_path, monkeypatch, lambda u, b, hd: answer, cloud=True)
     client = make_model_client(ctx)
-    req = _request(step="enhance", prompt_name="enhance_keyed.md", schema=None)
+    run_id = h.add_run(ctx.db)
+    req = _request(step="enhance", prompt_name="enhance_keyed.md", schema=None, run_id=run_id)
     first = client.call_image(req)
     assert first.image.startswith(b"\x89PNG")
     second = client.call_image(req)
@@ -115,3 +116,61 @@ def test_f17_unit_stub_refuses_an_image_where_json_is_asked_and_back():
         stub.call_json(_request())
     with pytest.raises(TypeError):
         stub.call_image(_request(step="enhance", schema=None))
+
+
+@pytest.mark.parametrize("budget", ["regular", "first_pass"])
+def test_f17_unit_a_regular_or_first_pass_cloud_call_without_a_run_is_refused(
+    tmp_path, monkeypatch, budget
+):
+    from portraits.models.client import ModelRequestRefused, make_model_client
+
+    ctx, http = _ctx(
+        tmp_path,
+        monkeypatch,
+        lambda u, b, hd: h.openrouter_answer(h.GOOD),
+        cloud=True,
+        overrides={"models.steps.precheck.route": "cloud"},
+    )
+    client = make_model_client(ctx)
+    with pytest.raises(ModelRequestRefused, match="run_id"):
+        client.call_json(_request(budget=budget))
+    with pytest.raises(ModelRequestRefused, match="run_id"):
+        client.call_image(_request(step="enhance", schema=None, budget=budget))
+    assert http.calls == []
+    # a sub-budget is a total across runs, so it needs no run
+    client.call_json(_request(budget="side_by_side"))
+    assert len(http.posts) == 1
+
+
+def test_f17_unit_the_month_cap_counts_the_month_of_the_call_when_given():
+    from portraits.config import load_settings
+    from portraits.db.store import open_test_db
+    from portraits.models.ledger import check_caps, record_spend
+
+    db, settings = open_test_db(), load_settings()
+    h.add_teacher(db, "t")
+    for d in (2, 3, 4):
+        day = datetime(2026, 12, d, 2, tzinfo=UTC)
+        run = h.add_run(db, day)
+        record_spend(
+            db, run_id=run, teacher_id="t", step="precheck", model="m", dollars=10.0,
+            estimated=False, budget="regular", at=day,
+        )
+    # a run started on 30 November, still calling on 9 December: December's month counts
+    run_id = h.add_run(db, datetime(2026, 11, 30, 23, tzinfo=UTC))
+    args = {"estimate_usd": 0.5, "budget": "regular", "teacher_id": "t", "run_id": run_id}
+    assert check_caps(db, settings, **args).ok
+    verdict = check_caps(db, settings, **args, now=h.T0)
+    assert verdict.ok is False and verdict.cap == "month"
+
+
+def test_f17_unit_the_month_cap_never_guesses_the_month_from_the_wall_clock():
+    from portraits.config import load_settings
+    from portraits.db.store import open_test_db
+    from portraits.models.ledger import check_caps
+
+    db, settings = open_test_db(), load_settings()
+    args = {"estimate_usd": 0.5, "budget": "regular", "teacher_id": None, "run_id": None}
+    with pytest.raises(ValueError, match="now"):
+        check_caps(db, settings, **args)
+    assert check_caps(db, settings, **args, now=h.T0).ok
