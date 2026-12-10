@@ -27,7 +27,8 @@ the test author's plainest choice):
   - `verdict`: F-07's status for that evidence (`"tier1"`, `"tier2"`, `"held"`, `"refused"`) and
     `verdict_reason`: F-07's reason (None allowed for tiers 1 and 2);
   - `licence`, `licence_kind`, `licence_tier`: F-07's `licence`, `licence_kind`, `tier`
-    (all None when held or refused); `licence_url`: `LicenseUrl` as given, or None;
+    (a held file keeps F-07's licence and kind, with tier None; a refused file has all three
+    None; ruling 2026-12-09); `licence_url`: `LicenseUrl` as given, or None;
   - `credit`: for tiers 1 and 2, F-07's `original_credit` of the record (`source`, `title`,
     `creator`, `date`, `licence`, `licence_kind`, `licence_url`, `item_url`, and `teacher_name`
     from `commons_candidates`, used when the title is None); None when held or refused;
