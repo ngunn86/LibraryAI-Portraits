@@ -8,7 +8,12 @@ import sys
 from pathlib import Path
 
 from portraits.config import ENV_NAMES, ConfigError, Env, load_settings, read_env
-from portraits.net.client import HostNotAllowedError, TooManyRedirectsError, make_http_client
+from portraits.net.client import (
+    HostNotAllowedError,
+    TooManyRedirectsError,
+    is_failed_answer,
+    make_http_client,
+)
 
 
 def card_dir(card: str) -> Path:
@@ -64,6 +69,10 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as e:  # noqa: BLE001 - a network failure skips only its URL
                 failed += 1
                 print(f"failed: {url}: {type(e).__name__}", file=sys.stderr)
+                continue
+            if is_failed_answer(resp):  # a 429, 5xx or CAPTCHA after the last retry
+                failed += 1
+                print(f"not recorded: {url}: HTTP {resp.status}", file=sys.stderr)
                 continue
             print(f"{resp.status} {url}")
     finally:

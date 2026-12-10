@@ -285,8 +285,12 @@ def _is_captcha(resp: Response) -> bool:
     return "text/html" in ctype and b"captcha" in resp.body.lower()
 
 
-def _should_retry(resp: Response) -> bool:
+def is_failed_answer(resp: Response) -> bool:
+    """A 429, a 5xx or a CAPTCHA page: retried, and never cached or recorded."""
     return resp.status == 429 or resp.status >= 500 or _is_captcha(resp)
+
+
+_should_retry = is_failed_answer
 
 
 class HttpClient:
@@ -340,7 +344,7 @@ class HttpClient:
         resp = self._get_following(url, headers)
         if lifetime > 0 and resp.ok and not _is_captcha(resp):
             self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, fetched=True)
-        if self.mode == "record":
+        if self.mode == "record" and not is_failed_answer(resp):
             secrets = self._secrets + self._header_secrets(headers)
             assert self.record_dir is not None
             _write_json(self.record_dir / _record_name(url), _to_doc(url, resp, secrets))
