@@ -243,6 +243,7 @@ _LOCAL_EXACT = frozenset(
         "restore.matte.file",
         "restore.matte.sha256",
         "restore.providers",
+        "restore.edit_fallback.enabled",  # off at install until ComfyUI is in (ruling)
         "models.local.endpoint",
         "models.comfyui.endpoint",
         "models.cloud.endpoint",
