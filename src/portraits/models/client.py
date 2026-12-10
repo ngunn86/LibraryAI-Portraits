@@ -157,6 +157,16 @@ def _check_image(index: int, data: Any, max_px: int) -> None:
         raise ModelRequestRefused(f"{where} is not a readable PNG ({type(e).__name__})") from None
 
 
+def _check_run(request: Any) -> None:
+    """A `regular` or `first_pass` cloud call needs its run: the night and per-teacher caps
+    count by run (RUN-04), and without one only the month cap would apply."""
+    if request.budget in ("regular", "first_pass") and request.run_id is None:
+        raise ModelRequestRefused(
+            f"step {request.step}: a {request.budget} cloud call needs its run_id, "
+            "so the night and per-teacher caps can be checked"
+        )
+
+
 def _content_text(answer: Any) -> str:
     try:
         content = answer["choices"][0]["message"].get("content")
@@ -297,6 +307,7 @@ class ModelClient:
             )
         model = s.value("models.cloud.image_model")
         self._check_known(model, cloud=True)
+        _check_run(request)
         plan = _Plan("cloud", model, self._cloud_url)
         self._check_images(request)
 
@@ -352,6 +363,7 @@ class ModelClient:
                     f"step {request.step} has no models.steps.{request.step}.cloud_model"
                 )
             self._check_known(model, cloud=True)
+            _check_run(request)
             return _Plan("cloud", model, self._cloud_url)
         model = request.model or s.value("models.local.model")
         self._check_known(model, cloud=False)
