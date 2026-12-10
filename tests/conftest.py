@@ -30,6 +30,10 @@ _real = {
     "sendmsg": socket.socket.sendmsg,
     "create_connection": socket.create_connection,
     "getaddrinfo": socket.getaddrinfo,
+    "gethostbyname": socket.gethostbyname,
+    "gethostbyname_ex": socket.gethostbyname_ex,
+    "gethostbyaddr": socket.gethostbyaddr,
+    "getnameinfo": socket.getnameinfo,
 }
 
 
@@ -94,6 +98,23 @@ def _getaddrinfo(host, *args, **kwargs):
     raise NetworkRefused(f"tests run offline: name lookup of {host!r} refused")
 
 
+def _lookup(name):
+    real = _real[name]
+
+    def guarded(host, *args, **kwargs):
+        if _is_loopback(host):
+            return real(host, *args, **kwargs)
+        raise NetworkRefused(f"tests run offline: name lookup of {host!r} refused")
+
+    return guarded
+
+
+def _getnameinfo(sockaddr, flags):
+    if _is_loopback(sockaddr[0]):
+        return _real["getnameinfo"](sockaddr, flags)
+    raise NetworkRefused(f"tests run offline: name lookup of {sockaddr!r} refused")
+
+
 def pytest_configure(config):
     # Installed once for the whole session, so imports at collection time are covered too.
     socket.socket.connect = _connect
@@ -102,6 +123,10 @@ def pytest_configure(config):
     socket.socket.sendmsg = _sendmsg
     socket.create_connection = _create_connection
     socket.getaddrinfo = _getaddrinfo
+    socket.gethostbyname = _lookup("gethostbyname")
+    socket.gethostbyname_ex = _lookup("gethostbyname_ex")
+    socket.gethostbyaddr = _lookup("gethostbyaddr")
+    socket.getnameinfo = _getnameinfo
 
 
 @pytest.fixture(autouse=True)

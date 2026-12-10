@@ -45,6 +45,17 @@ def test_f01_udp_and_name_lookups_are_refused(network_refused):
         socket.getaddrinfo("www.wikidata.org", 443)
 
 
+def test_f01_every_kind_of_name_lookup_is_refused(network_refused):
+    for lookup in (socket.gethostbyname, socket.gethostbyname_ex, socket.gethostbyaddr):
+        with pytest.raises(network_refused):
+            lookup("www.wikidata.org")
+    with pytest.raises(network_refused):
+        socket.gethostbyaddr("1.1.1.1")
+    with pytest.raises(network_refused):
+        socket.getnameinfo(("1.1.1.1", 443), 0)
+    assert socket.gethostbyname("localhost").startswith("127.")
+
+
 def test_f01_httpx_cannot_reach_the_internet(network_refused):
     with pytest.raises(httpx.ConnectError) as caught:
         httpx.get("https://1.1.1.1/", trust_env=False, timeout=5)
