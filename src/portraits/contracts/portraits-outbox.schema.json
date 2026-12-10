@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nexus-portraits:contracts:portraits-outbox:1",
+  "title": "GET /api/v2/portraits/outbox?after=<cursor>: the library's decisions and requests for the portraits tool",
+  "description": "Contract \"nexus portraits outbox 1\", draft 1 (2026-12-09), proposed by Nexus Portraits for Library-AI Rev1 to adopt and serve (OUT-16, D-76); not yet adopted by Rev1. The tool polls it; the library never reaches the workstation. Route: GET /api/v2/portraits/outbox, query after=<cursor> (omitted: from the oldest item kept) and limit=<1..500> (default 100). Items are oldest first, append-only and never edited; a changed mind is a new item. Each item has a library-made id and the tool applies it once (IN-08). Key rules: one portraits key, made in Rev1's Keys screen (ADMIN-123), sent as Authorization: Bearer <key>, stored only as a hash, shown once, can be switched off or replaced; it is allowed this one route and refused on every other, and every other key is refused here. Errors use Rev1's Error shape ($defs/error): key_off 401, out_of_scope 403, invalid 400, cursor_too_old 410, rate_limited 429 with Retry-After. Items are kept at least 90 days; on 410 the tool asks again without after and skips ids it has already applied. Decision and request shapes come from the withdrawn portraits API's Decision and NewRequest (draft 8), with decision_id and request_id merged into id.",
+  "type": "object",
+  "required": ["contract", "items", "next_cursor", "more"],
+  "additionalProperties": false,
+  "properties": {
+    "contract": { "const": "nexus portraits outbox 1" },
+    "items": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/item" } },
+    "next_cursor": {
+      "$ref": "#/$defs/cursor",
+      "description": "The cursor of the last item in this page, or the after value sent when the page is empty (the empty string when there was none). The tool stores it once every item in the page is applied, and sends it as after next time."
+    },
+    "more": { "type": "boolean", "description": "true when more items wait after this page: ask again at once with after=next_cursor." }
+  },
+  "$defs": {
+    "cursor": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.~-]{0,200}$",
+      "description": "Opaque to the tool; made by the library and safe in a query string. Cursors sort in the order the library made the items."
+    },
+    "item_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,100}$",
+      "description": "Made by the library, unique for ever. Safe as a file name: the tool's answer is shipped as portraits/_answers/<id>.json (portraits-package.schema.json#/$defs/answer)."
+    },
+    "teacher_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The tool's teacher slug (D-22), from the package's teacher.teacher_id." },
+    "portrait_id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-[0-9]+$", "description": "<teacher_id>-<n> (OUT-11), from the package." },
+    "package_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-[0-9]+-v[1-9][0-9]*$" },
+    "item": {
+      "type": "object",
+      "required": ["id", "cursor", "at", "kind", "teacher_id", "portrait_id", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/item_id" },
+        "cursor": { "$ref": "#/$defs/cursor" },
+        "at": { "type": "string", "format": "date-time", "description": "When the admin decided or asked." },
+        "kind": {
+          "enum": ["approve", "turn_down", "set_main", "correct", "try_again", "another_original", "try_link"],
+          "description": "Decisions (IN-07): approve: a waiting portrait goes live in the library; approving one whose package set replaces is the swap (the old one becomes replaced; main passes to the new one if the old one was main; PIP-17, D-61). turn_down: a waiting or approved portrait, with reason; turning down the main portrait clears main. set_main: an approved portrait becomes the teacher's main one. correct: field approx_date or best_known takes value, never overwritten by a later run (PIP-18). Requests (IN-06): try_again: a new draft from the same original, guided by note; another_original: the portrait becomes turned_down (reason other) and its slot is filled from the next photograph; try_link: try the pasted link (SRC-04)."
+        },
+        "teacher_id": { "$ref": "#/$defs/teacher_id" },
+        "portrait_id": { "oneOf": [{ "$ref": "#/$defs/portrait_id" }, { "type": "null" }], "description": "Null only for a try_link on a teacher with no portrait to name." },
+        "package": {
+          "$ref": "#/$defs/package_name",
+          "description": "For approve: the package the admin saw, so an approval never lands on a newer re-issue it didn't see (a re-issue's supersedes)."
+        },
+        "reason": {
+          "enum": ["not_this_teacher", "do_not_use", "quality", "other"],
+          "description": "For turn_down. not_this_teacher and do_not_use mean no copy of the photograph ever comes back; quality and other allow one clearly better copy (PIP-17)."
+        },
+        "field": { "enum": ["approx_date", "best_known"], "description": "For correct." },
+        "value": { "description": "For correct: a year (integer) or null for approx_date; true or false for best_known." },
+        "note": { "type": "string", "maxLength": 2000, "description": "The admin's words; guides try_again (its kind judged by the note-kind check, IN-06)." },
+        "link": { "type": "string", "format": "uri", "maxLength": 2000, "description": "For try_link: a Commons file page or file link, a LoC item or resource page, or a Wellcome work page (SRC-04). The tool checks the form; anything else is answered refused, bad_link." },
+        "by": { "type": "string", "maxLength": 100, "description": "A label for the admin. Never an email or other personal detail." }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "approve" } } }, "then": { "required": ["package"] } },
+        { "if": { "properties": { "kind": { "not": { "const": "approve" } } } }, "then": { "properties": { "package": false } } },
+        { "if": { "properties": { "kind": { "const": "turn_down" } } }, "then": { "required": ["reason"] }, "else": { "properties": { "reason": false } } },
+        { "if": { "properties": { "kind": { "const": "correct" } } }, "then": { "required": ["field", "value"] }, "else": { "properties": { "field": false, "value": false } } },
+        { "if": { "properties": { "field": { "const": "approx_date" } }, "required": ["field"] }, "then": { "properties": { "value": { "oneOf": [{ "type": "integer" }, { "type": "null" }] } } } },
+        { "if": { "properties": { "field": { "const": "best_known" } }, "required": ["field"] }, "then": { "properties": { "value": { "type": "boolean" } } } },
+        { "if": { "properties": { "kind": { "const": "try_link" } } }, "then": { "required": ["link"] }, "else": { "properties": { "link": false } } },
+        { "if": { "properties": { "kind": { "not": { "const": "try_link" } } } }, "then": { "properties": { "portrait_id": { "$ref": "#/$defs/portrait_id" } } } }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "required": ["kind", "message"],
+      "additionalProperties": false,
+      "description": "Rev1's Error shape (api.openapi.json). key_off 401 (no key, an unknown key or a key switched off), out_of_scope 403 (a valid library key of another kind), invalid 400 (a bad after or limit; field names it), cursor_too_old 410, rate_limited 429 with Retry-After.",
+      "properties": {
+        "kind": { "enum": ["key_off", "out_of_scope", "invalid", "cursor_too_old", "rate_limited"] },
+        "message": { "type": "string" },
+        "field": { "type": "string" }
+      }
+    }
+  }
+}
