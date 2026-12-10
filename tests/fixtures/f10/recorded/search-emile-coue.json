@@ -1,0 +1,35 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Emile Coue&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990001021/",
+    "url": "https://www.loc.gov/item/9990001021/",
+    "title": "Émile Coué, head-and-shoulders portrait",
+    "date": "1923",
+    "original_format": [
+     "photo, print, drawing"
+    ],
+    "online_format": [
+     "image"
+    ],
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "next": null,
+   "previous": null,
+   "total": 1,
+   "of": 1,
+   "perpage": 25
+  }
+ }
+}
