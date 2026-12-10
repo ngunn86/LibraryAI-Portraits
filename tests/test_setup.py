@@ -204,6 +204,11 @@ def test_f01_usage_error_exits_2(capsys):
     assert main(["trial", "--no-such-flag", "--json"]) == 2
     answer = json.loads(capsys.readouterr().out)
     assert answer["ok"] is False and answer["error"]["code"] == "usage"
+    assert main(["--json"]) == 2
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1
+    answer = json.loads(out)
+    assert answer["ok"] is False and answer["error"]["code"] == "usage"
 
 
 # --- stand-in commands --------------------------------------------------------------------

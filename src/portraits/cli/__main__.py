@@ -191,7 +191,11 @@ def main(
             print(str(e), file=sys.stderr)
         return EXIT_USAGE
     if args.command is None:
-        parser.print_help(sys.stderr)
+        if args.json:
+            emit({"ok": False, "command": None,
+                  "error": {"code": "usage", "message": "portraits: no command given"}}, True)
+        else:
+            parser.print_help(sys.stderr)
         return EXIT_USAGE
 
     as_json = args.json
