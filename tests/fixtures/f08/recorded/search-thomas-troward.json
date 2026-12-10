@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Thomas+Troward&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Thomas Troward"
+  },
+  "search": [
+   {
+    "id": "Q9900000106",
+    "title": "Q9900000106",
+    "pageid": 880106,
+    "concepturi": "http://www.wikidata.org/entity/Q9900000106",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900000106",
+    "display": {
+     "label": {
+      "value": "Thomas Troward",
+      "language": "en"
+     },
+     "description": {
+      "value": "English author and judge in India (1847-1916)",
+      "language": "en"
+     }
+    },
+    "label": "Thomas Troward",
+    "description": "English author and judge in India (1847-1916)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Thomas Troward"
+    }
+   }
+  ],
+  "success": 1
+ }
+}
