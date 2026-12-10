@@ -16,7 +16,10 @@ Shapes these tests fix (the card names the functions; where it is silent, the pl
   - `preview` (bytes): the preview file as fetched from the source (PIP-21), any format F-39's
     `decode_image` reads (JPEG, PNG, TIFF, WebP);
   - `width`, `height` (int or None): the original's full size from the source's metadata
-    (Commons `imageinfo`, IIIF `info.json`); None when the source gave none.
+    (Commons `imageinfo`, IIIF `info.json`); None when the source gave none;
+  - `run_id` (int or None): the run making the portrait (a `runs` row), passed into the
+    `ModelRequest`, since F-17 refuses a regular cloud call without one (conductor's ruling,
+    2026-12-10). A candidate without the attribute counts as None.
 - `PRECHECK_SCHEMA`: the JSON schema (a dict, valid Draft 2020-12) of `precheck.md` v2's answer:
   an object requiring all twelve fields (`one_person`, `face_fully_visible`, `face_box` (four
   numbers), `caption_text` (string or null), `caption_names` (string or null), `damage` (`none`,
@@ -59,10 +62,11 @@ Shapes these tests fix (the card names the functions; where it is silent, the pl
 How it works (fixed here):
 - The model is reached only through `ctx.models.call_json(request)` (F-17's `ModelClient`; the
   stub in tests), with one F-17 `ModelRequest`: `step="precheck"`, `prompt_name="precheck.md"`,
-  `prompt_version="2"`, `schema=PRECHECK_SCHEMA`, `images` = one image, `teacher_id` =
-  the candidate's, `note=None`, `attempt=0`, no `image_family`, no `model` (so the step's route
-  in `models.steps.precheck.route` picks the backend: local by default), and `text` holding the
-  prompt's text below its `---` line, as its *Send:* line says (the header isn't sent).
+  `prompt_version="2"`, `schema=PRECHECK_SCHEMA`, `images` = one image, `teacher_id` and
+  `run_id` = the candidate's, `note=None`, `attempt=0`, no `image_family`, no `model` (so the
+  step's route in `models.steps.precheck.route` picks the backend: local by default), and `text`
+  holding the prompt's text below its `---` line, as its *Send:* line says (the header isn't
+  sent).
 - **The image (PIP-22):** the preview decoded (F-39's `decode_image`) and re-encoded by F-39's
   `model_image(picture, max_model_image_px)`: an 8-bit PNG at most 1,600 px on its long side,
   aspect kept, never enlarged; never a TIFF, never the original.
@@ -265,8 +269,9 @@ def test_f18_with_the_step_routed_to_the_cloud_the_request_goes_to_openrouter(
         cloud=True,
         overrides={"models.steps.precheck.route": "cloud"},
     )
+    run_id = H.start_run(ctx.db)
 
-    v = precheck(ctx, H.candidate(H.clean_preview()))
+    v = precheck(ctx, H.candidate(H.clean_preview(), run_id=run_id))
 
     (post,) = http.posts
     assert post["url"].startswith("https://openrouter.ai/")
@@ -275,14 +280,22 @@ def test_f18_with_the_step_routed_to_the_cloud_the_request_goes_to_openrouter(
     assert schema == json.loads(json.dumps(PRECHECK_SCHEMA))
     assert v.verdict == "pass"
 
+    # the request carried the candidate's run: the spend is booked to it, for the caps
+    booked = ctx.db.execute("SELECT run_id, teacher_id, step FROM spend").fetchall()
+    assert [tuple(r) for r in booked] == [(run_id, "charles-fillmore", "precheck")]
+
 
 def test_f18_the_request_is_the_precheck_step_with_its_prompt_and_nothing_that_changes_the_route():
     from portraits.models.precheck import PRECHECK_SCHEMA, precheck
 
     ctx, stub = H.stub_ctx([H.canned("pass")])
-    precheck(ctx, H.candidate(H.example_preview("charles-fillmore")))
+    run_id = H.start_run(ctx.db)
+    precheck(ctx, H.candidate(H.example_preview("charles-fillmore"), run_id=run_id))
+    precheck(ctx, H.candidate(H.example_preview("charles-fillmore")))  # no run
 
-    (request,) = stub.requests
+    request, without_run = stub.requests
+    assert request.run_id == run_id
+    assert without_run.run_id is None
     assert request.step == "precheck"
     assert request.prompt_name == "precheck.md"
     assert str(request.prompt_version) == "2"
