@@ -71,7 +71,7 @@ def sync_teachers(
     teachers = [dict(r) for r in conn.execute(
         "SELECT * FROM teachers ORDER BY on_list DESC, teacher_id"
     ).fetchall()]
-    matches = _match(read.rows, teachers)
+    matches = _match(read.rows, teachers, checks)
     ids = {t["teacher_id"] for t in teachers}
     stamp = utc_iso(now)
 
@@ -133,14 +133,21 @@ def sync_teachers(
     return report
 
 
-def _match(rows: list[AuthorRow], teachers: list[dict]) -> dict[int, dict]:
+def _match(rows: list[AuthorRow], teachers: list[dict], checks: dict[int, IdCheck]
+           ) -> dict[int, dict]:
     """Each row's existing teacher, by row number: by id, then by name, then by a shared name or
     alias with compatible years. Each pass runs over every row before the next, so a weaker
-    match never takes a teacher a stronger one would have found; never by position."""
+    match never takes a teacher a stronger one would have found; never by position. A Wikidata
+    id matches only once F-08 accepted it, so a wrong id pasted in can't take another teacher."""
+
+    def accepted_qid(r: AuthorRow) -> str | None:
+        check = checks.get(r.row)
+        return r.wikidata_qid if check is not None and check.accepted else None
+
     found: dict[int, dict] = {}
     taken: set[str] = set()
     passes = (
-        lambda r, t: bool((r.wikidata_qid and r.wikidata_qid == t["wikidata_qid"])
+        lambda r, t: bool((accepted_qid(r) and accepted_qid(r) == t["wikidata_qid"])
                           or (r.lcnaf_id and r.lcnaf_id == t["lcnaf_id"])),
         lambda r, t: normalise_name(r.name) == normalise_name(t["name"]),
         lambda r, t: bool(_names(r.name, r.aliases) & _names(t["name"], _list(t["aliases"])))

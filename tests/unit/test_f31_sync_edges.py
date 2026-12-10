@@ -122,3 +122,28 @@ def test_f31_an_active_author_whose_row_has_a_problem_stays_on_the_list():
     assert [p["reason"] for p in report.row_problems] == ["unreadable_date"]
     assert dict(conn.execute("SELECT * FROM teachers").fetchone()) == before
     assert report.eligibility == {"ann-lee": "lcnaf_or_years"}
+
+
+class Checks:
+    """A client whose Wikidata answers are never reached: check_id is replaced in the test."""
+
+    def get_json(self, url, **kw):
+        raise AssertionError(url)
+
+
+def test_f31_a_refused_wikidata_id_never_matches_another_teacher(monkeypatch):
+    # Review fix: the first pass matches by a Wikidata id only once F-08 accepted it.
+    import portraits.teachers.sync as sync
+    from portraits.sources.wikidata import IdCheck
+
+    verdicts = {"Ann Lee": IdCheck(True, None, None), "Bo Day": IdCheck(False, "not_human", None)}
+    monkeypatch.setattr(sync, "check_id", lambda client, qid, row: verdicts[row.name])
+    conn = open_test_db()
+    sync_teachers(conn, HEADER + "Ann Lee,,1800-1850,active,Q7,\n", client=Checks(),
+                  commit="c", now=NOW)
+    # Bo Day's row carries Ann's id by mistake; Ann's own row now has none.
+    text = HEADER + "Ann Lee,,1800-1850,active,,\nBo Day,,1900-1950,active,Q7,\n"
+    report = sync_teachers(conn, text, client=Checks(), commit="d", now=NOW)
+    rows = {r["teacher_id"]: dict(r) for r in conn.execute("SELECT * FROM teachers")}
+    assert report.added == ["bo-day"] and report.renamed == []
+    assert rows["ann-lee"]["name"] == "Ann Lee" and rows["bo-day"]["wikidata_qid"] is None
