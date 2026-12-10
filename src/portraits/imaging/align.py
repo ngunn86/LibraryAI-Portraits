@@ -37,6 +37,11 @@ class EnhancedCopy:
     alignment: Alignment
 
 
+def to_grey(rgb: np.ndarray) -> np.ndarray:
+    """The copy's grey: 0.299 R + 0.587 G + 0.114 B, float32."""
+    return (np.asarray(rgb, np.float32) @ _LUMA).astype(np.float32)
+
+
 def key_mask(rgb: np.ndarray, settings: Mapping) -> np.ndarray:
     """Cut-out from a copy on flat green: 1 the person, 0 the background, soft between.
 
@@ -64,15 +69,22 @@ def align_enhanced(
     Image models re-render at their own size and often shift or rescale slightly, so the copy is
     first reduced to the original's size, then aligned by ECC (affine) over the figure only: the
     `figure_mask` when given (the copy's own pixels, > 0.5 the figure), otherwise the green key.
-    The drift check is separate (`local_drift`).
+    The drift check is separate (`local_drift`). Unlike the prototype, which then aligned the whole
+    picture, a copy whose figure is empty once eroded is refused; a `figure_mask` that isn't the
+    copy's size is refused too.
     """
     grey = np.asarray(grey, np.float32)
     e = np.asarray(enhanced_rgb, np.float32)
     h, w = grey.shape
     shape = (h, w)
     he, we = e.shape[:2]
-    eg = (e @ _LUMA).astype(np.float32)
-    fig = key_mask(e, settings) if figure_mask is None else np.asarray(figure_mask, np.float32)
+    eg = to_grey(e)
+    if figure_mask is None:
+        fig = key_mask(e, settings)
+    else:
+        fig = np.asarray(figure_mask, np.float32)
+        if fig.shape != (he, we):
+            return _refused(f"figure_mask is {fig.shape[:2]}, not the copy's {(he, we)}", shape)
     d = np.diag([w / we, h / he, 1.0])  # copy -> original-sized copy
     er = cv2.resize(eg, (w, h), interpolation=cv2.INTER_AREA)
     region = (cv2.resize(fig, (w, h), interpolation=cv2.INTER_AREA) > 0.5).astype(np.uint8)
