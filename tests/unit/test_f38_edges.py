@@ -81,3 +81,25 @@ def test_f38_the_command_answers_a_failing_source_as_an_error(monkeypatch, capsy
     assert code == 1
     assert answer["error"]["code"] == "source"
     assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
+
+
+def test_f38_the_command_answers_a_wikidata_error_as_a_source_error(monkeypatch, capsys):
+    from portraits.cli import __main__ as cli
+    from portraits.cli.commands import survey as command
+    from portraits.sources.wikidata import WikidataError
+
+    conn = open_test_db()
+    conn.execute(
+        "INSERT INTO teachers (teacher_id, name, aliases, on_list) VALUES (?, ?, ?, 1)",
+        ("t-1", "Test Teacher", json.dumps([])),
+    )
+    conn.commit()
+    monkeypatch.setattr(command, "load_sources",
+                        lambda: [Source("bad", WikidataError("unexpected answer"))])
+    ctx = make_test_ctx(db=conn, clock=FakeClock(NOW))
+
+    code = cli.main(["survey", "--json"], ctx_factory=lambda: ctx)
+    answer = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert answer["error"]["code"] == "source"
+    assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0

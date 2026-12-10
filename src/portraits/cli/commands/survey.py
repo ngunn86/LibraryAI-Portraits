@@ -11,9 +11,11 @@ from portraits.cli.__main__ import Command, CommandError, CtxFactory
 from portraits.net.client import HttpStatusError, TooManyRedirectsError
 from portraits.pipeline.survey import run_survey, survey_teachers
 from portraits.sources.registry import load_sources
+from portraits.sources.wikidata import WikidataError
 
-# A source's request that failed: no answer, a timeout, too many redirects, an error status.
-_REQUEST_ERRORS = (httpx.HTTPError, TooManyRedirectsError, HttpStatusError)
+# A source's request that failed: no answer, a timeout, too many redirects, an error status,
+# or an answer Wikidata's reader couldn't use.
+_REQUEST_ERRORS = (httpx.HTTPError, TooManyRedirectsError, HttpStatusError, WikidataError)
 
 
 def _arguments(parser: argparse.ArgumentParser) -> None:
