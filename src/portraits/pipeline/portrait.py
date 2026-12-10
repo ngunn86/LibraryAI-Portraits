@@ -44,7 +44,14 @@ ORIGINAL_FORMATS = {
 @dataclass(frozen=True, kw_only=True)
 class Draft:
     """A passed draft, as F-23's `make_draft` hands it over; the original's record is read from
-    its candidate row, never passed in."""
+    its candidate row, never passed in.
+
+    Expected arrays:
+    - `images`: the four versions, each RGBA uint8 (1000 or 500 px square), as F-41 makes them;
+    - `mask`: H x W at the original's size, float 0..1 (the matte) or uint8 0..255;
+    - `enhanced`: H x W x 3, float 0..1 (the local chain's `EnhancedCopy.rgb`) or uint8, or None
+      when no copy could be made.
+    """
 
     teacher_id: str
     candidate_id: str
