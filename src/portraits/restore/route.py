@@ -24,7 +24,7 @@ from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, Mod
 from portraits.models.ledger import CapReached, record_time
 from portraits.restore.chain import _grey, _limits_in_frame, _to_region, run_chain
 from portraits.restore.cloud_edit import ask_cloud
-from portraits.restore.edit_fallback import EditFallbackUnavailable, edit_locally
+from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, edit_locally
 
 ROUTES = ("local_chain", "edit_fallback", "cloud_edit")
 DAMAGE = {"none": 0, "light": 1, "heavy": 2}
@@ -379,17 +379,33 @@ class _Run:
         model = s.value("restore.edit_fallback.model")
         seed = seed_for(self.original.sha256, self.opts.attempt)
         png = self.prepared().png
-        start = self.ctx.clock.now()
-        try:
-            data = edit_locally(self.ctx, png, prompt=prompt_text(self.opts.note), seed=seed)
-        except EditFallbackUnavailable as e:
-            self.tried.append(f"edit_fallback: {e}")
-            self.skipped = True
-            return None
-        finally:
-            self.timer.add(
-                "edit_fallback", (self.ctx.clock.now() - start).total_seconds(), model=model
-            )
+        # ComfyUI's answer is stored by itself: the same seeded call is never made twice, even
+        # when the whole outcome isn't stored (a later route was off or unavailable)
+        key = cache_key(
+            [self.original.sha256],
+            STEP,
+            model,
+            self.version,
+            self.opts.note or None,
+            self.opts.attempt,
+            route=f"edit_fallback/{WORKFLOW.name}/seed:{seed}",
+        )
+        hit = get_cached(self.ctx.db, key)
+        if hit is not None:
+            data = base64.b64decode(hit["image"])
+        else:
+            start = self.ctx.clock.now()
+            try:
+                data = edit_locally(self.ctx, png, prompt=prompt_text(self.opts.note), seed=seed)
+            except EditFallbackUnavailable as e:
+                self.tried.append(f"edit_fallback: {e}")
+                self.skipped = True
+                return None
+            finally:
+                self.timer.add(
+                    "edit_fallback", (self.ctx.clock.now() - start).total_seconds(), model=model
+                )
+            put_cached(self.ctx.db, key, {"image": base64.b64encode(data).decode("ascii")})
         return self.check_copy(
             data,
             "edit_fallback",
