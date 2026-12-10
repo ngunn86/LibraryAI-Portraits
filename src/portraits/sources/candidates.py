@@ -263,7 +263,9 @@ def gather_photographs(ctx: Any, teacher: Any) -> list[Photograph]:
             )
         )
 
-    # 3. group copies into photographs and order each photograph's copies
+    # 3. group copies into photographs and order each photograph's copies.
+    #    Only this run's previews are compared: a new candidate isn't compared with a set-aside
+    #    photograph whose copies aren't among them (ruled: deferred to F-48, later runs).
     groups = group_by_photograph(copies, unclear_resolver(ctx))
     ordered = [
         sorted(
