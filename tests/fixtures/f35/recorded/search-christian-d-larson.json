@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Christian+D.+Larson&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Christian D. Larson"
+  },
+  "search": [
+   {
+    "id": "Q9900003505",
+    "title": "Q9900003505",
+    "pageid": 880505,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003505",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003505",
+    "display": {
+     "label": {
+      "value": "Christian D. Larson",
+      "language": "en"
+     },
+     "description": {
+      "value": "American New Thought writer (1874-1962)",
+      "language": "en"
+     }
+    },
+    "label": "Christian D. Larson",
+    "description": "American New Thought writer (1874-1962)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Christian D. Larson"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

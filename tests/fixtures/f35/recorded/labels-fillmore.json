@@ -1,0 +1,32 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003591|Q9900003592&props=labels&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900003591": {
+    "type": "item",
+    "id": "Q9900003591",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Christian Healing"
+     }
+    }
+   },
+   "Q9900003592": {
+    "type": "item",
+    "id": "Q9900003592",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Prosperity"
+     }
+    }
+   }
+  },
+  "success": 1
+ }
+}

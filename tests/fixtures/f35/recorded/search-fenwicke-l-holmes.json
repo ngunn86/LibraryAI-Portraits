@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Fenwicke+L.+Holmes&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Fenwicke L. Holmes"
+  },
+  "search": [
+   {
+    "id": "Q9900003504",
+    "title": "Q9900003504",
+    "pageid": 880504,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003504",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003504",
+    "display": {
+     "label": {
+      "value": "Fenwicke L. Holmes",
+      "language": "en"
+     },
+     "description": {
+      "value": "American Religious Science minister (1883-1973)",
+      "language": "en"
+     }
+    },
+    "label": "Fenwicke L. Holmes",
+    "description": "American Religious Science minister (1883-1973)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Fenwicke L. Holmes"
+    }
+   }
+  ],
+  "success": 1
+ }
+}
