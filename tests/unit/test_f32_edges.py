@@ -87,3 +87,21 @@ def test_f32_unit_an_empty_log_exports_just_the_header():
     text = export_rights_csv(_db())
     assert text.count("\n") == 1
     assert text.startswith("candidate_id,teacher_id,source,source_id,")
+
+
+def test_f32_unit_medium_and_bytes_are_kept_and_exported():
+    import csv
+    import io
+
+    conn = _db()
+    record_original(conn, _entry())
+    row = record_original(
+        conn, _entry(medium="photograph", bytes=812345, seen_at=T0 + timedelta(days=1))
+    )
+    assert (row.medium, row.bytes) == ("photograph", 812345)
+    later = record_original(conn, _entry(seen_at=T0 + timedelta(days=2)))
+    assert (later.medium, later.bytes) == ("photograph", 812345)
+    stored = conn.execute("SELECT medium, bytes FROM candidates").fetchone()
+    assert (stored["medium"], stored["bytes"]) == ("photograph", 812345)
+    (got,) = csv.DictReader(io.StringIO(export_rights_csv(conn), newline=""))
+    assert (got["medium"], got["bytes"]) == ("photograph", "812345")

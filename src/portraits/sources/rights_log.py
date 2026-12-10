@@ -21,8 +21,6 @@ NEVER_BLANK = ("item_url", "licence", "credit")
 _JUDGEMENT = ("verdict", "verdict_reason", "licence_tier")
 
 # The CSV's columns: the ids, SRC-08's fields, then the rest of the row, then SRC-12's.
-# `medium` and `bytes` have no column in `candidates`; the pre-check and the download fill them
-# in later cards, so their cells are empty here.
 CSV_COLUMNS = (
     "candidate_id",
     "teacher_id",
@@ -91,6 +89,8 @@ class RightsEntry:
     height: int | None = None
     format: str | None = None
     sha256: str | None = None
+    medium: str | None = None
+    bytes: int | None = None
 
 
 # The entry's facts that are stored as columns (everything but `seen_at`).
@@ -131,6 +131,8 @@ class RightsRow:
     height: int | None = None
     format: str | None = None
     sha256: str | None = None
+    medium: str | None = None
+    bytes: int | None = None
 
 
 _ROW_FIELDS = tuple(f.name for f in fields(RightsRow))
