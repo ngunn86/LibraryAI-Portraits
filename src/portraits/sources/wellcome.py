@@ -30,8 +30,9 @@ _SPACES = re.compile(r"\s+")
 
 
 def wellcome_candidates(client: Any, teacher: Any) -> list[FoundCandidate]:
-    """Every work found by a name search whose heading matches the teacher (SRC-05), once each;
-    refused and held ones included, marked by `verdict`. No id and no dates: no request."""
+    """Every work found by a name search whose subject heading matches the teacher (SRC-05),
+    once each; refused and held ones included, marked by `verdict`. No id and no dates: no
+    request."""
     lcnaf_id = _clean(getattr(teacher, "lcnaf_id", None))
     born, died = _year(getattr(teacher, "born", None)), _year(getattr(teacher, "died", None))
     if not lcnaf_id and (born is None or died is None):
@@ -121,12 +122,9 @@ def _info_size(client: Any, info_url: str) -> tuple[int | None, int | None]:
 
 
 def _headings(work: dict) -> list[tuple[str, dict]]:
-    """Each heading with what it is: contributors' agents, subjects and their concepts."""
+    """Each subject heading and its concepts. Contributors (who made the picture) never count
+    (ruling 2026-12-10)."""
     out: list[tuple[str, dict]] = []
-    for contributor in work.get("contributors") or []:
-        agent = contributor.get("agent") if isinstance(contributor, dict) else None
-        if isinstance(agent, dict):
-            out.append(("contributor", agent))
     for subject in work.get("subjects") or []:
         if not isinstance(subject, dict):
             continue
