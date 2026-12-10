@@ -108,3 +108,66 @@ def test_f35_an_unknown_teacher_raises(tmp_path):
     conn = h.open_db(tmp_path / "db")
     with pytest.raises(KeyError):
         enrich_teacher(conn, None, "nobody")
+
+
+# --- Review must-fix: the list's own ids are never overwritten (D-60) ----------------------
+
+
+def test_f35_a_list_lcnaf_id_that_isnt_the_persons_is_kept_and_only_suggested(tmp_path):
+    conn = h.open_db(tmp_path / "db")
+    h.insert_teacher(conn, "annie-rix-militz", "Annie Rix Militz", lcnaf_id="n80003599")
+    before = h.teacher(conn, "annie-rix-militz")
+
+    result = enrich_teacher(conn, h.make_client(tmp_path, h.Transport()), "annie-rix-militz")
+
+    assert (result.outcome, result.reason) == ("suggested", "list_id_differs")
+    after = h.teacher(conn, "annie-rix-militz")
+    assert {k: v for k, v in after.items() if k != "suggestion"} == {
+        k: v for k, v in before.items() if k != "suggestion"}
+    assert result.suggestion["lcnaf_id"] == "n80003599"
+    assert "n80003501" in " ".join(result.suggestion["evidence"])
+
+
+def test_f35_a_list_qid_that_isnt_the_person_found_is_kept_and_only_suggested(tmp_path):
+    conn = h.open_db(tmp_path / "db")
+    h.insert_teacher(conn, "annie-rix-militz", "Annie Rix Militz", wikidata_qid="Q9900003502")
+
+    result = enrich_teacher(conn, h.make_client(tmp_path, h.Transport()), "annie-rix-militz")
+
+    assert (result.outcome, result.reason) == ("suggested", "list_id_differs")
+    row = h.teacher(conn, "annie-rix-militz")
+    assert (row["wikidata_qid"], row["lcnaf_id"], row["born"], row["ids_from"]) == (
+        "Q9900003502", None, None, "list")
+
+
+@pytest.mark.parametrize(
+    ("qid_cell", "lcnaf_cell", "expected_ids", "ids_from"),
+    [
+        ("", "n80003501", ("Q9900003501", "n80003501"), "resolved_by_tool"),
+        ("Q9900003501", "", ("Q9900003501", None), "list"),
+    ],
+    ids=["list_gives_lcnaf", "list_gives_qid"],
+)
+def test_f35_a_list_id_that_matches_is_kept_the_rest_is_filled_and_a_second_sync_asks_nothing(
+    tmp_path, qid_cell, lcnaf_cell, expected_ids, ids_from
+):
+    from portraits.teachers.sync import sync_teachers
+
+    conn = h.open_db(tmp_path / "db")
+    text = h.authors_csv(
+        f"Annie Rix Militz,,,US,New Thought,1,active,20,,,,{qid_cell},{lcnaf_cell}")
+    sync_teachers(conn, text, client=h.make_client(tmp_path, h.Transport(), name="a"),
+                  commit="1" * 40, now=NOW, enrich=True)
+    row = h.teacher(conn, "annie-rix-militz")
+    assert (row["wikidata_qid"], row["lcnaf_id"]) == expected_ids
+    assert row["ids_from"] == ids_from
+    assert (row["born"], row["died"], row["dates_from"]) == (1856, 1924, "resolved_by_tool")
+
+    second = h.Transport()
+    sync_teachers(conn, text, client=h.make_client(tmp_path, second, name="b"),
+                  commit="1" * 40, now=NOW, enrich=True)
+    assert second.to("id.loc.gov") == []
+    assert [p for p in second.params() if p.get("action") == "wbsearchentities"] == []
+    again = h.teacher(conn, "annie-rix-militz")
+    assert {k: again[k] for k in row if k not in ("list_row", "last_seen")} == {
+        k: row[k] for k in row if k not in ("list_row", "last_seen")}
