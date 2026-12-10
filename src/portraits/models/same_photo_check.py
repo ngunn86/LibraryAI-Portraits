@@ -37,7 +37,7 @@ SAME_PHOTO_SCHEMA: dict = {
         "evidence": _STRINGS,
         "differences_that_survive_copying": _STRINGS,
     },
-    "required": ["verdict", "evidence"],
+    "required": ["verdict", "evidence", "differences_that_survive_copying"],
     "additionalProperties": False,
 }
 
