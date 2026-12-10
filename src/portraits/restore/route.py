@@ -517,7 +517,7 @@ def _key(original, opts: CopyOptions, version: str, settings) -> str:
         STEP,
         None,
         version,
-        opts.note,
+        opts.note or None,
         opts.attempt,
         route=f"make_copy/{opts.force_route or 'auto'}/{order}",
     )

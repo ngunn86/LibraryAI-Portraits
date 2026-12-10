@@ -93,3 +93,11 @@ def test_f19_a_view_error_is_unavailable():
 def test_f19_an_unknown_damage_rating_is_refused():
     with pytest.raises(ValueError, match="damage"):
         route.make_copy(None, SimpleNamespace(), route.CopyOptions(damage="severe"))
+
+
+def test_f19_an_empty_note_and_no_note_share_a_cache_key():
+    settings = load_settings()
+    orig = SimpleNamespace(sha256="ab" * 32)
+    keys = {route._key(orig, route.CopyOptions(note=n), "v1", settings) for n in (None, "")}
+    assert len(keys) == 1
+    assert route._key(orig, route.CopyOptions(note="x"), "v1", settings) not in keys
