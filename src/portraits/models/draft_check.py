@@ -34,6 +34,7 @@ COMPARE_PROMPT = "compare.md"
 PROMPT_VERSION = "1"  # both prompts' own "v1"
 
 _PROMPTS = Path(__file__).resolve().parent / "prompts"
+PASS_SCORE = 4  # draftcheck.md: "pass means 4 or 5"; a lower score fails whatever `pass` says
 # Byte-for-byte copies of design/portraits/targets/, shipped as package data (Neon 4.4)
 _TARGETS_PACKAGE = "portraits.models"
 _TARGETS_DIR = "targets"
@@ -201,6 +202,12 @@ def _family_switch(ctx: Any, copy_model: str | None) -> tuple[str | None, str | 
 # --- the draft check ------------------------------------------------------------------------
 
 
+def _criterion(answer: dict) -> Criterion:
+    """A criterion passes only when it says pass AND scores 4 or more (Neon 4.7.3)."""
+    score = int(answer["score"])
+    return Criterion(score, answer["pass"] is True and score >= PASS_SCORE, str(answer["note"]))
+
+
 def draft_check(
     ctx: Any, draft: np.ndarray, original: bytes, opts: DraftCheckOptions
 ) -> DraftVerdict:
@@ -236,14 +243,7 @@ def draft_check(
         )
     )
     parsed = answer.parsed
-    criteria = {
-        name: Criterion(
-            score=int(parsed[name]["score"]),
-            passed=parsed[name]["pass"] is True,
-            note=str(parsed[name]["note"]),
-        )
-        for name in names
-    }
+    criteria = {name: _criterion(parsed[name]) for name in names}
     failed = [name for name in names if not criteria[name].passed]
     passed = not failed  # from the criteria alone; the answer's own "pass" isn't trusted (ruled)
     notes = str(parsed["notes"])
@@ -264,8 +264,19 @@ def draft_check(
 # --- compare with target --------------------------------------------------------------------
 
 
-def compare_with_target(ctx: Any, draft: np.ndarray, target: np.ndarray) -> CompareScores:
-    """Score the tool's portrait against the owner's hand-made one (TRI-08's measure)."""
+def compare_with_target(
+    ctx: Any,
+    draft: np.ndarray,
+    target: np.ndarray,
+    *,
+    copy_model: str | None = None,
+    run_id: int | None = None,
+    budget: str = "regular",
+) -> CompareScores:
+    """Score the tool's portrait against the owner's hand-made one (TRI-08's measure). The
+    family rule applies as in the draft check; a trial's or side-by-side's compare names its
+    budget (F-62)."""
+    family, model, route = _family_switch(ctx, copy_model)
     answer = ctx.models.call_json(
         ModelRequest(
             step=STEP,
@@ -274,6 +285,11 @@ def compare_with_target(ctx: Any, draft: np.ndarray, target: np.ndarray) -> Comp
             text=_prompt_body(COMPARE_PROMPT),
             schema=COMPARE_SCHEMA,
             images=[_page_png(ctx, target), _page_png(ctx, draft)],
+            run_id=run_id,
+            budget=budget,
+            image_family=family,
+            model=model,
+            route=route,
         )
     )
     p = answer.parsed
