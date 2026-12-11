@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -122,8 +123,21 @@ def _prompt() -> tuple[str, str]:
     return m.group(1), raw.split("\n---\n", 1)[1].strip()
 
 
+# Titles dropped from the front of a name before comparing (Neon 4.7.2)
+_HONORIFICS = frozenset({"rev", "dr", "mr", "mrs", "ms", "prof", "brother", "sister"})
+_YEAR = re.compile(r"\d{4}")
+
+
 def _normal_name(name: str) -> str:
-    return " ".join(re.sub(r"[^\w\s]", " ", name).casefold().split())
+    """A name for comparing: accents, case and punctuation ignored, leading titles and trailing
+    years (a range too) removed."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    words = re.sub(r"[^\w\s]", " ", plain).casefold().split()
+    while words and words[0] in _HONORIFICS:
+        words.pop(0)
+    while words and _YEAR.fullmatch(words[-1]):
+        words.pop()
+    return " ".join(words)
 
 
 def _teacher_names(db: Any, teacher_id: str) -> set[str]:
@@ -162,6 +176,8 @@ def precheck(ctx: Any, candidate: Any) -> PrecheckVerdict:
         found.append("heavy damage")
 
     box = [float(x) for x in answer["face_box"]]
+    if not (box[2] > box[0] and box[3] > box[1]):  # Neon 4.7.1, with or without the size
+        found.append(f"the face box {box} is inverted or has no area")
     width, height = candidate.width, candidate.height
     pending = width is None or height is None
     box_px = None
@@ -175,6 +191,8 @@ def precheck(ctx: Any, candidate: Any) -> PrecheckVerdict:
             )
 
     names = answer["caption_names"]
+    if names is not None and not names.strip():
+        names = None  # an empty caption name is no name (Neon 4.7.2)
     if names is not None and _normal_name(names) not in _teacher_names(
         ctx.db, candidate.teacher_id
     ):
