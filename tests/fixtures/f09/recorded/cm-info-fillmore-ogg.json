@@ -1,0 +1,41 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore voice 1935.ogg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99007": {
+     "pageid": 99007,
+     "ns": 6,
+     "title": "File:Charles Fillmore voice 1935.ogg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 700000,
+       "width": 0,
+       "height": 0,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/4/45/Charles_Fillmore_voice_1935.ogg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_voice_1935.ogg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99007",
+       "mime": "audio/ogg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore voice",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

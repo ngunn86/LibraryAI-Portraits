@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles and Myrtle Fillmore 1890s.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98003": {
+     "pageid": 98003,
+     "ns": 6,
+     "title": "File:Charles and Myrtle Fillmore 1890s.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 720000,
+       "width": 1500,
+       "height": 1100,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Charles_and_Myrtle_Fillmore_1890s.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_and_Myrtle_Fillmore_1890s.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98003",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles and Myrtle Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Smith Studio",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1895",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 3.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/3.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

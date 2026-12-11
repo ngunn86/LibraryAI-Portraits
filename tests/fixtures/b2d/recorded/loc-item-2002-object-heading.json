@@ -1,0 +1,49 @@
+{
+ "url": "https://www.loc.gov/item/9990002002/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990002002/",
+   "title": "Charles Fillmore, standing",
+   "date": "1900",
+   "subject_headings": [
+    {
+     "title": "Fillmore, Charles",
+     "link": "https://id.loc.gov/authorities/names/n99900101"
+    },
+    "Portrait photographs--1900-1910."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "contributor_names": [
+    "Hartsook, Fred, photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.9990002002/",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99100/3x99102/3x99102v.jpg",
+       "width": 1024,
+       "height": 1280,
+       "size": 160000
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Nona Brooks&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Nona Brooks"
+  },
+  "search": [
+   {
+    "id": "Q9900002201",
+    "title": "Q9900002201",
+    "pageid": 992201,
+    "label": "Nona Brooks",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Nona Brooks"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

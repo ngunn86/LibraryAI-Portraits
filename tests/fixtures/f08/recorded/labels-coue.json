@@ -1,0 +1,22 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900000921&props=labels&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900000921": {
+    "type": "item",
+    "id": "Q9900000921",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Self Mastery Through Conscious Autosuggestion"
+     }
+    }
+   }
+  },
+  "success": 1
+ }
+}

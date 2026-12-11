@@ -1,0 +1,31 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles Fillmore.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99001": {
+     "pageid": 99001,
+     "ns": 6,
+     "title": "File:Charles Fillmore.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charles_Fillmore.jpg/1280px-Charles_Fillmore.jpg",
+       "thumbwidth": 1280,
+       "thumbheight": 1600,
+       "responsiveUrls": {},
+       "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Charles_Fillmore.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99001"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

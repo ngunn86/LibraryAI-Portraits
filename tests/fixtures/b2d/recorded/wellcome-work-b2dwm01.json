@@ -1,0 +1,47 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works/b2dwm01?include=identifiers,images,subjects,contributors,production",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "b2dwm01",
+  "title": "Phineas Parkhurst Quimby",
+  "workType": {
+   "id": "k",
+   "label": "Pictures",
+   "type": "Format"
+  },
+  "identifiers": [],
+  "contributors": [
+   {
+    "agent": {
+     "label": "Bowers, Edwin",
+     "type": "Person"
+    },
+    "roles": [],
+    "type": "Contributor"
+   }
+  ],
+  "subjects": [],
+  "production": [
+   {
+    "label": "ca. 1860",
+    "dates": [
+     {
+      "label": "ca. 1860",
+      "type": "Period"
+     }
+    ],
+    "type": "ProductionEvent"
+   }
+  ],
+  "images": [
+   {
+    "id": "b2dim001",
+    "type": "Image"
+   }
+  ],
+  "type": "Work"
+ }
+}

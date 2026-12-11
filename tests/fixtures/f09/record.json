@@ -1,0 +1,30 @@
+{
+ "card": "F-09",
+ "made": "by hand (2026-12-09): www.wikidata.org and commons.wikimedia.org were not reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900001101&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900001102&props=labels|aliases|claims&languages=en|mul",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles Fillmore.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles and Myrtle Fillmore 1890s.tif&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles and Myrtle Fillmore 1890s.tif&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore at Unity Farm.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=File:Charles Fillmore at Unity Farm.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore small.png&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore Christian Healing 1909.pdf&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore lecture 1930.djvu&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore voice 1935.ogg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore portrait NC.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore 1894 BY-SA-1.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900001101&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=File:Emma Curtis Hopkins.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins 1888.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900001102&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:No such portrait.jpg&redirects=1"
+ ],
+ "traps": [
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=categorymembers&cmtitle=Category:Charles Fillmore&cmtype=file&cmlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Unity Village tower.jpg&redirects=1"
+ ]
+}

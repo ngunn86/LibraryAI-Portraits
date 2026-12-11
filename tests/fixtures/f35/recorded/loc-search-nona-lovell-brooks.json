@@ -1,0 +1,17 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Nona+Lovell+Brooks&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "q": "Nona Lovell Brooks",
+  "count": 0,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": []
+ }
+}

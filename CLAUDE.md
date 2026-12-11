@@ -83,7 +83,7 @@ The rest of this file (the rules below, and the build section at the end) still 
 4. **Keys never go in the repo, chat, logs, reports, packages or JSON answers.** On the workstation they live in `/etc/portraits/env` (root:portraits, 640), placed by the owner, and are read at start (IN-11, RUN-13). Tests never need a real key.
 5. **Originals come only from the adopted sources in `brain/spec/sources.md`, by the match rules in `SRC-03`.**
    - The tool never reads Library-AI's scans or the owner's reference shelf.
-   - Its one network client (`net/client.py`) refuses every host not on the allowlist (SRC-01): the sources (Wikidata, Commons and `upload.wikimedia.org`, the loc.gov hosts, Wellcome), `api.github.com` for the teacher list, the library's API host for the decisions poll, `openrouter.ai` only when the cloud fallback is switched on, and the local model servers on loopback. The workstation's firewall enforces the same list for the `portraits` account.
+   - Its one network client (`net/client.py`) refuses every host not on the allowlist (SRC-01): the sources (Wikidata, Commons, `upload.wikimedia.org` and `thumb.wikimedia.org`, the loc.gov hosts, Wellcome), `api.github.com` for the teacher list, the library's API host for the decisions poll, `openrouter.ai` only when the cloud fallback is switched on, and the local model servers on loopback. The workstation's firewall enforces the same list for the `portraits` account.
    - The tool never uploads: shipping packages is the workstation's job (OUT-15).
 6. **Testing follows the owner's standard: features work reasonably well and without bugs.**
    - No scientific evaluation and no coverage targets.

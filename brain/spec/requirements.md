@@ -236,7 +236,7 @@ These are other projects' work, not this project's:
 - **Not used:** NYPL (its API was retired on 1 August 2026), DPLA, the Internet Archive and book plates (D-24, D-46).
 - The outbound client may contact only these hosts, listed in settings:
   - the adopted sources' hosts, including those that serve their files:
-    - `www.wikidata.org`, `commons.wikimedia.org` and `upload.wikimedia.org`;
+    - `www.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org` (Commons' preview links, Neon 2.2);
     - `www.loc.gov`, `loc.gov`, `tile.loc.gov` and `id.loc.gov`;
     - `api.wellcomecollection.org` and `iiif.wellcomecollection.org`;
   - `api.github.com`, for the teacher list only (IN-12);
@@ -782,11 +782,11 @@ Each step uses only what earlier steps produced:
   2. a **Real-ESRGAN** upscaler (ONNX, through `onnxruntime`) upscales the working region; the copy is kept at its larger size and aligned (PIP-13);
   3. **BiRefNet** (ONNX) makes the cut-out (PIP-03), always on the copy in use: no route makes a generative cut-out.
 - **Which model files, *to verify* at the install:** the workstation already has Real-ESRGAN `realesr-general-x4v3` (PyTorch, for the sermon enlarger) and BiRefNet's portrait model, not x4plus or the HR matting model as ONNX. The files are named in settings with their SHA-256s, never hard-coded, so either can be used.
-- **The edit fallback,** for badly damaged photographs: **Qwen-Image-Edit-2511**, through ComfyUI's API on loopback, with the prompt `enhance_keyed.md` (from `prototype/prompts/`; any `try_again` note added). Its licence (Apache-2.0 per D-79) is checked on its model card at download, since the workstation's notes warn that newer Qwen-Image releases may be non-commercial. Its copy then goes through BiRefNet and the same alignment and drift check.
+- **The edit fallback,** for badly damaged photographs: **Qwen-Image-Edit-2511**, through ComfyUI's API on loopback, with the prompt `models/prompts/enhance.md` (version v2, 2026-12-10: it keeps the photograph's own background, with no green screen, since BiRefNet makes every cut-out; any `try_again` note added; the prototype's `enhance_keyed.md` stays in `prototype/` as history). Its licence (Apache-2.0 per D-79) is checked on its model card at download, since the workstation's notes warn that newer Qwen-Image releases may be non-commercial. Its copy then goes through BiRefNet and the same alignment and drift check.
 - **The last resort:** the cloud image model through OpenRouter (starting model `google/gemini-3-pro-image`), only when `models.cloud.enabled` is on and the key is set, under the caps (RUN-04).
 - **Order of routes for one original:** the chain first, unless the pre-check's damage rating is at or above `restore.edit_fallback.damage_threshold`, when the edit fallback comes first. A remake takes the next route (PIP-10): chain, then edit fallback, then cloud if on.
 - **Not used, for their licences** (D-79): CodeFormer, RMBG-2.0, the 4x-UltraSharp upscalers and FLUX.1 Kontext [dev].
-- **Model files** (Real-ESRGAN, BiRefNet, Qwen-Image-Edit) are the workstation's, downloaded at the install with the owner's approval (O-17); their paths and SHA-256s are settings, checked by `doctor`. Tests never load them: the adapters (`restore/upscale.py`, `restore/matte.py`, `restore/edit_fallback.py`, `restore/cloud_edit.py`) are tested through stubs and small fixtures. YuNet stays committed in `models/`.
+- **Model files** (Real-ESRGAN, BiRefNet, Qwen-Image-Edit) are the workstation's, downloaded at the install with the owner's approval (O-17); their paths and SHA-256s are settings, checked by `doctor`; a model file with no SHA-256 is refused at load (Neon 3.3). `onnxruntime`'s CPU threads are capped by `restore.cpu_threads` (default 4). Tests never load them: the adapters (`restore/upscale.py`, `restore/matte.py`, `restore/edit_fallback.py`, `restore/cloud_edit.py`) are tested through stubs and small fixtures. YuNet stays committed in `models/` and is packaged with the tool (`portraits/models/`), with the draft check's three targets (Neon 3.2, 4.4).
 - `onnxruntime` runs on the CPU by default; the GPU is a setting. Time on the worker card is logged (RUN-15).
 - Each route is used for portraits that will be delivered only after the side-by-side test (AC-07).
 

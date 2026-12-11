@@ -1,0 +1,80 @@
+{
+ "url": "https://www.loc.gov/item/9990002002/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990002002/",
+   "title": "Charles Fillmore, half-length portrait, facing front",
+   "date": "1895",
+   "subject_headings": [
+    "Fillmore, Charles, 1854-1948",
+    "Portrait photographs--1890-1900."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication.",
+    "May be restricted: Information on reproduction rights available in LC P&P Restrictions Notebook."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "medium": [
+    "1 photographic print."
+   ],
+   "repository": [
+    "Library of Congress Prints and Photographs Division Washington, D.C. 20540 USA"
+   ],
+   "contributor_names": [
+    "Hartsook, Fred, photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.3x99202/",
+    "image": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99202/3x99202r.jpg",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99202/3x99202_150px.jpg",
+       "width": 120,
+       "height": 150,
+       "size": 5219
+      },
+      {
+       "mimetype": "image/tiff",
+       "url": "https://tile.loc.gov/storage-services/master/pnp/cph/3x99000/3x99202/3x99202u.tif",
+       "size": 60001234,
+       "width": 4000,
+       "height": 5000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99202/3x99202r.jpg",
+       "width": 512,
+       "height": 640,
+       "size": 41000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99202/3x99202v.jpg",
+       "width": 1024,
+       "height": 1280,
+       "size": 160000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "info": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99202/info.json",
+       "url": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99202/full/pct:100/0/default.jpg"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

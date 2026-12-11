@@ -1,0 +1,17 @@
+{
+ "url": "https://iiif.wellcomecollection.org/image/V9954001/info.json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "@context": "http://iiif.io/api/image/2/context.json",
+  "@id": "https://iiif.wellcomecollection.org/image/V9954001",
+  "protocol": "http://iiif.io/api/image",
+  "width": 2400,
+  "height": 3000,
+  "profile": [
+   "http://iiif.io/api/image/2/level1.json"
+  ]
+ }
+}

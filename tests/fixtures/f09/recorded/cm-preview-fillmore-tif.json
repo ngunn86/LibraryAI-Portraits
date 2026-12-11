@@ -1,0 +1,31 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles and Myrtle Fillmore 1890s.tif&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99002": {
+     "pageid": 99002,
+     "ns": 6,
+     "title": "File:Charles and Myrtle Fillmore 1890s.tif",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Charles_and_Myrtle_Fillmore_1890s.tif/lossy-page1-1280px-Charles_and_Myrtle_Fillmore_1890s.tif.jpg",
+       "thumbwidth": 1280,
+       "thumbheight": 960,
+       "responsiveUrls": {},
+       "url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Charles_and_Myrtle_Fillmore_1890s.tif",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_and_Myrtle_Fillmore_1890s.tif",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99002"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
