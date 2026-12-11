@@ -173,17 +173,37 @@ class _Allowlist:
             self.loopback.add((host, port))
 
     def check(self, url: str) -> str:
-        """Return the URL's host, or raise HostNotAllowedError naming it."""
-        host, port, scheme = _host_port(url)
+        """Return the URL's host, or raise HostNotAllowedError naming it.
+
+        The URL is read with httpx's own parser, the one that sends it, so the host checked is
+        the host reached; anything parsers might read differently is refused outright."""
+        raw = str(url)
+        if "\\" in raw or any(c < " " or c == "\x7f" for c in raw):
+            raise HostNotAllowedError(
+                f"{raw!r}: a URL with a backslash or a control character is refused"
+            )
+        try:
+            parsed = httpx.URL(raw)
+        except (httpx.InvalidURL, ValueError, TypeError):
+            raise HostNotAllowedError(f"{raw} is not a valid URL") from None
+        host = parsed.host.lower()
+        scheme = parsed.scheme.lower()
         if scheme not in ("http", "https") or not host:
-            raise HostNotAllowedError(f"{host or url}: only http and https URLs are allowed")
+            raise HostNotAllowedError(f"{host or raw}: only http and https URLs are allowed")
+        if parsed.userinfo:
+            raise HostNotAllowedError(f"{host}: a URL carrying credentials is refused")
+        port = parsed.port
         if _is_loopback(host):
+            if port is None:
+                port = 443 if scheme == "https" else 80
             if (host, port) not in self.loopback:
                 raise HostNotAllowedError(f"{host}:{port} is not a local model endpoint")
         elif host not in self.hosts:
             raise HostNotAllowedError(f"{host} is not on the allowlist (SRC-01)")
         elif scheme != "https":
             raise HostNotAllowedError(f"{host} is reached only over https")
+        elif port not in (None, 443):
+            raise HostNotAllowedError(f"{host} is reached only on port 443, not {port}")
         return host
 
 
@@ -326,7 +346,7 @@ class HttpClient:
         self._pacers_lock = threading.Lock()
         self._replay: dict[str, dict] | None = None
         self._transport = transport
-        self._clients: dict[bool, httpx.Client] = {}
+        self._client: httpx.Client | None = None
         self._clients_lock = threading.Lock()
 
     # -- public ------------------------------------------------------------------------------
@@ -369,9 +389,9 @@ class HttpClient:
 
     def close(self) -> None:
         with self._clients_lock:
-            for client in self._clients.values():
-                client.close()
-            self._clients.clear()
+            if self._client is not None:
+                self._client.close()
+                self._client = None
 
     # -- GET with redirects and retries -------------------------------------------------------
 
@@ -390,6 +410,11 @@ class HttpClient:
             redirects += 1
             target = urljoin(current, location)
             target_host = self._allow.check(target)
+            if _is_loopback(target_host) and not _is_loopback(host):
+                # the model servers are on the allowlist for direct calls only
+                raise HostNotAllowedError(
+                    f"{target_host}: a redirect from {host} to a local address is refused"
+                )
             if target_host != host:  # credentials never follow to another host
                 sent = {k: v for k, v in sent.items() if k.lower() != "authorization"}
             current = target
@@ -428,7 +453,7 @@ class HttpClient:
         pacer = self._pacer(host)
         pacer.acquire(self.clock)
         try:
-            r = self._http(_is_loopback(host)).request(method, url, headers=sent, content=content)
+            r = self._http().request(method, httpx.URL(url), headers=sent, content=content)
         finally:
             pacer.release()
         return Response(url=url, status=r.status_code, headers=r.headers, body=r.content)
@@ -451,20 +476,18 @@ class HttpClient:
                 self._pacers[group] = pacer
             return pacer
 
-    def _http(self, loopback: bool) -> httpx.Client:
-        # the model servers are reached directly, never through a proxy from the environment
-        key = loopback and self._transport is None
+    def _http(self) -> httpx.Client:
+        # never a proxy or credentials from the environment (HTTPS_PROXY, ALL_PROXY, ~/.netrc):
+        # they'd send requests to hosts off the allowlist (SRC-01)
         with self._clients_lock:
-            client = self._clients.get(key)
-            if client is None:
-                client = httpx.Client(
+            if self._client is None:
+                self._client = httpx.Client(
                     transport=self._transport,
                     follow_redirects=False,
                     timeout=TIMEOUT_S,
-                    trust_env=not key,
+                    trust_env=False,
                 )
-                self._clients[key] = client
-            return client
+            return self._client
 
     def _header_secrets(self, headers: Mapping[str, str] | None) -> list[str]:
         out = []
