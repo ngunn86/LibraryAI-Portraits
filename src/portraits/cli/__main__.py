@@ -141,6 +141,20 @@ def not_built_ctx() -> Any:
     raise NotBuilt("the context")
 
 
+def _scrub(text: str) -> str:
+    """`text` with every secret the secrets file holds masked (IN-11): errors can quote them."""
+    try:
+        from portraits.config import SECRET_NAMES, read_env
+
+        env = read_env()
+        values = [v for v in (env.get(n) for n in SECRET_NAMES) if v]
+    except Exception:  # noqa: BLE001 - an unreadable secrets file holds nothing to mask here
+        return text
+    for value in sorted(values, key=len, reverse=True):
+        text = text.replace(value, "[secret]")
+    return text
+
+
 def emit(result: dict, as_json: bool) -> None:
     """Print a command's answer: one JSON object on stdout, or plain text."""
     if as_json:
@@ -225,13 +239,14 @@ def main(
         code = EXIT_OK
     except CommandError as e:
         answer = {"ok": False, "command": command.name,
-                  "error": {"code": e.code, "message": e.message}}
+                  "error": {"code": e.code, "message": _scrub(e.message)}}
         code = e.exit_code
     except Exception as e:  # noqa: BLE001 - every failure is answered, never a traceback
         kind = type(e).__name__
-        log.error("%s failed: %s: %s", command.name, kind, e)
+        message = _scrub(f"{kind}: {e}")
+        log.error("%s failed: %s", command.name, message)
         answer = {"ok": False, "command": command.name,
-                  "error": {"code": "error", "type": kind, "message": f"{kind}: {e}"}}
+                  "error": {"code": "error", "type": kind, "message": message}}
         code = EXIT_ERROR
     finally:
         log.removeHandler(handler)

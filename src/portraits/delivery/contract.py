@@ -195,7 +195,8 @@ def _sha256(path: Path) -> str:
 
 def validate_package_folder(path: str | Path) -> list[str]:
     """Problems with a package folder `<teacher_id>/<package>/`; an empty list means it's good."""
-    folder = Path(path)
+    # resolved, so a relative path ("." or "<package>") still has its real folder names
+    folder = Path(path).resolve()
     manifest_path = folder / "manifest.json"
     if not manifest_path.is_file():
         return [f"manifest.json: missing from {folder}"]
