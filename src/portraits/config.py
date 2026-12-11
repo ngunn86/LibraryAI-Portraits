@@ -540,6 +540,24 @@ def _origin(url: str) -> str:
     return f"{parts.scheme}://{parts.hostname or ''}{port}"
 
 
+def _check_https_url(url: str, name: str, host: str | None = None) -> None:
+    """SRC-01: https, a host (exactly `host` when given), no user name or password.
+
+    The message shows only scheme, host and port, never credentials or a path."""
+    try:
+        parts = urlsplit(url)
+        hostname = parts.hostname or ""
+        has_credentials = parts.username is not None or parts.password is not None
+        shown = _origin(url)
+    except ValueError:
+        raise ConfigError(f"{name} is not a valid address") from None
+    _need(parts.scheme == "https", f"{name} must be https://, not {shown}")
+    _need(hostname != "", f"{name} has no host")
+    _need(not has_credentials, f"{name} must not hold a user name or password")
+    if host is not None:
+        _need(hostname == host, f"{name} must be on {host}, not {shown}")
+
+
 def _check_values(data: dict, env: Env) -> None:
     s = Settings(data)
     v = s.value
@@ -552,12 +570,15 @@ def _check_values(data: dict, env: Env) -> None:
         _need(v(f"{name}.min_interval_s") >= 0, f"{name}.min_interval_s must be 0 or more")
         _need(pace["max_in_flight"] >= 1, f"{name}.max_in_flight must be 1 or more")
 
-    _need(v("library.api_base").startswith("https://"), "library.api_base must be https://")
+    api_name = "library.api_base"
+    if env.get("LIBRARY_API_URL") == v(api_name):
+        api_name += " (LIBRARY_API_URL in the secrets file)"
+    _check_https_url(v("library.api_base"), api_name)
     _need(v("library.poll_page_size") > 0, "library.poll_page_size must be above 0")
 
     for name in ("models.local.endpoint", "models.comfyui.endpoint"):
         _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {_origin(v(name))}")
-    _need(v("models.cloud.endpoint").startswith("https://"), "models.cloud.endpoint must be https://")
+    _check_https_url(v("models.cloud.endpoint"), "models.cloud.endpoint", host="openrouter.ai")
     _need(v("models.retries") >= 0, "models.retries must be 0 or more")
     for step, block in v("models.steps").items():
         _need(
