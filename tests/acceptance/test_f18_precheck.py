@@ -255,6 +255,28 @@ def test_f18_the_request_goes_to_the_steps_backend_with_precheck_schema_forced_e
     assert record["model_printed_dot_pattern"] is False
 
 
+_REFUSED = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf")
+_REFUSED += ("minLength", "maxLength", "maxItems")
+
+
+def _wire_copy(schema):
+    """`schema` without the keywords Anthropic's strict schemas refuse (and `minItems` above
+    1), as the cloud request carries it (Neon 4.5)."""
+    if isinstance(schema, list):
+        return [_wire_copy(s) for s in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {}
+    for key, value in schema.items():
+        if key in _REFUSED or (key == "minItems" and isinstance(value, int) and value > 1):
+            continue
+        if key == "properties":
+            out[key] = {name: _wire_copy(sub) for name, sub in value.items()}
+        else:
+            out[key] = _wire_copy(value)
+    return out
+
+
 def test_f18_with_the_step_routed_to_the_cloud_the_request_goes_to_openrouter(
     tmp_path, monkeypatch
 ):
@@ -277,7 +299,9 @@ def test_f18_with_the_step_routed_to_the_cloud_the_request_goes_to_openrouter(
     assert post["url"].startswith("https://openrouter.ai/")
     assert post["body"]["model"] == ctx.settings.value("models.steps.precheck.cloud_model")
     schema = post["body"]["response_format"]["json_schema"]["schema"]
-    assert schema == json.loads(json.dumps(PRECHECK_SCHEMA))
+    # the wire copy drops the bounds Anthropic's strict schemas refuse (ruling 2026-12-10,
+    # Neon 4.5): PRECHECK_SCHEMA without them; the answer is still checked against the full one
+    assert schema == _wire_copy(json.loads(json.dumps(PRECHECK_SCHEMA)))
     assert v.verdict == "pass"
 
     # the request carried the candidate's run: the spend is booked to it, for the caps

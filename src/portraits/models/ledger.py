@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from portraits.db.store import utc_iso
@@ -123,6 +123,26 @@ def _run_started(db: sqlite3.Connection, run_id: int | None) -> datetime:
     return started.astimezone(UTC)
 
 
+def _night_window(
+    db: sqlite3.Connection, settings: Any, run_id: int | None, now: datetime | None = None
+) -> tuple[str, str] | None:
+    """The run's night (RUN-04, RUN-15): the 24 h from the latest `schedule.hour`:00 UTC at or
+    before the run's start (claude, Neon 4.3); for a run with no start on record, the night
+    holding `now`. None when neither is known."""
+    try:
+        when = _run_started(db, run_id)
+    except ValueError:
+        if now is None:
+            return None
+        when = now.astimezone(UTC)
+    start = when.replace(
+        hour=int(settings.value("schedule.hour")), minute=0, second=0, microsecond=0
+    )
+    if start > when:
+        start -= timedelta(days=1)
+    return utc_iso(start), utc_iso(start + timedelta(days=1))
+
+
 def _month_bounds(when: datetime) -> tuple[str, str]:
     start = datetime(when.year, when.month, 1, tzinfo=UTC)
     end = datetime(when.year + (when.month == 12), when.month % 12 + 1, 1, tzinfo=UTC)
@@ -131,6 +151,7 @@ def _month_bounds(when: datetime) -> tuple[str, str]:
 
 def _spent(
     db: sqlite3.Connection,
+    settings: Any,
     cap: str,
     *,
     teacher_id: str | None,
@@ -143,7 +164,15 @@ def _spent(
     if cap == "night":
         if run_id is None:
             return None
-        return _sum(db, "budget = 'regular' AND run_id = ?", (run_id,))
+        # every run's spend in the night window, and the run's own after it (a long run)
+        window = _night_window(db, settings, run_id, now)
+        if window is None:
+            return _sum(db, "budget = 'regular' AND run_id = ?", (run_id,))
+        return _sum(
+            db,
+            "budget = 'regular' AND ((at >= ? AND at < ?) OR run_id = ?)",
+            (*window, run_id),
+        )
     if cap == "month":
         start, end = _month_bounds(now if now is not None else _run_started(db, run_id))
         return _sum(db, "budget = 'regular' AND at >= ? AND at < ?", (start, end))
@@ -184,7 +213,7 @@ def check_caps(
     without it, the month of the run's start."""
     last = CapVerdict(True, None, 0.0, 0.0)
     for cap in _caps_for(budget):
-        spent = _spent(db, cap, teacher_id=teacher_id, run_id=run_id, now=now)
+        spent = _spent(db, settings, cap, teacher_id=teacher_id, run_id=run_id, now=now)
         if spent is None:
             continue
         limit = float(settings.value(f"budgets.{cap}"))
@@ -195,14 +224,22 @@ def check_caps(
     return last
 
 
-def check_time(db: sqlite3.Connection, settings: Any, *, run_id: int | None) -> TimeVerdict:
-    """The run's worker-card seconds (every backend but `cloud` and `cpu`: CPU-only steps don't
-    use the card, RUN-15) against the night's budget."""
+def check_time(
+    db: sqlite3.Connection, settings: Any, *, run_id: int | None, now: datetime | None = None
+) -> TimeVerdict:
+    """The night's worker-card seconds (every backend but `cloud` and `cpu`: CPU-only steps don't
+    use the card, RUN-15) against its budget. The night is the run's night window, whichever run
+    booked the time, plus the run's own time after it (Neon 4.3); the budget is reached at the
+    limit. `now` (the caller's clock) places a run with no start on record."""
     limit = float(settings.value("worker_card.max_minutes_per_night")) * 60.0
+    card = "backend NOT IN ('cloud', 'cpu')"
+    window = _night_window(db, settings, run_id, now) if run_id is not None else None
+    if window is None:
+        where, params = f"run_id IS ? AND {card}", (run_id,)
+    else:
+        where, params = f"((at >= ? AND at < ?) OR run_id = ?) AND {card}", (*window, run_id)
     row = db.execute(
-        "SELECT COALESCE(SUM(seconds), 0) FROM worker_time"
-        " WHERE run_id IS ? AND backend NOT IN ('cloud', 'cpu')",
-        (run_id,),
+        f"SELECT COALESCE(SUM(seconds), 0) FROM worker_time WHERE {where}", params
     ).fetchone()
     used = float(row[0])
-    return TimeVerdict(used > limit, used, limit)
+    return TimeVerdict(used >= limit, used, limit)
