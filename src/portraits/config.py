@@ -102,6 +102,7 @@ SOURCE_HOSTS = frozenset(
         "www.wikidata.org",
         "commons.wikimedia.org",
         "upload.wikimedia.org",
+        "thumb.wikimedia.org",
         "www.loc.gov",
         "loc.gov",
         "tile.loc.gov",

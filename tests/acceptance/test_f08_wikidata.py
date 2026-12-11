@@ -165,7 +165,7 @@ def test_f08_the_loc_name_id_and_p18_file_are_none_when_absent(wikidata, client)
 
 
 def test_f08_year_precision_dates_and_mul_labels_are_read(wikidata, client):
-    coue = wikidata.fetch_person(client, COUE)
+    coue = wikidata.fetch_person(client, COUE, include_works=True)
     assert (coue.born, coue.died) == (1857, 1926)
     assert coue.labels.get("mul") == "Émile Coué"
     assert coue.p18_file == "Émile Coué.jpg"

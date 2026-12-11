@@ -219,7 +219,10 @@ def _candidate(
         }
         if teacher_name:
             record["teacher_name"] = teacher_name
-        credit = original_credit(record)
+        try:
+            credit = original_credit(record)
+        except ValueError:  # e.g. a CC credit needs licence links the LoC doesn't give
+            credit = None
 
     return FoundCandidate(
         source=SOURCE,
@@ -250,29 +253,40 @@ def _candidate(
 
 
 def _files(data: dict) -> tuple[list[dict], str | None]:
-    """The image files of `resources[0].files[0]` and the IIIF `info` link, if any."""
+    """The image files of `resources[0].files[0]` and the IIIF `info` link, if any. An entry
+    with an `info` link (the IIIF service) and its own size is a file like any; an unsized one
+    counts only when there is no other file, so sized files never need `info.json` (Neon 2.5)."""
     try:
         entries = data["resources"][0]["files"][0]
     except (KeyError, IndexError, TypeError):
         return [], None
-    files, info_url = [], None
+    files: list[dict] = []
+    iiif: list[dict] = []
+    info_url = None
     for entry in entries if isinstance(entries, list) else []:
         if not isinstance(entry, dict):
             continue
         mime = str(entry.get("mimetype") or "")
         if entry.get("info"):
-            info_url = info_url or str(entry["info"])
+            info = str(entry["info"])
+            info_url = info_url or info
+            url = entry.get("url") or info.removesuffix("/info.json") + "/full/max/0/default.jpg"
+            f = _file(entry, url, mime if mime.startswith("image/") else "image/jpeg")
+            # a sized IIIF entry competes with the plain files (they may be thumbnails)
+            (files if f["width"] and f["height"] else iiif).append(f)
         elif mime.startswith("image/") and entry.get("url"):
-            files.append(
-                {
-                    "url": entry["url"],
-                    "mime": mime,
-                    "width": _int(entry.get("width")),
-                    "height": _int(entry.get("height")),
-                    "size": _int(entry.get("size")),
-                }
-            )
-    return files, info_url
+            files.append(_file(entry, entry["url"], mime))
+    return files or iiif, info_url
+
+
+def _file(entry: dict, url: str, mime: str) -> dict:
+    return {
+        "url": url,
+        "mime": mime,
+        "width": _int(entry.get("width")),
+        "height": _int(entry.get("height")),
+        "size": _int(entry.get("size")),
+    }
 
 
 def _largest(files: list[dict], full: tuple[int | None, int | None]) -> dict:

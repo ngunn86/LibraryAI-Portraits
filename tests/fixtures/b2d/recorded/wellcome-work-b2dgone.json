@@ -1,0 +1,14 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works/b2dgone?include=identifiers,images,subjects,contributors,production",
+ "status": 410,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "errorType": "http",
+  "httpStatus": 410,
+  "label": "Gone",
+  "description": "This work has been deleted",
+  "type": "Error"
+ }
+}

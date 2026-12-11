@@ -1,0 +1,31 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002901|Q9900002902&props=labels&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900002901": {
+    "type": "item",
+    "id": "Q9900002901",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Short Talks on Truth"
+     }
+    }
+   },
+   "Q9900002902": {
+    "type": "item",
+    "id": "Q9900002902",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Mysteries"
+     }
+    }
+   }
+  }
+ }
+}
