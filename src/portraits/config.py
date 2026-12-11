@@ -202,6 +202,10 @@ _COMMITTED: dict[str, Any] = {
             "output_is_logits": True,
         },
         "providers": ["CPUExecutionProvider"],
+        # onnxruntime's CPU threads per session (proposed default), not every core (RUN-15)
+        "cpu_threads": 4,
+        # stand-in models in tests may load with no SHA-256; never in the local file (Neon 3.3)
+        "allow_unchecked_models": False,
         # photo scratches: thin lines at most this wide and at least this long (F-56's clean_up)
         "cleanup": {"scratch_max_width_px": 3, "scratch_min_length_px": 15},
         "edit_fallback": {
@@ -611,6 +615,7 @@ def _check_values(data: dict, env: Env) -> None:
         len(providers) > 0 and all(isinstance(p, str) and p for p in providers),
         "restore.providers must name at least one provider",
     )
+    _need(v("restore.cpu_threads") >= 1, "restore.cpu_threads must be 1 or more")
     for name in ("restore.cleanup.scratch_max_width_px", "restore.cleanup.scratch_min_length_px"):
         _need(v(name) > 0, f"{name} must be above 0")
     _need(v("restore.edit_fallback.time_limit_s") > 0, "restore.edit_fallback.time_limit_s > 0")
