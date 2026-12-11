@@ -24,7 +24,9 @@ def test_f12_model_path_comes_from_settings_and_is_passed_to_run_yunet(monkeypat
     from portraits.config import load_settings
 
     settings = load_settings()
-    assert model_path(settings) == ROOT / "models" / "face_detection_yunet_2023mar.onnx"
+    # the packaged copy (Neon 3.2, ruled for B3a): taken from the package, not the checkout
+    packaged = ROOT / "src" / "portraits" / "models" / "face_detection_yunet_2023mar.onnx"
+    assert model_path(settings) == packaged
     seen = []
     real = yunet.run_yunet
 
