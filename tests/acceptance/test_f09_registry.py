@@ -37,6 +37,7 @@ SOURCE_HOSTS = {
     "www.wikidata.org",
     "commons.wikimedia.org",
     "upload.wikimedia.org",
+    "thumb.wikimedia.org",
     "www.loc.gov",
     "loc.gov",
     "tile.loc.gov",
@@ -103,6 +104,7 @@ def test_f09_load_sources_returns_every_source_in_registered():
         "www.wikidata.org",
         "commons.wikimedia.org",
         "upload.wikimedia.org",
+        "thumb.wikimedia.org",
     }
 
 
