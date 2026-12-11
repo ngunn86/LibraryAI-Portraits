@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -91,7 +92,7 @@ def _copy_to_blend(
             f"not this crop's working grey of {tuple(grey.shape[:2])}"
         )
     drift = local_drift(grey, copy_grey(enhanced.rgb), alignment, face_box_grey, cell_px, recipe)
-    if drift > recipe["enhance_max_drift_cells"]:
+    if not math.isfinite(drift) or drift > recipe["enhance_max_drift_cells"]:
         why = f"face drift {drift:.2f} cells is over enhance_max_drift_cells"
         return None, f"{why} {recipe['enhance_max_drift_cells']}"
     return blend.copy_in_frame(enhanced.rgb, alignment, to_frame[:2], recipe), None

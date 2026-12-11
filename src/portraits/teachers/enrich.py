@@ -14,7 +14,14 @@ import httpx
 from portraits.net.client import HttpStatusError, TooManyRedirectsError
 from portraits.sources.loc_names import LocName, NameNotFoundError, fetch_name, heading_name
 from portraits.sources.loc_names import search_names as search_loc_names
-from portraits.sources.wikidata import WikidataError, WikidataPerson, normalise_name, search_people
+from portraits.sources.wikidata import (
+    ItemNotFoundError,
+    WikidataError,
+    WikidataPerson,
+    fetch_person,
+    normalise_name,
+    search_people,
+)
 
 TOOL = "resolved_by_tool"  # SRC-06's word for ids and years the tool found
 TO_ADD = ["wikidata_qid", "lcnaf_id", "dates"]
@@ -75,6 +82,7 @@ def enrich_teacher(conn: sqlite3.Connection, client: Any, teacher_id: str) -> En
     evidence: list[str] = []
     person: WikidataPerson | None = None
     picked_none_or_both = False
+    fetched = False  # the list's Q-id fetched directly: the name search missed it
     list_qid, list_lcnaf = row["wikidata_qid"], row["lcnaf_id"]  # the list's own (D-60)
     if list_qid:
         # The list named the person: only that one may be accepted.
@@ -83,6 +91,11 @@ def enrich_teacher(conn: sqlite3.Connection, client: Any, teacher_id: str) -> En
             evidence.append("Wikidata: people named like the teacher ("
                             + ", ".join(p.qid for p in people)
                             + f") aren't the list's {list_qid}")
+        if person is None:
+            # Neon 2.6: a search can miss the owner's id (a spelling, an alias), so it's
+            # fetched itself and judged like a person the search found.
+            person = _fetch_listed(client, list_qid, teacher, evidence)
+            fetched = person is not None
     elif len(people) == 1:
         person = people[0]
     elif people:
@@ -117,7 +130,7 @@ def enrich_teacher(conn: sqlite3.Connection, client: Any, teacher_id: str) -> En
         if linked is not None and linked not in named:
             evidence.append(f"LoC: P244 record {linked.lcnaf_id} '{linked.heading}'")
 
-    if not people and not named:
+    if not people and not named and person is None:
         reason = "no_match"
     elif list_qid and people and person is None:
         reason = "list_id_differs"
@@ -137,6 +150,10 @@ def enrich_teacher(conn: sqlite3.Connection, client: Any, teacher_id: str) -> En
     else:
         _accept(conn, row, person, linked)
         return EnrichResult(teacher_id, "accepted")
+    if fetched and people:
+        # The list's person, fetched directly, doesn't hold up while the search found others:
+        # the list's id is the question, as before.
+        reason, person = "list_id_differs", None
 
     one_loc = named[0] if len(named) == 1 else None
     if reason == "list_id_differs":
@@ -202,6 +219,22 @@ def _accept(conn: sqlite3.Connection, row: dict, person: WikidataPerson, linked:
             " died = ?, dates_from = ?, suggestion = NULL WHERE teacher_id = ?",
             (qid, lcnaf, ids_from, born, died, dates_from, row["teacher_id"]),
         )
+
+
+def _fetch_listed(client: Any, qid: str, teacher: _Teacher,
+                  evidence: list[str]) -> WikidataPerson | None:
+    """The list's Q-id itself, when it's a human agreeing with the teacher's years, else None."""
+    try:
+        person = fetch_person(client, qid)
+    except ItemNotFoundError:
+        evidence.append(f"Wikidata: the list's {qid} has no item")
+        return None
+    if not person.is_human or any(
+            mine is not None and mine != theirs
+            for mine, theirs in ((teacher.born, person.born), (teacher.died, person.died))):
+        evidence.append(f"Wikidata: the list's {qid} isn't a human with the teacher's years")
+        return None
+    return person
 
 
 def _pick(people: list[WikidataPerson], key_works: set[str]) -> WikidataPerson | None:

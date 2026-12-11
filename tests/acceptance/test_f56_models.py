@@ -17,6 +17,10 @@ Covers these checks:
 - a missing model file raises `ModelMissingError` naming the path; a file whose SHA-256 differs
   from the settings' is refused.
 
+Ruling 2026-12-10 (Neon B3B): a model file with no SHA-256 in settings loads only with
+`restore.allow_unchecked_models` on (stand-ins in tests); every settings object here turns it on
+(`_settings`), so "none at all" below means none with the allowance.
+
 Shapes fixed here (the card names the classes; where it's silent, the plainest form):
 
 `src/portraits/restore/upscale.py`
@@ -72,6 +76,16 @@ def load_helpers():
 
 
 H = load_helpers()
+
+# Ruling 2026-12-10 (Neon B3B): a model with no SHA-256 in settings is refused at load unless
+# `restore.allow_unchecked_models` is on; these tests build stand-ins, so they turn it on.
+STANDINS_ALLOWED = {"restore.allow_unchecked_models": True}
+
+
+def _settings(monkeypatch, tmp_path, overrides: dict | None = None):
+    """F-56's helper settings, with the stand-in allowance on (ruling 2026-12-10)."""
+    return H.settings(monkeypatch, tmp_path, {**STANDINS_ALLOWED, **(overrides or {})})
+
 
 MATTE_PX = 64  # not the committed 1,024, so the setting is what's read
 MEAN = [0.1, 0.2, 0.3]
@@ -135,7 +149,7 @@ def test_f56_tiled_700_by_500_equals_the_untiled_result_exactly_at_2800_by_2000_
     before = rgb.copy()
     expected = H.expected_upscale(rgb, 4)
 
-    tiled_settings = H.settings(
+    tiled_settings = _settings(
         monkeypatch,
         tmp_path,
         {
@@ -145,7 +159,7 @@ def test_f56_tiled_700_by_500_equals_the_untiled_result_exactly_at_2800_by_2000_
             "restore.upscaler.tile_overlap_px": 16,
         },
     )
-    untiled_settings = H.settings(
+    untiled_settings = _settings(
         monkeypatch,
         tmp_path,
         {
@@ -182,7 +196,7 @@ def test_f56_matte_comes_back_at_the_image_size_in_0_1_normalised_with_sigmoid_o
     logits, monkeypatch, tmp_path
 ):
     model = H.make_matter_onnx(tmp_path / "matter-standin.onnx", MATTE_PX)
-    settings = H.settings(
+    settings = _settings(
         monkeypatch,
         tmp_path,
         {
@@ -232,7 +246,7 @@ def test_f56_a_provider_that_isnt_available_falls_back_to_cpu_with_a_warning_nam
     else:
         model = H.make_matter_onnx(tmp_path / "matter-standin.onnx", MATTE_PX)
         key, make = "restore.matte.file", _matter
-    settings = H.settings(
+    settings = _settings(
         monkeypatch,
         tmp_path,
         {
@@ -272,7 +286,7 @@ def test_f56_a_scale_2_graph_named_in_settings_with_scale_2_gives_a_copy_twice_t
     from portraits.restore.matte import StubMatter
 
     model = H.make_upscaler_onnx(tmp_path / "x2-standin.onnx", scale=2, gains=(1.0, 1.0, 1.0))
-    settings = H.settings(
+    settings = _settings(
         monkeypatch,
         tmp_path,
         {
@@ -308,7 +322,7 @@ def test_f56_a_missing_model_file_raises_modelmissingerror_naming_the_path(
 
     missing = tmp_path / "models" / f"no-such-{kind}.onnx"
     key = "restore.upscaler.file" if kind == "upscaler" else "restore.matte.file"
-    settings = H.settings(monkeypatch, tmp_path, {key: str(missing)})
+    settings = _settings(monkeypatch, tmp_path, {key: str(missing)})
     make = _upscaler if kind == "upscaler" else _matter
 
     with pytest.raises(ModelMissingError) as err:
@@ -336,13 +350,13 @@ def test_f56_a_model_file_whose_sha256_differs_from_the_settings_is_refused(
     common = {f"{prefix}.file": str(model), "restore.matte.matte_input_px": MATTE_PX}
     bytes_before = model.read_bytes()
 
-    bad = H.settings(monkeypatch, tmp_path, {**common, f"{prefix}.sha256": wrong})
+    bad = _settings(monkeypatch, tmp_path, {**common, f"{prefix}.sha256": wrong})
     with pytest.raises(ModelChecksumError) as err:
         make(str(model), bad)
     assert str(model) in str(err.value)
     assert model.read_bytes() == bytes_before  # the file is left as it was
 
     # the right SHA-256 is accepted, and so is none at all
-    good = H.settings(monkeypatch, tmp_path, {**common, f"{prefix}.sha256": real})
+    good = _settings(monkeypatch, tmp_path, {**common, f"{prefix}.sha256": real})
     make(str(model), good)
-    make(str(model), H.settings(monkeypatch, tmp_path, common))
+    make(str(model), _settings(monkeypatch, tmp_path, common))

@@ -10,6 +10,9 @@ from typing import Any, Literal
 import cv2
 import numpy as np
 
+from portraits.imaging import io as imaging_io
+from portraits.imaging import ops
+
 # PIP-20's thresholds (proposed); callers pass their own settings Mapping with the same keys.
 DEFAULT_SETTINGS: Mapping[str, int] = MappingProxyType(
     {"same_min_inliers": 40, "diff_max_inliers": 20, "fingerprint_max_bits": 2}
@@ -55,35 +58,20 @@ class PhotographGroup:
 
 
 def _grey8(image: np.ndarray) -> np.ndarray:
-    """Grey uint8, as the prototype's `gray8` (F-39's `grey`, clipped, x 255, truncated).
-
-    Kept private here until F-39's `imaging/io.py` lands; it should then call `grey`.
-    """
+    """Grey uint8, as the prototype's `gray8`: F-39's `grey`, clipped, x 255, truncated."""
     image = np.asarray(image)
     if image.dtype != np.uint8:
         # A float 0-1 picture would fingerprint as 0 and merge different photographs.
         raise TypeError(f"expected a uint8 image, got {image.dtype}")
-    if image.ndim == 2:
+    if image.ndim == 2:  # already grey; kept as it is (no round trip through 0-1)
         return np.ascontiguousarray(image, dtype=np.uint8)
-    rgb = image[..., :3].astype(np.float32) / 255
-    g = (rgb @ np.array([0.299, 0.587, 0.114], np.float32)).astype(np.float32)
-    return (np.clip(g, 0, 1) * 255).astype(np.uint8)
-
-
-def _dhash(grey8: np.ndarray) -> int:
-    """64-bit difference hash: INTER_AREA to 9 x 8, bit = right pixel brighter than left,
-    row by row, first bit most significant (F-39's `dhash`, kept private until F-39 lands)."""
-    small = cv2.resize(grey8, (9, 8), interpolation=cv2.INTER_AREA)
-    bits = (small[:, 1:] > small[:, :-1]).ravel()
-    value = 0
-    for b in bits:
-        value = (value << 1) | int(b)
-    return value
+    return (np.clip(imaging_io.grey(image), 0, 1) * 255).astype(np.uint8)
 
 
 def fingerprint(image: np.ndarray) -> int:
-    """The 64-bit difference hash of the whole picture."""
-    return _dhash(_grey8(image))
+    """The 64-bit difference hash of the whole picture (F-39's `dhash`, first bit most
+    significant)."""
+    return int(ops.dhash(_grey8(image)), 2)
 
 
 def _sift_side(g: np.ndarray) -> _Side:
