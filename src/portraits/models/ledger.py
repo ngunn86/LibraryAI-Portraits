@@ -196,11 +196,12 @@ def check_caps(
 
 
 def check_time(db: sqlite3.Connection, settings: Any, *, run_id: int | None) -> TimeVerdict:
-    """The run's worker-card seconds (every backend but `cloud`) against the night's budget."""
+    """The run's worker-card seconds (every backend but `cloud` and `cpu`: CPU-only steps don't
+    use the card, RUN-15) against the night's budget."""
     limit = float(settings.value("worker_card.max_minutes_per_night")) * 60.0
     row = db.execute(
         "SELECT COALESCE(SUM(seconds), 0) FROM worker_time"
-        " WHERE run_id IS ? AND backend != 'cloud'",
+        " WHERE run_id IS ? AND backend NOT IN ('cloud', 'cpu')",
         (run_id,),
     ).fetchone()
     used = float(row[0])

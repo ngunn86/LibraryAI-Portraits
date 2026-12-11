@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from functools import cache
 from pathlib import Path
@@ -49,6 +50,25 @@ def build_workflow(image_name: str, prompt: str, seed: int) -> dict:
     return workflow
 
 
+def _finished(entry: dict) -> bool:
+    """Whether a history entry is finished: an error is, `status.completed` false isn't yet."""
+    status = entry.get("status") or {}
+    return status.get("status_str") == "error" or status.get("completed") is not False
+
+
+def _cancel(ctx, base: str, prompt_id: str) -> None:
+    """Best effort: stop the timed-out job on the worker card and drop it from ComfyUI's queue.
+    ComfyUI answers both with an empty body; nothing here may hide the time-out."""
+    for path, body in (
+        ("/interrupt", {"prompt_id": prompt_id}),
+        ("/queue", {"delete": [prompt_id]}),
+    ):
+        try:
+            ctx.http.post_json(f"{base}{path}", body)
+        except Exception:  # noqa: BLE001 - an empty answer or an error changes nothing
+            pass
+
+
 def _finished_image(entry: dict, workflow: dict) -> dict:
     """The output image a finished prompt names (the SaveImage node's first, if it has one)."""
     status = entry.get("status") or {}
@@ -70,10 +90,12 @@ def edit_locally(ctx, image: bytes, *, prompt: str, seed: int) -> bytes:
     base = str(ctx.settings.value("models.comfyui.endpoint")).rstrip("/")
     limit = float(ctx.settings.value("restore.edit_fallback.time_limit_s"))
     deadline = ctx.clock.monotonic() + limit
+    digest = hashlib.sha256(bytes(image)).hexdigest()[:12]
     try:
         uploaded = ctx.http.post_file(
             f"{base}/upload/image",
-            {"image": ("portraits-enhance.png", bytes(image), "image/png")},
+            # a name per image, so two jobs never share (or overwrite) an upload
+            {"image": (f"portraits-enhance-{digest}.png", bytes(image), "image/png")},
             {"overwrite": "true"},
         )
         workflow = build_workflow(str(uploaded["name"]), prompt, seed)
@@ -84,11 +106,12 @@ def edit_locally(ctx, image: bytes, *, prompt: str, seed: int) -> bytes:
         while True:
             history = ctx.http.get_json(f"{base}/history/{quote(prompt_id, safe='')}")
             entry = (history or {}).get(prompt_id)
-            if entry:
+            if entry and _finished(entry):
                 found = _finished_image(entry, workflow)
                 break
             left = deadline - ctx.clock.monotonic()
             if left <= 0:
+                _cancel(ctx, base, prompt_id)
                 raise EditFallbackUnavailable(
                     f"no result within restore.edit_fallback.time_limit_s ({limit:g} s)"
                 )

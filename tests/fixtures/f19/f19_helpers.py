@@ -44,12 +44,16 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 PROTO_PROMPT = REPO / "prototype" / "prompts" / "enhance_keyed.md"
-PROMPT_FILE = REPO / "src" / "portraits" / "models" / "prompts" / "enhance_keyed.md"
+# the enhance prompt, v2 without the green background (ruling 2026-12-10, Neon 4.1); the
+# prototype's enhance_keyed.md stays in prototype/ as history
+PROMPT_FILE = REPO / "src" / "portraits" / "models" / "prompts" / "enhance.md"
+PROMPT_NAME = "enhance"
+PROMPT_VERSION = "v2"
 WORKFLOW_FILE = REPO / "src" / "portraits" / "restore" / "workflows" / "qwen_image_edit_2511.json"
 F30_COPIES = REPO / "tests" / "fixtures" / "f30" / "make_copies.py"
 
 EXAMPLE = "charles-fillmore"  # the smallest of the owner's three originals (250 x 350)
-RESTORATION_LINE = "Make a faithful, subtle restoration"  # a line of enhance_keyed.md's body
+RESTORATION_LINE = "Make a faithful, subtle restoration"  # a line of the prompt's body
 CONTACT = "portraits-tests@example.org"
 TEACHER = "charles-fillmore"
 RUN_ID = 7
