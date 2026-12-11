@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-portraits"
+description = "Nexus Portraits: stylized teacher portraits for the New Thought library, made on the AI workstation."
+requires-python = ">=3.13"
+dynamic = ["version"]
+dependencies = [
+    "numpy",
+    "scipy",
+    "opencv-python-headless>=5.0",
+    "pillow",
+    "onnxruntime",
+    "httpx",
+    "jsonschema>=4.18",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+    "onnx",
+]
+
+[project.scripts]
+portraits = "portraits.cli.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "portraits.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+portraits = ["**/*.sql", "**/*.md", "**/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = [
+    "live: runs only on the workstation in Phase 6; never by the default pytest",
+    "loopback: may connect to 127.0.0.1 / ::1 (every other outbound connection is refused)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["portraits"]
