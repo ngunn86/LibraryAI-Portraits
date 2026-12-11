@@ -48,6 +48,21 @@ CLOUD_HOST = "openrouter.ai"  # the only host the OpenRouter key is ever sent to
 KEY_NAME = "OPENROUTER_API_KEY"
 RETRY_WAIT_S = 2.0  # proposed: the wait before the n-th retry is n times this
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# keywords Anthropic's strict structured outputs refuse with HTTP 400 (with `minItems` above 1);
+# left off the cloud's wire copy, and still checked locally against the full schema (Neon 4.5)
+_STRICT_REFUSED = frozenset(
+    {
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minLength",
+        "maxLength",
+        "maxItems",
+    }
+)
+_NAME_MAPS = frozenset({"properties", "patternProperties", "$defs", "definitions"})
 _RETRYABLE_4XX = frozenset({408, 429})
 
 
@@ -194,6 +209,25 @@ def _reported_cost(answer: Any) -> float | None:
     return cost if math.isfinite(cost) and cost >= 0 else None
 
 
+def _wire_schema(schema: Any) -> Any:
+    """A copy of `schema` without the keywords strict providers refuse; never changes it."""
+    if isinstance(schema, list):
+        return [_wire_schema(s) for s in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key in _STRICT_REFUSED:
+            continue
+        if key == "minItems" and isinstance(value, int) and value > 1:
+            continue
+        if key in _NAME_MAPS and isinstance(value, dict):  # names, not keywords
+            out[key] = {name: _wire_schema(sub) for name, sub in value.items()}
+        else:
+            out[key] = _wire_schema(value)
+    return out
+
+
 def _maybe_processed(error: Exception) -> bool:
     """A timeout after the request left: the server may have done (and billed) the work."""
     return isinstance(error, httpx.TimeoutException) and not isinstance(
@@ -291,12 +325,14 @@ class ModelClient:
                 cache_hit=True,
             )
 
+        # llama-server's grammar takes the bounds; the cloud's strict models refuse them
+        wire = request.schema if plan.backend == "local" else _wire_schema(request.schema)
         body: dict[str, Any] = {
             "model": plan.model,
             "messages": self._messages(request),
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": request.step, "strict": True, "schema": request.schema},
+                "json_schema": {"name": request.step, "strict": True, "schema": wire},
             },
             "stream": False,
         }
