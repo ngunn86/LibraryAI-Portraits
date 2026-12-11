@@ -75,7 +75,8 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   - `image_family`: the family (`models.families`) of the generative model that made the copy,
     or None for the local chain; F-21 sends a draft whose family matches the check model's to
     the alternate checker (PIP-09);
-  - `prompt_version`: `"v1"` (enhance_keyed.md's version) for an edit route, else None;
+  - `prompt_version`: `"v2"` (enhance.md's version, ruling 2026-12-10) for an edit route, else
+    None;
   - `note`: the `try_again` note used, or None; `seed`: the edit fallback's seed (int), else None;
   - `attempt`: the attempt it was made for;
   - `seconds`: float, every step make_copy ran for this outcome; `cost_usd`: float, the cloud's
@@ -299,11 +300,11 @@ def test_f19_heavy_damage_a_remake_a_note_and_a_local_matte_failing_pip19_go_to_
     assert out.models["edit"] == edit_model
     assert "cutout" in out.models
     assert out.image_family == settings.value("models.families")[edit_model]
-    assert out.prompt_version == "v1"
+    assert out.prompt_version == H.PROMPT_VERSION
     assert isinstance(out.seed, int)
     assert out.seed in H.seeds_in(sent)
     texts = [s for s in H.strings_in(sent) if H.RESTORATION_LINE in s]
-    assert texts, "the prompt (enhance_keyed.md) isn't in the queued workflow"
+    assert texts, "the prompt (enhance.md) isn't in the queued workflow"
     if case == "a try_again note":
         note = _TO_EDIT[case]["note"]
         assert any(note in s for s in texts), "the note isn't added to the prompt"

@@ -6,14 +6,16 @@ makes every cut-out, and a green fringe becomes a bright halo in grey. The accep
 prompt version that no longer asks for a green background and keeps the photograph's own
 (natural) background.
 
-Shapes fixed here (the plainest form; the file's name is left to the builder):
+Shapes fixed here (ruling 2026-12-10: the prompt is `src/portraits/models/prompts/enhance.md`,
+version `"v2"`; the prototype's `enhance_keyed.md` stays in `prototype/` as history):
 - `portraits.restore.route.load_prompt() -> (version, text)` stays the one reader of the enhance
   prompt; `prompt_text(note)` builds what both edit routes send.
 - The text sent has no `#00FF00` and no "green" (any case), and still talks about the
   background (it says to keep it, not to replace it).
-- The version is a new one: not `"v1"` (the green prompt's), so no copy cached under the old
-  prompt is reused. Both edit routes record it: `CopyOutcome.prompt_version` and the cloud
-  request's `ModelRequest.prompt_version` are `load_prompt()[0]`.
+- The version is `"v2"` (not the green prompt's `"v1"`, so no copy cached under the old prompt
+  is reused). Both edit routes record it: `CopyOutcome.prompt_version` and the cloud request's
+  `ModelRequest.prompt_version` are `load_prompt()[0]`, and the cloud request's `prompt_name` is
+  `"enhance"`.
 - The prompt keeps its restoration rules (F-19's `RESTORATION_LINE` is still in it).
 """
 
@@ -70,8 +72,8 @@ def test_b4b_the_enhance_prompt_no_longer_asks_for_a_green_background():
 def test_b4b_the_enhance_prompt_is_a_new_version():
     """Neon 4.1: the changed prompt is a new prompt version (not the green prompt's v1)."""
     version, _ = _route().load_prompt()
-    assert isinstance(version, str) and version
-    assert version != "v1"
+    assert version == "v2"
+    assert _route().PROMPT_FILE.name == "enhance.md"
 
 
 @pytest.mark.loopback
@@ -129,5 +131,6 @@ def test_b4b_both_edit_routes_send_the_new_prompt_and_record_its_version(tmp_pat
     _no_green(req.text)
     assert H.RESTORATION_LINE in req.text
     assert str(req.prompt_version) == version
+    assert req.prompt_name == "enhance"
     assert out.route == "cloud_edit"
     assert out.prompt_version == version
