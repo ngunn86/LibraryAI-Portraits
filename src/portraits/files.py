@@ -20,6 +20,7 @@ ANSWERS = "_answers"
 RECORD = "record.json"
 MANIFEST = "manifest.json"
 CHECK_FILE = ".check"
+FILE_MODE = 0o640  # owner read/write, group read: library-ship and hermes-app read by group (D-80)
 
 
 class ArchiveError(Exception):
@@ -204,6 +205,8 @@ class ArchiveStore:
                 fh.write(data)
                 fh.flush()
                 os.fsync(fh.fileno())
+            # mkstemp makes 0600; set the mode before the rename so no 0600 file ever lands
+            os.chmod(tmp_name, FILE_MODE)
             os.replace(tmp_name, full)
         except BaseException:
             try:
