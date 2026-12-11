@@ -20,6 +20,7 @@ ANSWERS = "_answers"
 RECORD = "record.json"
 MANIFEST = "manifest.json"
 CHECK_FILE = ".check"
+REPORTS = "reports"
 FILE_MODE = 0o640  # owner read/write, group read: library-ship and hermes-app read by group (D-80)
 
 
@@ -121,6 +122,11 @@ def system_path(file: str) -> str:
     return f"System/{_file(file)}"
 
 
+def report_path(file: str) -> str:
+    """`System/reports/<file>`: one run report (OUT-06)."""
+    return f"System/{REPORTS}/{_file(file)}"
+
+
 def _parse(rel_path: str) -> list[str]:
     """The path's parts, checked against the layout; raises LayoutError for anything else."""
     if not isinstance(rel_path, str):
@@ -135,6 +141,8 @@ def _parse(rel_path: str) -> list[str]:
             ok = answer_path(name[: -len(".json")])
         case ["Outgoing", t, pkg, f]:
             ok = outgoing_path(t, pkg, f)
+        case ["System", "reports", f]:
+            ok = report_path(f)
         case ["System", f]:
             ok = system_path(f)
         case _:
