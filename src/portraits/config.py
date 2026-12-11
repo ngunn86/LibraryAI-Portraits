@@ -692,11 +692,29 @@ def _check_family_rule(s: Settings) -> None:
     cloud_on = s.value("models.cloud.enabled")
     image_model = s.value("models.cloud.image_model")
 
+    edit_on = s.value("restore.edit_fallback.enabled")
+    edit = s.value("restore.edit_fallback.model")
+
     pairs: list[tuple[str, str, str, str]] = []
-    if s.value("restore.edit_fallback.enabled"):
-        edit = s.value("restore.edit_fallback.model")
+    if edit_on:
         pairs.append(("models.steps.draft_check.alternate", alternate,
                       "restore.edit_fallback.model", edit))
+    if cloud_on and edit_on:
+        # the draft check's cloud model checks edit-model drafts: as the check itself when routed
+        # to the cloud, and as a local check's fallback (Neon 1.5, 4.4)
+        pairs.append(("models.steps.draft_check.cloud_model",
+                      s.value("models.steps.draft_check.cloud_model"),
+                      "restore.edit_fallback.model", edit))
+    if cloud_on and s.value("models.steps.draft_check.route") == "local":
+        # a local check model of the image model's family hands cloud-made drafts to the
+        # alternate, so the alternate must rescue it (Neon 1.5)
+        local = s.value("models.local.model")
+        _need(
+            families[local] != families[image_model] or families[alternate] != families[local],
+            f"family rule (PIP-09): models.local.model {local} and "
+            f"models.steps.draft_check.alternate {alternate} are both of the same family "
+            f"({families[image_model]}) as models.cloud.image_model {image_model}",
+        )
     if cloud_on:
         pairs.append(("models.steps.draft_check.alternate", alternate,
                       "models.cloud.image_model", image_model))
