@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from portraits.db.store import utc_iso
+
 TIERS = ("tier1", "tier2", "held", "refused")
 CANDIDATE_VERDICTS = ("tier1", "tier2")
 
@@ -138,7 +140,7 @@ def run_survey(
     with conn:
         run_id = conn.execute(
             "INSERT INTO runs (kind, started, ended, counts) VALUES ('survey', ?, ?, ?)",
-            (now.isoformat(), now.isoformat(), json.dumps(counts, ensure_ascii=False)),
+            (utc_iso(now), utc_iso(now), json.dumps(counts, ensure_ascii=False)),
         ).lastrowid
         report = SurveyReport(
             run_id=run_id,
