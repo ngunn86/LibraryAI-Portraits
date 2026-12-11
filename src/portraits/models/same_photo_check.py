@@ -72,9 +72,23 @@ def _preview_png(image: Any) -> bytes:
     return buf.getvalue()
 
 
-def _pair_key(pair: tuple[str, str]) -> str:
-    # The sorted SHA-256s make the key the same in either order (ruled 2026-12-09).
-    return cache_key(list(pair), STEP, None, PROMPT_VERSION, None, 0, route=_CACHE_ROUTE)
+def _active(ctx: Any) -> tuple[str, str | None]:
+    """(route, model) the step uses now: `models.local.model` on the local route, the step's
+    `cloud_model` on the cloud route (Neon 4.8)."""
+    block = ctx.settings.value("models.steps")[STEP]
+    route = block.get("route", "local")
+    if route == "cloud":
+        return route, block.get("cloud_model")
+    return route, ctx.settings.value("models.local.model")
+
+
+def _pair_key(ctx: Any, pair: tuple[str, str]) -> str:
+    # The sorted SHA-256s make the key the same in either order (ruled 2026-12-09); the active
+    # route and model keep one model's verdict from being served for another (RUN-03).
+    route, model = _active(ctx)
+    return cache_key(
+        list(pair), STEP, model, PROMPT_VERSION, None, 0, route=f"{_CACHE_ROUTE}:{route}"
+    )
 
 
 def _verdict(stored: dict) -> SamePhotoVerdict:
@@ -87,11 +101,14 @@ def _verdict(stored: dict) -> SamePhotoVerdict:
     )
 
 
-def same_photo_check(ctx: Any, a: Any, b: Any) -> SamePhotoVerdict:
+def same_photo_check(
+    ctx: Any, a: Any, b: Any, *, run_id: int | None = None, teacher_id: str | None = None
+) -> SamePhotoVerdict:
     """Ask the model whether `a` and `b` (items with `image` and `preview_sha256`) are the same
-    photograph. A pair already answered, in either order, makes no call."""
+    photograph. A pair already answered, in either order, by the same route and model, makes no
+    call. `run_id` and `teacher_id` go into the request, for the time budget and caps (F-62)."""
     pair = tuple(sorted([str(a.preview_sha256).lower(), str(b.preview_sha256).lower()]))
-    key = _pair_key(pair)
+    key = _pair_key(ctx, pair)
     hit = get_cached(ctx.db, key)
     if hit is not None:
         return _verdict(hit)
@@ -103,6 +120,8 @@ def same_photo_check(ctx: Any, a: Any, b: Any) -> SamePhotoVerdict:
         text=_prompt_text(),
         schema=SAME_PHOTO_SCHEMA,
         images=(_preview_png(a.image), _preview_png(b.image)),
+        teacher_id=teacher_id,
+        run_id=run_id,
     )
     answer = ctx.models.call_json(request).parsed  # errors pass through; nothing is cached
     stored = {
@@ -120,14 +139,19 @@ class _Resolver:
     """`resolve(a, b) -> bool` for F-42's `group_by_photograph`; keeps every verdict it gave."""
 
     ctx: Any
+    run_id: int | None = None
+    teacher_id: str | None = None
     verdicts: list[SamePhotoVerdict] = field(default_factory=list)
 
     def __call__(self, a: Any, b: Any) -> bool:
-        verdict = same_photo_check(self.ctx, a, b)
+        verdict = same_photo_check(self.ctx, a, b, run_id=self.run_id, teacher_id=self.teacher_id)
         self.verdicts.append(verdict)
         return verdict.same
 
 
-def unclear_resolver(ctx: Any) -> Callable[[Any, Any], bool]:
-    """The resolver F-42's `group_by_photograph` takes; its `verdicts` list each pair's evidence."""
-    return _Resolver(ctx)
+def unclear_resolver(
+    ctx: Any, *, run_id: int | None = None, teacher_id: str | None = None
+) -> Callable[[Any, Any], bool]:
+    """The resolver F-42's `group_by_photograph` takes; its `verdicts` list each pair's evidence.
+    Every check it makes carries `run_id` and `teacher_id` (F-62)."""
+    return _Resolver(ctx, run_id, teacher_id)

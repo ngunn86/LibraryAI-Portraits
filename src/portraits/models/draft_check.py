@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +34,10 @@ COMPARE_PROMPT = "compare.md"
 PROMPT_VERSION = "1"  # both prompts' own "v1"
 
 _PROMPTS = Path(__file__).resolve().parent / "prompts"
-# The owner's three examples live in the checkout, as the YuNet model does (F-12).
-_TARGETS = Path(__file__).resolve().parents[3] / "design" / "portraits" / "targets"
+PASS_SCORE = 4  # draftcheck.md: "pass means 4 or 5"; a lower score fails whatever `pass` says
+# Byte-for-byte copies of design/portraits/targets/, shipped as package data (Neon 4.4)
+_TARGETS_PACKAGE = "portraits.models"
+_TARGETS_DIR = "targets"
 
 _CRITERION_SCHEMA: dict = {
     "type": "object",
@@ -144,17 +147,21 @@ def _page_png(ctx: Any, rgba: np.ndarray) -> bytes:
     return model_image(Picture(rgb=rgb), _max_px(ctx))
 
 
-def _target_rgba(path: Path) -> np.ndarray:
-    pic = decode_image(path.read_bytes())
+def _target_rgba(data: bytes) -> np.ndarray:
+    pic = decode_image(data)
     alpha = pic.alpha if pic.alpha is not None else np.full(pic.rgb.shape[:2], 255, np.uint8)
     return np.dstack([pic.rgb, alpha])
 
 
 def _examples(ctx: Any) -> list[bytes]:
-    paths = sorted(_TARGETS.glob("*.png"))
-    if len(paths) != 3:
-        raise FileNotFoundError(f"expected the owner's three examples in {_TARGETS}")
-    return [_page_png(ctx, _target_rgba(p)) for p in paths]
+    folder = files(_TARGETS_PACKAGE) / _TARGETS_DIR
+    found = folder.iterdir() if folder.is_dir() else []
+    pngs = sorted((t for t in found if t.name.endswith(".png")), key=lambda t: t.name)
+    if len(pngs) != 3:
+        raise FileNotFoundError(
+            f"expected the owner's three examples in {_TARGETS_PACKAGE}/{_TARGETS_DIR}"
+        )
+    return [_page_png(ctx, _target_rgba(t.read_bytes())) for t in pngs]
 
 
 def _original_png(ctx: Any, original: bytes) -> bytes:
@@ -185,7 +192,20 @@ def _family_and_model(ctx: Any, copy_model: str | None) -> tuple[str | None, str
     return family, None
 
 
+def _family_switch(ctx: Any, copy_model: str | None) -> tuple[str | None, str | None, str | None]:
+    """(image_family, model, route): the alternate is a local model, so a switch to it is also
+    routed locally, even when the step is routed to the cloud (Neon 4.4)."""
+    family, model = _family_and_model(ctx, copy_model)
+    return family, model, None if model is None else "local"
+
+
 # --- the draft check ------------------------------------------------------------------------
+
+
+def _criterion(answer: dict) -> Criterion:
+    """A criterion passes only when it says pass AND scores 4 or more (Neon 4.7.3)."""
+    score = int(answer["score"])
+    return Criterion(score, answer["pass"] is True and score >= PASS_SCORE, str(answer["note"]))
 
 
 def draft_check(
@@ -202,7 +222,7 @@ def draft_check(
         schema["properties"][NOTE_CRITERION] = copy.deepcopy(_CRITERION_SCHEMA)
         schema["required"] = [*CRITERIA, NOTE_CRITERION, "pass", "notes"]
         text += _note_text(opts.note)
-    family, model = _family_and_model(ctx, opts.copy_model)
+    family, model, route = _family_switch(ctx, opts.copy_model)
 
     images = [_original_png(ctx, original), _page_png(ctx, draft), *_examples(ctx)]
     answer = ctx.models.call_json(
@@ -219,17 +239,11 @@ def draft_check(
             note=opts.note or None,
             image_family=family,
             model=model,
+            route=route,
         )
     )
     parsed = answer.parsed
-    criteria = {
-        name: Criterion(
-            score=int(parsed[name]["score"]),
-            passed=parsed[name]["pass"] is True,
-            note=str(parsed[name]["note"]),
-        )
-        for name in names
-    }
+    criteria = {name: _criterion(parsed[name]) for name in names}
     failed = [name for name in names if not criteria[name].passed]
     passed = not failed  # from the criteria alone; the answer's own "pass" isn't trusted (ruled)
     notes = str(parsed["notes"])
@@ -250,8 +264,19 @@ def draft_check(
 # --- compare with target --------------------------------------------------------------------
 
 
-def compare_with_target(ctx: Any, draft: np.ndarray, target: np.ndarray) -> CompareScores:
-    """Score the tool's portrait against the owner's hand-made one (TRI-08's measure)."""
+def compare_with_target(
+    ctx: Any,
+    draft: np.ndarray,
+    target: np.ndarray,
+    *,
+    copy_model: str | None = None,
+    run_id: int | None = None,
+    budget: str = "regular",
+) -> CompareScores:
+    """Score the tool's portrait against the owner's hand-made one (TRI-08's measure). The
+    family rule applies as in the draft check; a trial's or side-by-side's compare names its
+    budget (F-62)."""
+    family, model, route = _family_switch(ctx, copy_model)
     answer = ctx.models.call_json(
         ModelRequest(
             step=STEP,
@@ -260,6 +285,11 @@ def compare_with_target(ctx: Any, draft: np.ndarray, target: np.ndarray) -> Comp
             text=_prompt_body(COMPARE_PROMPT),
             schema=COMPARE_SCHEMA,
             images=[_page_png(ctx, target), _page_png(ctx, draft)],
+            run_id=run_id,
+            budget=budget,
+            image_family=family,
+            model=model,
+            route=route,
         )
     )
     p = answer.parsed

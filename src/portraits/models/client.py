@@ -80,6 +80,7 @@ class ModelRequest:
     note: str | None = None
     image_family: str | None = None
     model: str | None = None
+    route: str | None = None  # None: the step's own route; "local": the local server (PIP-09)
 
 
 @dataclass(frozen=True)
@@ -350,7 +351,7 @@ class ModelClient:
         if request.step not in steps:
             raise ModelRequestRefused(f"step {request.step} has no models.steps.{request.step}")
         block = steps[request.step]
-        route = block.get("route", "local")
+        route = "local" if request.route == "local" else block.get("route", "local")
         if route == "cloud":
             if not self._cloud_on or self._cloud_url is None:
                 raise ModelRequestRefused(
