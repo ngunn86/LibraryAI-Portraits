@@ -152,6 +152,13 @@ Phase 6's cards are built in the cloud like any other: their code, and tests tha
 - **Hand-made recordings** stand in for the sources while the workspace can't reach them; each fixture README lists what to check at the real recording.
 - **Load:** with many agents on two cores, timing-sensitive tests can flake (F-04's migration race). One rerun is allowed when the failure is clearly elsewhere; say so in the merge message.
 
+## Lessons from the milestone review's fixes (2026-12-10/11)
+
+- **Fix a review in batches, built like cards:** a batch is a set of findings with its own `Owns`; tests first, builder, fresh review, second look on fix commits, full suite before the merge. Batches that share a file, or whose changes meet in a test, go one after another (the triage lists the order).
+- **Licence and spend code get a second reviewer** even when the first signs off on the builder's report: four of fourteen batches had real problems after "done", two of them false accepts.
+- **Memory caps the parallelism:** about six agents running targeted tests plus one full suite on two cores and 7 GB. Builders and reviewers run their own and related tests; the conductor runs the full suite once per merge.
+- **Phase branches that were merged into each other confuse GitHub's merge check** (several merge bases read as a conflict, though git merges them cleanly). Before a milestone pull request is merged, merge `main` into its phase branch so it has one merge base.
+
 ## Planning rounds
 
 Notes-only changes (rulings, cards, decisions) go on `planning/<name>` and merge into `main` by Claude once written, since their decisions were made in chat; Claude says so in chat. Then merge `main` into the open phase branch, so the cards there match. Claude never pushes a card straight to `main`, never merges a milestone and never deploys; the owner can have any merge reverted.

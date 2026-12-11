@@ -22,12 +22,12 @@ Nexus Portraits is a **local Python tool on the owner's AI workstation** (D-75, 
 
 ## Where things stand
 
-**Phase 0: planning.** There is no code yet. Everything lives in `brain/`; the current state is in [brain/status.md](brain/status.md).
+**Phases 1–4 are built and on `main`** (2026-12-11): foundations, teachers and sources, imaging, and models, audited and fixed. The current state is in [brain/status.md](brain/status.md).
 
 - The **planning round of 2026-12-09** rewrote the plan for the owner's new direction (D-74..D-79): built by Claude, run on the workstation, packages pushed to the library, the nexus-ai app as the interface, Python, local models first.
 - The earlier planning (T-01..T-23, D-01..D-61, through [brain/tracker.md](brain/tracker.md)) still stands where D-74..D-79 don't replace it: the sources, match rules, style, versions, checks, rights records and failure policy.
 - `prototype/` (Python, recipe 0.5.0) is the working recipe. It is **moved into the package** in Phase 3, not ported.
-- **Next:** the owner reviews the round's proposals ([brain/open-questions.md](brain/open-questions.md)); then the **Phase 1 build** starts.
+- **Next:** the owner's second review round of `main`; then **Phase 5** (pipeline, delivery and the nexus-ai interface).
 
 ## Repo map
 
