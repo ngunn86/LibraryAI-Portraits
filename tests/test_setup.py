@@ -53,6 +53,13 @@ def test_f01_every_kind_of_name_lookup_is_refused(network_refused):
         socket.gethostbyaddr("1.1.1.1")
     with pytest.raises(network_refused):
         socket.getnameinfo(("1.1.1.1", 443), 0)
+    # Neon 1.7 (ruling 2026-12-10): loopback lookups need the `loopback` mark too.
+    with pytest.raises(network_refused):
+        socket.gethostbyname("localhost")
+
+
+@pytest.mark.loopback
+def test_f01_loopback_marked_test_looks_up_localhost():
     assert socket.gethostbyname("localhost").startswith("127.")
 
 
