@@ -14,6 +14,10 @@ from portraits.sources.wikidata import IdCheck, check_id, normalise_name
 from portraits.teachers.authors import AuthorRow, parse_authors
 from portraits.teachers.enrich import ENRICH_ERRORS, enrich_teacher, needs_enrichment
 
+# `ids_from` for a teacher whose list Wikidata id SRC-06a refused (Neon 2.6, *claude*): it isn't
+# stored, and the survey and pipeline skip the teacher until the owner fixes the list.
+REFUSED = "refused"
+
 # The list fields a sync writes; a change in any of them (the name aside) is an update.
 _LIST_FIELDS = ("aliases", "born", "died", "wikidata_qid", "lcnaf_id", "ids_from", "dates_from",
                 "key_works", "notes")
@@ -127,6 +131,10 @@ def sync_teachers(
                 else:
                     report.unchanged.append(teacher_id)
 
+            if not needs_enrichment(values):
+                # Neon 2.6: the list now gives what a suggestion offered; it's no longer waiting.
+                conn.execute("UPDATE teachers SET suggestion = NULL WHERE teacher_id = ?",
+                             (teacher_id,))
             if refused:
                 report.refused_ids.append({
                     "row": row.row, "teacher_id": teacher_id, "name": row.name,
@@ -141,7 +149,7 @@ def sync_teachers(
         for t in teachers:
             if t["on_list"] == 1 and t["teacher_id"] in held:
                 # Still active, but its row has a problem: it stays on the list as it was.
-                report.eligibility[t["teacher_id"]] = _eligibility(t, False)
+                report.eligibility[t["teacher_id"]] = _eligibility(t, t["ids_from"] == REFUSED)
             elif t["on_list"] == 1 and t["teacher_id"] not in matched:
                 conn.execute("UPDATE teachers SET on_list = 0 WHERE teacher_id = ?",
                              (t["teacher_id"],))
@@ -246,7 +254,8 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
         "died": row.died,
         "wikidata_qid": qid,
         "lcnaf_id": row.lcnaf_id,
-        "ids_from": "list" if qid or row.lcnaf_id else "none",
+        "ids_from": (REFUSED if check is not None and not check.accepted
+                     else "list" if qid or row.lcnaf_id else "none"),
         "dates_from": "list" if row.born is not None or row.died is not None else "none",
         "key_works": json.dumps(row.key_works, ensure_ascii=False),
         "notes": row.notes,  # owner-only (IN-05): stored, never read for matching
@@ -262,10 +271,12 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
         qid_holds = not row.wikidata_qid or (qid is not None and qid == old["wikidata_qid"])
         if (qid_holds and row.lcnaf_id in (None, old["lcnaf_id"])
                 and not (row.wikidata_qid and row.lcnaf_id) and years_hold
-                and old["ids_from"] not in (None, "list", "none")):
+                and old["ids_from"] not in (None, "list", "none", REFUSED)):
             for f in ("wikidata_qid", "lcnaf_id", "ids_from"):
                 values[f] = old[f]
-        if years_hold and old["dates_from"] not in (None, "list", "none"):
+        # A list giving both years gives its own (Neon 2.6), even the ones the tool found.
+        if (years_hold and not (row.born is not None and row.died is not None)
+                and old["dates_from"] not in (None, "list", "none")):
             for f in ("born", "died", "dates_from"):
                 values[f] = old[f]
     return values
