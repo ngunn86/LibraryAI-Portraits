@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +34,9 @@ COMPARE_PROMPT = "compare.md"
 PROMPT_VERSION = "1"  # both prompts' own "v1"
 
 _PROMPTS = Path(__file__).resolve().parent / "prompts"
-# The owner's three examples live in the checkout, as the YuNet model does (F-12).
-_TARGETS = Path(__file__).resolve().parents[3] / "design" / "portraits" / "targets"
+# Byte-for-byte copies of design/portraits/targets/, shipped as package data (Neon 4.4)
+_TARGETS_PACKAGE = "portraits.models"
+_TARGETS_DIR = "targets"
 
 _CRITERION_SCHEMA: dict = {
     "type": "object",
@@ -144,17 +146,21 @@ def _page_png(ctx: Any, rgba: np.ndarray) -> bytes:
     return model_image(Picture(rgb=rgb), _max_px(ctx))
 
 
-def _target_rgba(path: Path) -> np.ndarray:
-    pic = decode_image(path.read_bytes())
+def _target_rgba(data: bytes) -> np.ndarray:
+    pic = decode_image(data)
     alpha = pic.alpha if pic.alpha is not None else np.full(pic.rgb.shape[:2], 255, np.uint8)
     return np.dstack([pic.rgb, alpha])
 
 
 def _examples(ctx: Any) -> list[bytes]:
-    paths = sorted(_TARGETS.glob("*.png"))
-    if len(paths) != 3:
-        raise FileNotFoundError(f"expected the owner's three examples in {_TARGETS}")
-    return [_page_png(ctx, _target_rgba(p)) for p in paths]
+    folder = files(_TARGETS_PACKAGE) / _TARGETS_DIR
+    found = folder.iterdir() if folder.is_dir() else []
+    pngs = sorted((t for t in found if t.name.endswith(".png")), key=lambda t: t.name)
+    if len(pngs) != 3:
+        raise FileNotFoundError(
+            f"expected the owner's three examples in {_TARGETS_PACKAGE}/{_TARGETS_DIR}"
+        )
+    return [_page_png(ctx, _target_rgba(t.read_bytes())) for t in pngs]
 
 
 def _original_png(ctx: Any, original: bytes) -> bytes:
@@ -185,6 +191,13 @@ def _family_and_model(ctx: Any, copy_model: str | None) -> tuple[str | None, str
     return family, None
 
 
+def _family_switch(ctx: Any, copy_model: str | None) -> tuple[str | None, str | None, str | None]:
+    """(image_family, model, route): the alternate is a local model, so a switch to it is also
+    routed locally, even when the step is routed to the cloud (Neon 4.4)."""
+    family, model = _family_and_model(ctx, copy_model)
+    return family, model, None if model is None else "local"
+
+
 # --- the draft check ------------------------------------------------------------------------
 
 
@@ -202,7 +215,7 @@ def draft_check(
         schema["properties"][NOTE_CRITERION] = copy.deepcopy(_CRITERION_SCHEMA)
         schema["required"] = [*CRITERIA, NOTE_CRITERION, "pass", "notes"]
         text += _note_text(opts.note)
-    family, model = _family_and_model(ctx, opts.copy_model)
+    family, model, route = _family_switch(ctx, opts.copy_model)
 
     images = [_original_png(ctx, original), _page_png(ctx, draft), *_examples(ctx)]
     answer = ctx.models.call_json(
@@ -219,6 +232,7 @@ def draft_check(
             note=opts.note or None,
             image_family=family,
             model=model,
+            route=route,
         )
     )
     parsed = answer.parsed
