@@ -29,7 +29,7 @@ rest is the test author's plainest choice, following F-09's tests where they fix
     `creator`, `date`, `licence`, `licence_kind`, `licence_url`, `item_url`, plus `teacher_name`
     from `wellcome_candidates`; None, like the licence fields, when held or refused);
   - IIIF (Image API 2; the service base is the `info.json` link without `/info.json`):
-    `file_url` is `<base>/full/full/0/default.jpg`; `preview_url` is
+    `file_url` is `<base>/full/max/0/default.jpg`; `preview_url` is
     `<base>/full/!1600,1600/0/default.jpg`; `width`, `height` are `info.json`'s; `preview_width`
     and `preview_height` are the full size scaled to fit 1,600 x 1,600, never enlarged (the short
     side rounded either way); `mime` `"image/jpeg"`, `format` `"jpeg"`; `bytes` None (nothing is
