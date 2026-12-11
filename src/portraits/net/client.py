@@ -373,7 +373,14 @@ class HttpClient:
         resp = self.get(url, headers=headers)
         if not resp.ok:
             raise HttpStatusError(resp.url, resp.status)
-        return resp.json()
+        if _is_captcha(resp):  # still a CAPTCHA page after the retries (SRC-09)
+            raise HttpStatusError(url, resp.status)
+        try:
+            return resp.json()
+        except ValueError:
+            if "text/html" in resp.headers.get("content-type", "").lower():
+                raise HttpStatusError(url, resp.status) from None  # an HTML page, not an answer
+            raise
 
     def post_json(self, url: str, body: Any, *, headers: Mapping[str, str] | None = None) -> Any:
         """Send once: never cached, never retried, redirects not followed."""
