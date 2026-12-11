@@ -977,6 +977,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Phase: 4
 - Goal: Fix what Phase 4's gate and reviews found across cards (queued 2026-12-10; built after the milestone review's triage, with its findings). Main example: a same-photo check or a note's kind routed to the cloud carries the run's id, so it is checked against the night's and teacher's caps and its local time counts toward the run's worker-card budget. Failure example: such a call without a run is refused, never sent unchecked. Also: trial and side-by-side compare calls are charged to their own budgets; F-04's two-connection migration test gets a generous busy timeout.
 - Covers: RUN-04, RUN-15
+- Built: inside batch B4c of Neon's fixes (2026-12-10; the F-04 race by B1b), merged into `phase/4-models` (3684eb1).
 - Defers: none
 - Depends on: F-43, F-57, F-21
 - Owner input: none

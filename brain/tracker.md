@@ -654,3 +654,6 @@ Topics within a stage can move in parallel when they don't depend on each other.
 - **2026-12-10.** **Build: Phases 1–4 merged on their phase branches** (38 cards, gates F-53, F-54, F-16, F-55; F-61 cleanup added; F-62 queued). Notes and review packets in `reviews/phase-1..4*.md`.
 
   Next: the owner's milestone review (Gemini Neon), then Phase 5.
+- **2026-12-10 (night).** **Neon's audit fixed:** 14 batches merged into the phase branches (F-62 folded into B4c); phase/4 1,681 passing. See `reviews/phases-1-4-gemini-triage.md`.
+
+  Next: the owner merges the four milestone pull requests (1, 2, 3, 4), then Phase 5.
