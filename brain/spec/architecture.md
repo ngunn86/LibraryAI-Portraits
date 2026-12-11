@@ -85,7 +85,7 @@ System/                                      nightly database copies, run report
 ```
 
 **Network egress** (nftables, per account, IPv4 and IPv6; AI-Workstation `brain/security.md`; O-18). The firewall allows the `portraits` account only:
-- the sources: `www.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org`, `www.loc.gov`, `loc.gov`, `tile.loc.gov`, `id.loc.gov`, `api.wellcomecollection.org`, `iiif.wellcomecollection.org`;
+- the sources: `www.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`, `www.loc.gov`, `loc.gov`, `tile.loc.gov`, `id.loc.gov`, `api.wellcomecollection.org`, `iiif.wellcomecollection.org`;
 - `api.github.com` (the teacher list, IN-12);
 - the library's API host, for the decisions poll (Rev1 plans `library.newthoughtnexus.net`, *to verify*; setting `library.api_base`, overridden by `LIBRARY_API_URL`);
 - `openrouter.ai`, only while `models.cloud.enabled` is on;
@@ -197,7 +197,7 @@ restore/cloud_edit.py      edit_in_cloud: the OpenRouter image model, last resor
 models/client.py     ModelRequest, ModelAnswer, ModelClient (call_json, call_image), make_model_client (F-17)
 models/stub.py       stub_model_client, for every later card's tests (F-17)
 models/ledger.py     record_spend, record_time, check_caps, check_time, CapReached, TimeBudgetReached (F-17)
-models/prompts/*.md  precheck.md (F-18), enhance_keyed.md (F-19), draftcheck.md and compare.md (F-21),
+models/prompts/*.md  precheck.md (F-18), enhance.md v2 (F-19; no green background), draftcheck.md and compare.md (F-21),
                      same_photo.md (F-43), note_kind.md (F-57), copied from prototype/prompts/
 models/precheck.py   precheck, PRECHECK_SCHEMA (F-18)
 models/draft_check.py   draft_check, compare_with_target (F-21)
@@ -256,7 +256,7 @@ teacher (synced from authors.csv; id and dates checked or found, IN-12, IN-13)
       damage below restore.edit_fallback.damage_threshold, first attempt, no note:
         LOCAL CHAIN: scratch clean-up (code) → Real-ESRGAN → back to working size
       heavy damage, a remake, a try_again note, or the chain's matte failing PIP-19:
-        EDIT FALLBACK: Qwen-Image-Edit-2511 through ComfyUI (prompt enhance_keyed.md)
+        EDIT FALLBACK: Qwen-Image-Edit-2511 through ComfyUI (prompt enhance.md v2)
       the edit fallback unavailable or refused, and the cloud switched on:
         CLOUD EDIT (OpenRouter), under the caps
   → align + drift check (the prototype's align_enhanced, drift inside the inner face)

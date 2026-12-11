@@ -82,7 +82,7 @@ The log lives in the tool's SQLite database on the workstation (T-07, [architect
 
   | Source | Hosts |
   |---|---|
-  | Wikidata and Commons | `www.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org` (files and thumbnails) |
+  | Wikidata and Commons | `www.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org` (files and thumbnails), `thumb.wikimedia.org` (Commons' preview links) |
   | Library of Congress | `www.loc.gov`, `loc.gov`, `tile.loc.gov` (images), `id.loc.gov` (the name authority) |
   | Wellcome | `api.wellcomecollection.org`, `iiif.wellcomecollection.org` (images) |
 
