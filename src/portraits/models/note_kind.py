@@ -50,9 +50,12 @@ def _prompt_body() -> str:
     return "\n".join(lines[cut + 1 :]).strip() + "\n"
 
 
-def classify_note(ctx: Any, note: str | None) -> NoteKind:
+def classify_note(
+    ctx: Any, note: str | None, *, run_id: int | None = None, teacher_id: str | None = None
+) -> NoteKind:
     """What a `try_again` note asks for. An empty note is a plain try again: `restoration`,
-    with no model call. Model errors are not caught here."""
+    with no model call. `run_id` and `teacher_id` go into the request, for the time budget and
+    caps (F-62). Model errors are not caught here."""
     note = (note or "").strip()
     if not note:
         return NoteKind(NoteKindName.RESTORATION, "try again")
@@ -63,6 +66,8 @@ def classify_note(ctx: Any, note: str | None) -> NoteKind:
         text=f"{note}\n\n{_prompt_body()}",
         schema=NOTE_KIND_SCHEMA,
         note=note,  # so the step cache keys on the note
+        teacher_id=teacher_id,
+        run_id=run_id,
     )
     parsed = ctx.models.call_json(request).parsed
     return NoteKind(NoteKindName(parsed["kind"]), str(parsed["summary"]))
