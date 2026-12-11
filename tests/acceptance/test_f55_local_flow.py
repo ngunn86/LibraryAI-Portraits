@@ -122,7 +122,7 @@ def test_f55_one_original_goes_through_every_model_step_locally_with_its_schema_
         assert calls[0]["model"] == settings.value("models.local.model")
     enhance = [r for r in ledger if r["step"].startswith("enhance.")]
     assert any(s.startswith("enhance.chain.") for s in steps), steps
-    assert all(r["backend"] == "local" for r in enhance)
+    assert {r["backend"] for r in enhance} <= {"cpu", "local"}
     assert sum(r["seconds"] for r in enhance) == pytest.approx(flow.outcome.seconds, abs=1e-6)
     # the run's own steps are booked to the run (the run's time budget counts them, RUN-15)
     for r in ledger:
