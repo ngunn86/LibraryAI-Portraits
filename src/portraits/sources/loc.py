@@ -253,9 +253,9 @@ def _candidate(
 
 
 def _files(data: dict) -> tuple[list[dict], str | None]:
-    """The image files of `resources[0].files[0]` and the IIIF `info` link, if any. Entries
-    with an `info` link (the IIIF service) count as files only when there are no plain image
-    files, so a sized plain file never needs `info.json` (Neon 2.5)."""
+    """The image files of `resources[0].files[0]` and the IIIF `info` link, if any. An entry
+    with an `info` link (the IIIF service) and its own size is a file like any; an unsized one
+    counts only when there is no other file, so sized files never need `info.json` (Neon 2.5)."""
     try:
         entries = data["resources"][0]["files"][0]
     except (KeyError, IndexError, TypeError):
@@ -271,7 +271,9 @@ def _files(data: dict) -> tuple[list[dict], str | None]:
             info = str(entry["info"])
             info_url = info_url or info
             url = entry.get("url") or info.removesuffix("/info.json") + "/full/max/0/default.jpg"
-            iiif.append(_file(entry, url, mime if mime.startswith("image/") else "image/jpeg"))
+            f = _file(entry, url, mime if mime.startswith("image/") else "image/jpeg")
+            # a sized IIIF entry competes with the plain files (they may be thumbnails)
+            (files if f["width"] and f["height"] else iiif).append(f)
         elif mime.startswith("image/") and entry.get("url"):
             files.append(_file(entry, entry["url"], mime))
     return files or iiif, info_url
