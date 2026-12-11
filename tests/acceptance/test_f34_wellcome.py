@@ -226,7 +226,7 @@ def test_f34_a_record_whose_subject_carries_the_teachers_loc_name_id_becomes_a_t
         "Public Domain Mark."
     )
     assert c.raw_record["id"] == Q_ID_SUBJECT
-    assert c.file_url == IIIF + "V9934001/full/full/0/default.jpg"
+    assert c.file_url == IIIF + "V9934001/full/max/0/default.jpg"
     assert transport.unmatched == []
 
 
@@ -425,7 +425,7 @@ def test_f34_the_iiif_links_for_the_full_size_and_for_a_preview_at_most_1600_px_
 ):
     c = _by_id(wellcome.wellcome_candidates(client, teacher))[work_id]
     base = IIIF + iiif_id
-    assert c.file_url == base + "/full/full/0/default.jpg"
+    assert c.file_url == base + "/full/max/0/default.jpg"
     assert c.preview_url == base + "/full/!1600,1600/0/default.jpg"
     assert (c.width, c.height) == full
     pw, ph = preview
@@ -474,7 +474,7 @@ def test_f34_fetch_by_id_reads_one_work_by_its_wellcome_id_with_its_licence_clas
     assert c.creator == "Henri Manuel (Firm)"
     assert c.date == "1925"
     assert c.credit == _expected_credit(c)
-    assert c.file_url == IIIF + "V9934012/full/full/0/default.jpg"
+    assert c.file_url == IIIF + "V9934012/full/max/0/default.jpg"
     assert (c.width, c.height) == (2000, 2000)
     assert c.raw_record["id"] == C_NO_ACCENTS
     # one work, read by its id: no search
