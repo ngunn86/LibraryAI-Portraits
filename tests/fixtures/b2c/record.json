@@ -1,0 +1,25 @@
+{
+ "card": "B2C",
+ "made": "by hand (2026-12-10), for Neon's findings 2.2 and 2.8: the sources aren't reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002201&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900002201&srnamespace=0&srlimit=50",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002901|Q9900002902&props=labels&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Nona Brooks&language=en&type=item&limit=50",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002101&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900002101&srnamespace=0&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900002101&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore old name.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore old name.jpg",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore 1920.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles Fillmore 1920.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore NonFree.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore personality.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore clean.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore 1920.jpg",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles Fillmore 1920.jpg",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore NonFree.jpg",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore personality.jpg",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore clean.jpg"
+ ]
+}

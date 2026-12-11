@@ -1,0 +1,41 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins 1888.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99102": {
+     "pageid": 99102,
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins 1888.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 700000,
+       "width": 1600,
+       "height": 2000,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/8/89/Emma_Curtis_Hopkins_1888.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Emma_Curtis_Hopkins_1888.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99102",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Emma Curtis Hopkins 1888",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

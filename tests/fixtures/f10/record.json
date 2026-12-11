@@ -1,0 +1,24 @@
+{
+ "card": "F-10",
+ "made": "by hand (2026-12-09): www.loc.gov and tile.loc.gov were not reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.loc.gov/photos/?q=Charles Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+  "https://www.loc.gov/photos/?q=Charles Sherlock Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+  "https://www.loc.gov/item/9990001001/?fo=json",
+  "https://www.loc.gov/item/9990001002/?fo=json",
+  "https://www.loc.gov/item/9990001003/?fo=json",
+  "https://www.loc.gov/item/9990001004/?fo=json",
+  "https://www.loc.gov/item/9990001005/?fo=json",
+  "https://www.loc.gov/item/9990001006/?fo=json",
+  "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99006/info.json",
+  "https://www.loc.gov/photos/?q=Emma Curtis Hopkins&fo=json&c=25&fa=partof:prints and photographs division",
+  "https://www.loc.gov/item/9990001011/?fo=json",
+  "https://www.loc.gov/item/9990001012/?fo=json",
+  "https://www.loc.gov/item/9990001013/?fo=json",
+  "https://www.loc.gov/photos/?q=Emile Coue&fo=json&c=25&fa=partof:prints and photographs division",
+  "https://www.loc.gov/item/9990001021/?fo=json",
+  "https://www.loc.gov/item/9990001099/?fo=json",
+  "https://www.loc.gov/item/9990009999/?fo=json"
+ ],
+ "traps": []
+}

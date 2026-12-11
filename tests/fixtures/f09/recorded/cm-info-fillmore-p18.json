@@ -1,0 +1,65 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99001": {
+     "pageid": 99001,
+     "ns": 6,
+     "title": "File:Charles Fillmore.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 1234567,
+       "width": 2400,
+       "height": 3000,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Charles_Fillmore.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99001",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "<a href=\"//commons.wikimedia.org/wiki/Creator:Fred_Hartsook\" title=\"Creator:Fred Hartsook\">Fred Hartsook</a>",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "c. 1910",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "pd",
+         "source": "commons-desc-page"
+        },
+        "Copyrighted": {
+         "value": "False",
+         "source": "commons-desc-page"
+        },
+        "UsageTerms": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        },
+        "Credit": {
+         "value": "Unity Archives",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

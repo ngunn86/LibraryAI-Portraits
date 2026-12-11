@@ -1,0 +1,16 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003804&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 0
+   },
+   "search": []
+  }
+ }
+}

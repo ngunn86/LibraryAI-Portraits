@@ -1,0 +1,23 @@
+{
+ "card": "F-38",
+ "made": "by hand (2026-12-09): www.wikidata.org and commons.wikimedia.org were not reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003801&props=labels|aliases|claims&languages=en|mul",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003801&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore 1910.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles Fillmore 1910.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore at his desk.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles and Myrtle Fillmore 1890s.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore NC.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore Christian Healing.pdf&redirects=1",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003802&props=labels|aliases|claims&languages=en|mul",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003802&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins portrait.jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins 1888 BY-SA-1.jpg&redirects=1",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003803&props=labels|aliases|claims&languages=en|mul",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003803&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Ralph Waldo Trine 1900.jpg&redirects=1",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003804&props=labels|aliases|claims&languages=en|mul",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003804&srnamespace=6&srlimit=50"
+ ]
+}

@@ -85,16 +85,20 @@ def test_f01_loopback_is_refused_without_the_mark(network_refused):
 @pytest.mark.loopback
 def test_f01_loopback_marked_test_reaches_127_0_0_1():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.settimeout(5)  # so the stand-in server can't wait forever if nobody connects
     server.bind(("127.0.0.1", 0))
     server.listen(1)
     port = server.getsockname()[1]
 
     def answer():
-        conn, _ = server.accept()
+        try:
+            conn, _ = server.accept()
+        except OSError:  # timed out or closed: the client's side reports the failure
+            return
         with conn:
             conn.sendall(conn.recv(16).upper())
 
-    t = threading.Thread(target=answer)
+    t = threading.Thread(target=answer, daemon=True)
     t.start()
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=5) as c:

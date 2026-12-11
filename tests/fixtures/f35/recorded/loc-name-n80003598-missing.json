@@ -1,0 +1,10 @@
+{
+ "url": "https://id.loc.gov/authorities/names/n80003598.json",
+ "status": 404,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "message": "404 Not Found"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:No such portrait.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "-1": {
+     "ns": 6,
+     "title": "File:No such portrait.jpg",
+     "missing": "",
+     "imagerepository": ""
+    }
+   }
+  }
+ }
+}

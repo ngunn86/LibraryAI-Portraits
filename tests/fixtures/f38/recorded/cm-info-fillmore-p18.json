@@ -1,0 +1,49 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore 1910.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98001": {
+     "pageid": 98001,
+     "ns": 6,
+     "title": "File:Charles Fillmore 1910.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 1534567,
+       "width": 2400,
+       "height": 3000,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Charles_Fillmore_1910.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_1910.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98001",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Fred Hartsook",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "c. 1910",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

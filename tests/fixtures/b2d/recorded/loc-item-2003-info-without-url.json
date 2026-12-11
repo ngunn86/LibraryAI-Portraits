@@ -1,0 +1,42 @@
+{
+ "url": "https://www.loc.gov/item/9990002003/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990002003/",
+   "title": "Charles Fillmore, profile",
+   "date": "1900",
+   "subject_headings": [
+    "Fillmore, Charles, 1854-1948."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "contributor_names": [
+    "Hartsook, Fred, photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.9990002003/",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "info": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99100:3x99103/info.json"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

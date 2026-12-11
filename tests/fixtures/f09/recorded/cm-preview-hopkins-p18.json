@@ -1,0 +1,31 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=960&titles=File:Emma Curtis Hopkins.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99101": {
+     "pageid": 99101,
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Emma_Curtis_Hopkins.jpg/960px-Emma_Curtis_Hopkins.jpg",
+       "thumbwidth": 960,
+       "thumbheight": 1280,
+       "responsiveUrls": {},
+       "url": "https://upload.wikimedia.org/wikipedia/commons/7/78/Emma_Curtis_Hopkins.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Emma_Curtis_Hopkins.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99101"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

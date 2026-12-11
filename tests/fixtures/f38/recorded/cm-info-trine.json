@@ -1,0 +1,49 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Ralph Waldo Trine 1900.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98201": {
+     "pageid": 98201,
+     "ns": 6,
+     "title": "File:Ralph Waldo Trine 1900.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 380000,
+       "width": 1100,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Ralph_Waldo_Trine_1900.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Ralph_Waldo_Trine_1900.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98201",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Ralph Waldo Trine",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown photographer",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "c. 1900",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
