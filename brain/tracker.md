@@ -651,3 +651,9 @@ Topics within a stage can move in parallel when they don't depend on each other.
 - **2026-12-09.** **New direction** (D-74..D-79): Claude builds with Rev1's process (harness out, T-27 withdrawn); the tool runs locally on the AI workstation from the nexus-ai app (T-01 re-decided); portraits go out as delivery packages through the books' intake bucket and decisions come back by polling an outbox (T-08 re-decided); Python (D-78, proposed; T-23); local models first (D-79, proposed; T-18 extended). Requirements, architecture v3, contracts, build plan, playbook and the 53 cards (draft 6; T-24, T-25 redone) rewritten; hand-offs for Rev1 and the workstation written.
 
   Next: the owner answers Q-29..Q-33 and relays the two hand-offs; then the Phase 1 build.
+- **2026-12-10.** **Build: Phases 1–4 merged on their phase branches** (38 cards, gates F-53, F-54, F-16, F-55; F-61 cleanup added; F-62 queued). Notes and review packets in `reviews/phase-1..4*.md`.
+
+  Next: the owner's milestone review (Gemini Neon), then Phase 5.
+- **2026-12-10 (night).** **Neon's audit fixed:** 14 batches merged into the phase branches (F-62 folded into B4c); phase/4 1,681 passing. See `reviews/phases-1-4-gemini-triage.md`.
+
+  Next: the owner merges the four milestone pull requests (1, 2, 3, 4), then Phase 5.

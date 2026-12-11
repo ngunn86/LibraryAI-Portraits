@@ -81,25 +81,26 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 | 33 | F-21 | Draft check and compare-with-target | 4 | F-17, F-15, F-41 | none | none | no | 1 |
 | 34 | F-43 | Same-photograph tie-break | 4 | F-17, F-42 | none | none | no | 1 |
 | 35 | F-57 | Note kind | 4 | F-17 | none | none | no | 1 |
-| 36 | F-55 | Phase 4 gate | 4 | F-18, F-19, F-21, F-43, F-57 | none | none | no | 1 |
-| 37 | F-11 | Candidates: gather, previews, group, order | 5 | F-09, F-32, F-37, F-42, F-43 | none | none | no | 1 |
-| 38 | F-24 | Publishing a portrait locally | 5 | F-03, F-04, F-07, F-37, F-41 | none | none | no | 1 |
-| 39 | F-23 | One teacher end to end, and the failure policy | 5 | F-11, F-16, F-18, F-19, F-21, F-24 | none | none | no | 1 |
-| 40 | F-25 | Queue, schedule, turns on the worker card and run reports | 5 | F-23, F-31 | none | none | no | 1 |
-| 41 | F-48 | Later runs: better copies, turn-downs, corrections | 5 | F-23, F-25 | none | none | no | 1 |
-| 42 | F-58 | Delivery packages | 5 | F-03, F-24, F-25 | none | migration | no | 1 |
-| 43 | F-45 | The library's decisions and requests: poll and apply | 5 | F-03, F-09, F-23, F-25, F-57, F-58 | none | none | no | 1 |
-| 44 | F-05 | Library stand-in | 5 | F-03, F-45 | none | none | no | 1 |
-| 45 | F-28 | The trial and the side-by-side, offline | 5 | F-21, F-23, F-25, F-38, F-57 | none | migration | no | 1 |
-| 46 | F-59 | The nexus-ai interface | 5 | F-25, F-28, F-31, F-38, F-45, F-58 | none | none | no | 1 |
-| 47 | F-22 | Commands, `status` and `doctor` | 5 | F-17, F-19, F-45, F-59 | none | none | yes | 1 |
-| 48 | F-26 | End-to-end offline run | 5 | F-05, F-22, F-48 | none | none | no | 1 |
-| 49 | F-27 | First live run on the workstation | 6 | F-26 | O-9, O-10, O-16, O-17, O-18, O-19 | live (on the workstation) | no | 1 |
-| 50 | F-60 | Local versus cloud models, side by side | 6 | F-27 | O-4 | live (on the workstation); paid (≤ $10) | yes | 1 |
-| 51 | F-52 | The recipe trial | 6 | F-60 | none | live (on the workstation); paid (≤ $27) | no | 1 |
-| 52 | F-50 | The trial's winner in the settings | 6 | F-52 | none | none | no | 1 |
-| 53 | F-29 | The examples against the hand-made targets | 6 | F-50 | none | live (on the workstation); paid (≤ $3) | yes | 1 |
-| 54 | F-47 | First delivery and the schedule on | 6 | F-27, F-50 | O-11, O-15, O-19 | live (on the workstation); external write (packages shipped to the library's intake by the workstation); paid (the first pass, ≤ $100, only when the cloud fallback is on) | no | 1 |
+| 36 | F-62 | Phase 4 cleanup | 4 | F-43, F-57, F-21 | none | none | no | 1 |
+| 37 | F-55 | Phase 4 gate | 4 | F-18, F-19, F-21, F-43, F-57 | none | none | no | 1 |
+| 38 | F-11 | Candidates: gather, previews, group, order | 5 | F-09, F-32, F-37, F-42, F-43 | none | none | no | 1 |
+| 39 | F-24 | Publishing a portrait locally | 5 | F-03, F-04, F-07, F-37, F-41 | none | none | no | 1 |
+| 40 | F-23 | One teacher end to end, and the failure policy | 5 | F-11, F-16, F-18, F-19, F-21, F-24 | none | none | no | 1 |
+| 41 | F-25 | Queue, schedule, turns on the worker card and run reports | 5 | F-23, F-31 | none | none | no | 1 |
+| 42 | F-48 | Later runs: better copies, turn-downs, corrections | 5 | F-23, F-25 | none | none | no | 1 |
+| 43 | F-58 | Delivery packages | 5 | F-03, F-24, F-25 | none | migration | no | 1 |
+| 44 | F-45 | The library's decisions and requests: poll and apply | 5 | F-03, F-09, F-23, F-25, F-57, F-58 | none | none | no | 1 |
+| 45 | F-05 | Library stand-in | 5 | F-03, F-45 | none | none | no | 1 |
+| 46 | F-28 | The trial and the side-by-side, offline | 5 | F-21, F-23, F-25, F-38, F-57 | none | migration | no | 1 |
+| 47 | F-59 | The nexus-ai interface | 5 | F-25, F-28, F-31, F-38, F-45, F-58 | none | none | no | 1 |
+| 48 | F-22 | Commands, `status` and `doctor` | 5 | F-17, F-19, F-45, F-59 | none | none | yes | 1 |
+| 49 | F-26 | End-to-end offline run | 5 | F-05, F-22, F-48 | none | none | no | 1 |
+| 50 | F-27 | First live run on the workstation | 6 | F-26 | O-9, O-10, O-16, O-17, O-18, O-19 | live (on the workstation) | no | 1 |
+| 51 | F-60 | Local versus cloud models, side by side | 6 | F-27 | O-4 | live (on the workstation); paid (≤ $10) | yes | 1 |
+| 52 | F-52 | The recipe trial | 6 | F-60 | none | live (on the workstation); paid (≤ $27) | no | 1 |
+| 53 | F-50 | The trial's winner in the settings | 6 | F-52 | none | none | no | 1 |
+| 54 | F-29 | The examples against the hand-made targets | 6 | F-50 | none | live (on the workstation); paid (≤ $3) | yes | 1 |
+| 55 | F-47 | First delivery and the schedule on | 6 | F-27, F-50 | O-11, O-15, O-19 | live (on the workstation); external write (packages shipped to the library's intake by the workstation); paid (the first pass, ≤ $100, only when the cloud fallback is on) | no | 1 |
 | — | F-36 | ~~Deploys and the health check~~ | — | — | — | — | — | *withdrawn* (D-75) |
 | — | F-49 | ~~Jobs started over the web~~ | — | — | — | — | — | *withdrawn* (D-75) |
 | — | F-44 | ~~API: reads, change feed, files, keys~~ | — | — | — | — | — | *withdrawn* (D-76) |
@@ -971,6 +972,24 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Parkable: no
 - Size: S
 
+
+### F-62: Phase 4 cleanup
+- Phase: 4
+- Goal: Fix what Phase 4's gate and reviews found across cards (queued 2026-12-10; built after the milestone review's triage, with its findings). Main example: a same-photo check or a note's kind routed to the cloud carries the run's id, so it is checked against the night's and teacher's caps and its local time counts toward the run's worker-card budget. Failure example: such a call without a run is refused, never sent unchecked. Also: trial and side-by-side compare calls are charged to their own budgets; F-04's two-connection migration test gets a generous busy timeout.
+- Covers: RUN-04, RUN-15
+- Built: inside batch B4c of Neon's fixes (2026-12-10; the F-04 race by B1b), merged into `phase/4-models` (3684eb1).
+- Defers: none
+- Depends on: F-43, F-57, F-21
+- Owner input: none
+- Owns: `src/portraits/models/same_photo_check.py`, `src/portraits/models/note_kind.py`, `src/portraits/models/draft_check.py`, `tests/unit/test_f04_records.py`
+- Reads: `brain/spec/requirements.md` RUN-04, RUN-15; `brain/rulings.md`; `brain/reviews/phase-4-notes.md`
+- Checks:
+  - blocking: F-62 a same-photo check and a note's kind pass the run's id and teacher's id into their model requests, and their local time is booked against the run
+  - blocking: F-62 a compare call made for the trial or the side-by-side is charged to that budget
+- Test data: none
+- Side effects: none
+- Parkable: no
+- Size: S
 
 ### F-55: Phase 4 gate
 - Phase: 4
