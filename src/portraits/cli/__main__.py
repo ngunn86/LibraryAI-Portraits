@@ -7,10 +7,12 @@ import contextlib
 import importlib
 import json
 import logging
+import os
 import pkgutil
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 EXIT_OK = 0
@@ -141,12 +143,28 @@ def not_built_ctx() -> Any:
     raise NotBuilt("the context")
 
 
+def _secrets_file() -> Path | None:
+    """The secrets file as `load_settings` finds it: $PORTRAITS_ENV_FILE, else `paths.env_file`
+    from the local settings file; None (the default file) when the settings can't be read."""
+    import copy
+
+    from portraits import config
+
+    try:
+        data = copy.deepcopy(config._COMMITTED)
+        config._apply_local(data, config._local_file(None))
+        env_file = os.environ.get("PORTRAITS_ENV_FILE") or data["paths"]["env_file"]
+    except Exception:  # noqa: BLE001 - a broken settings file still leaves the default to mask
+        return None
+    return Path(env_file) if isinstance(env_file, str) and env_file else None
+
+
 def _scrub(text: str) -> str:
     """`text` with every secret the secrets file holds masked (IN-11): errors can quote them."""
     try:
         from portraits.config import SECRET_NAMES, read_env
 
-        env = read_env()
+        env = read_env(_secrets_file())
         values = [v for v in (env.get(n) for n in SECRET_NAMES) if v]
     except Exception:  # noqa: BLE001 - an unreadable secrets file holds nothing to mask here
         return text
