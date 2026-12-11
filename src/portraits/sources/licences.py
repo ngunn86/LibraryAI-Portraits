@@ -59,14 +59,35 @@ def _normalise(text: str) -> str:
     return re.sub(r"[^a-z0-9.]+", " ", text.lower()).strip()
 
 
-# Ruling (2026-12-09): a public domain statement negated or hedged in its own clause is refused.
+# Ruling (2026-12-09): a public domain statement negated or hedged in its own clause is refused;
+# Neon 2.3: after the words too ("status unknown", "in Canada, not in the US").
 _NEGATION_OR_HEDGE = re.compile(
-    r"\b(?:not|no longer|never|non|neither|cannot|\w+n['\u2019 ]t"
+    r"\b(?:not|no longer|never|non|neither|cannot|outside|\w+n['\u2019 ]t"
     r"|may be|might be|possibly|probably|unlikely)\b"
+)
+_NEGATION_OR_HEDGE_AFTER = re.compile(
+    r"\b(?:not|no longer|never|cannot|outside|except|only in|unknown|unverified|uncertain"
+    r"|unclear|disputed|\w+n['\u2019 ]t|may be|might be|possibly|probably|unlikely)\b"
 )
 _PUBLIC_DOMAIN = re.compile(r"\bpublic[\s-]+domain\b")
 # A clause ends at ";" or at ". ", but not after a one-letter abbreviation ("U.S. public domain").
 _CLAUSE_END = re.compile(r"(?<!\b\w)\.\s|;")
+
+# Neon 2.3: public domain is taken only from these tokens (Commons' safe PD- templates, the
+# public domain mark); any other PD-* token (PD-not-US, PD-unknown, PD-disputed) is refused.
+_SAFE_PD_TOKENS = frozenset(
+    {
+        "pd", "pd-us", "pd-old", "pd-old-70", "pd-old-100", "pd-1923", "pd-us-expired",
+        "pd-usgov", "pd-art", "pd-self", "pdm",
+    }
+)
+_PD_TOKEN = re.compile(r"(?<![\w-])pdm?(?:-[a-z0-9]+)*(?![\w-])")
+
+# LoC's pointer to its general rights page: "Restrictions" in its title is not a restriction.
+_LOC_BOILERPLATE = re.compile(
+    r"for (?:general )?information,?\s+see,?\s+['\"\u2018\u201c]?copyright and other "
+    r"restrictions(?:\.{3}|\u2026)?['\"\u2019\u201d]?\s*\(?\s*https?://(?:www\.)?loc\.gov/[^\s)]*\s*\)?"
+)
 
 
 def _negated_public_domain(lowered: str) -> bool:
@@ -77,6 +98,8 @@ def _negated_public_domain(lowered: str) -> bool:
             continue
         if _NEGATION_OR_HEDGE.search(clause[: found.start()]):
             return True
+        if _NEGATION_OR_HEDGE_AFTER.search(clause[found.end() :]):
+            return True
         if re.search(r"\bpublic[\s-]+domain\s*:\s*no\b", clause):
             return True
     return False
@@ -86,42 +109,60 @@ def _refused(reason: str) -> _One:
     return _One(_REFUSED_RANK, None, reason)
 
 
+def _refusal(text: str, lowered: str) -> str | None:
+    """Why a statement is refused outright, or None (run on the whole statement, and on whatever
+    follows LoC's tier 1 phrase)."""
+    if re.search(r"\b(?:privacy|publicity|personality)\b", text):
+        return "names privacy, publicity or personality rights"
+    if re.search(r"\bnc\b|non ?commercial", text):
+        return "a NonCommercial (NC) licence"
+    if re.search(r"\bnd\b|no ?deriv", text):
+        return "a NoDerivatives (ND) licence"
+    if "fair use" in text:
+        return "fair use"
+    if re.search(r"\bnon free\b", text):
+        return "non-free"
+    if "rights status not evaluated" in text:
+        return "the LoC's rights status not evaluated"
+    if "restrict" in text:
+        return "the rights statement carries a restriction"
+    # "No renewal in Copyright office" (an LoC note) is not "in copyright".
+    if "all rights reserved" in text or re.search(r"\bin copyright\b(?! office)", text):
+        return "in copyright"
+    if re.search(r"\bgfdl\b|gnu free documentation", text):
+        return "GFDL alone"
+    if _negated_public_domain(lowered):
+        return "negates or hedges its public domain statement"
+    return None
+
+
 def _classify_one(statement: str) -> _One:
     """Classify a single rights statement."""
-    text = _normalise(statement)
-    if not text:
+    if not _normalise(statement):
         return _refused("no rights given")
+    lowered = _LOC_BOILERPLATE.sub(" ", statement.strip().lower())
+    text = _normalise(lowered)
 
-    # The LoC's tier 1 phrase, as long as nothing after it adds a restriction.
-    lowered = statement.strip().lower()
+    # The LoC's tier 1 phrase, as long as nothing after it is refused.
     if lowered.startswith(_NKR):
-        if "restrict" in lowered[len(_NKR):]:
-            return _refused("the rights advisory carries a restriction")
+        rest = lowered[len(_NKR) :]
+        reason = _refusal(_normalise(rest), rest)
+        if reason:
+            return _refused(f"the rights advisory goes on: {reason}")
         return _One(0, "no_known_restrictions", None)
 
-    if re.search(r"\bnc\b|non ?commercial", text):
-        return _refused("a NonCommercial (NC) licence")
-    if re.search(r"\bnd\b|no ?deriv", text):
-        return _refused("a NoDerivatives (ND) licence")
-    if "fair use" in text:
-        return _refused("fair use")
-    if re.search(r"\bnon free\b", text):
-        return _refused("non-free")
-    if "rights status not evaluated" in text:
-        return _refused("the LoC's rights status not evaluated")
-    if "restrict" in text:
-        return _refused("the rights statement carries a restriction")
-    if "all rights reserved" in text or re.search(r"\bin copyright\b", text):
-        return _refused("in copyright")
-    if re.search(r"\bgfdl\b|gnu free documentation", text):
-        return _refused("GFDL alone")
+    reason = _refusal(text, lowered)
+    if reason:
+        return _refused(reason)
 
-    if _negated_public_domain(lowered):
-        return _refused("negates or hedges its public domain statement")
+    pd_tokens = _PD_TOKEN.findall(lowered)
+    unsafe = [t for t in pd_tokens if t not in _SAFE_PD_TOKENS]
+    if unsafe:
+        return _refused(f"a public domain mark the tool doesn't accept ({', '.join(unsafe)})")
 
     if re.search(r"\bcc0\b|\bcc zero\b", text):
         return _One(0, "cc0", None)
-    if re.search(r"\bpublic domain\b|^pd\b|\bpdm\b", text):
+    if pd_tokens or re.search(r"\bpublic domain\b", text):
         return _One(0, "public_domain", None)
 
     sa = re.search(r"\bcc by sa(?: (\d+(?:\.\d+)?))?", text)
@@ -145,17 +186,28 @@ def _classify_one(statement: str) -> _One:
 
 
 def classify_licence(evidence: RightsEvidence) -> LicenceVerdict:
-    """Classify a file's rights; a file under several licences takes the most open allowed one."""
+    """Classify a file's rights: several Commons licences are alternatives (the most open allowed
+    one wins), several LoC advisories all apply (any refused one refuses the file)."""
     raw = tuple(evidence.statements)
     if not raw:
         return LicenceVerdict("refused", None, None, None, "no rights given", raw)
 
-    results = [(_classify_one(s), s) for s in raw]
-    best, statement = min(results, key=lambda pair: pair[0].rank)  # min keeps the first of a tie
+    if evidence.source == "loc":
+        # Neon 2.3: an LoC item's advisories all apply at once; the least open one decides.
+        results = [(_classify_one(s), s) for s in raw if s.strip()]
+        if not results:
+            return LicenceVerdict("refused", None, None, None, "no rights given", raw)
+        best, statement = max(results, key=lambda pair: pair[0].rank)  # max keeps the first
+    else:
+        # A file under several licences (Commons): the most open allowed one.
+        results = [(_classify_one(s), s) for s in raw]
+        best, statement = min(results, key=lambda pair: pair[0].rank)  # min keeps the first
 
     if best.rank == _REFUSED_RANK:
         reasons = "; ".join(
-            f"{s.strip()!r}: {one.reason}" if s.strip() else str(one.reason) for one, s in results
+            f"{s.strip()!r}: {one.reason}" if s.strip() else str(one.reason)
+            for one, s in results
+            if one.rank == _REFUSED_RANK
         )
         return LicenceVerdict("refused", None, None, None, f"refused: {reasons}", raw)
     if best.rank == _HELD_RANK:
