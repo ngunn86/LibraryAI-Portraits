@@ -290,7 +290,7 @@ class _Run:
             backend = self.onnx_backend if step in _ONNX_CHAIN_STEPS else CPU
             self.timer.add(f"chain.{step}", seconds, model=model, backend=backend)
         with self.timer.step("files"):
-            copy = result.enhanced
+            copy = result.copy  # used or not, kept for the record (PIP-13)
             png = _png(_to8(copy.rgb), "RGB") if copy is not None else None
             mask, mask_png = _mask_files(result.mask)
             enhanced = None
