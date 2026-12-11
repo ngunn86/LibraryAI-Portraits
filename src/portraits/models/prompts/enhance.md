@@ -1,4 +1,6 @@
-# enhance_keyed v1 (PIP-13 + PIP-03)
+# enhance v2 (PIP-25, PIP-13)
+
+v2 of the prototype's `prompts/enhance_keyed.md` (D-79, Neon 4.1): the same text without its flat background colour, since BiRefNet makes every cut-out (PIP-03); the background is kept natural, lightly cleaned, not replaced.
 
 Send: the descreened working region (the whole descreened original when it's 2,000 px or less; PIP-23), as an 8-bit sRGB PNG at most 1,600 px on the long side (PIP-22), then this text. Ask for the closest available aspect ratio to the original, and the largest output up to 2K.
 
@@ -21,4 +23,4 @@ Do not beautify, smooth skin, change age, open or close eyes, add teeth, add or 
 
 Render the person in black and white (neutral grey, no sepia or colour tint).
 
-Replace everything behind the person with one flat, solid, pure green (#00FF00): no gradient, shadow, glow, texture or border. Keep the outline of the hair and shoulders natural, and don't paint green into the hair. The person's edges must touch the green directly.
+Keep the background behind the person as it is in the original, natural and only lightly cleaned of the same marks: do not replace it with a flat colour, recolour, blur, brighten or extend it, and add nothing to it. Keep the outline of the hair and shoulders natural against it, with no halo, glow or sharpened edge.

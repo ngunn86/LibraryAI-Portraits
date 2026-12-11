@@ -28,7 +28,7 @@ from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, e
 
 ROUTES = ("local_chain", "edit_fallback", "cloud_edit")
 DAMAGE = {"none": 0, "light": 1, "heavy": 2}
-PROMPT_FILE = Path(__file__).resolve().parents[1] / "models" / "prompts" / "enhance_keyed.md"
+PROMPT_FILE = Path(__file__).resolve().parents[1] / "models" / "prompts" / "enhance.md"
 STEP = "enhance"
 # the cloud refusing or failing the request: "the cloud can't be used" for this attempt
 _CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
@@ -79,7 +79,7 @@ class CopyOutcome:
 
 
 def load_prompt() -> tuple[str, str]:
-    """(version, text to send): `enhance_keyed.md`'s version from its heading, and its body
+    """(version, text to send): `enhance.md`'s version from its heading, and its body
     after the first `---` line (the lines above it are notes for the sender)."""
     raw = PROMPT_FILE.read_text(encoding="utf-8")
     heading = raw.splitlines()[0]
