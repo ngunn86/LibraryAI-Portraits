@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import math
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -42,12 +43,14 @@ _CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswe
 @dataclass(frozen=True)
 class CopyOptions:
     """`attempt` (0 the first draft, 1+ a remake), a library `try_again` `note`, the pre-check's
-    `damage` (none, light, heavy) and, for the trial, a `force_route` (one of ROUTES)."""
+    `damage` (none, light, heavy), for the trial a `force_route` (one of ROUTES), and on a remake
+    the `previous_route` that made the failed draft (one of ROUTES, or None)."""
 
     attempt: int = 0
     note: str | None = None
     damage: str = "none"
     force_route: str | None = None
+    previous_route: str | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -365,7 +368,7 @@ class _Run:
                     prep.descreened, to_grey(copy), alignment, prep.box, prep.cell, recipe
                 )
             most = recipe["enhance_max_drift_cells"]
-            if drift > most:
+            if not math.isfinite(drift) or drift > most:
                 reason = (
                     f"local drift {drift:.2f} dot cells is above enhance_max_drift_cells {most}"
                 )
@@ -495,8 +498,9 @@ class _Run:
             failed = ", ".join(chain.limits.failed) if chain.limits else "no cut-out"
             self.tried.append(f"local_chain: the cut-out breaks PIP-19's limits ({failed})")
         refused: list[CopyOutcome] = []
-        for make in (self.edit_fallback, self.cloud_edit):
-            out = make()
+        makers = {"edit_fallback": self.edit_fallback, "cloud_edit": self.cloud_edit}
+        for name in _next_routes(opts):
+            out = makers[name]()
             if out is None:
                 continue
             if out.used:
@@ -533,29 +537,49 @@ class _Run:
         return replace(out, seconds=self.timer.total, cost_usd=self.cost)
 
 
+def _previous(opts: CopyOptions) -> str | None:
+    """The route that made the failed draft; it counts only on a remake."""
+    return opts.previous_route if opts.attempt >= 1 else None
+
+
+def _next_routes(opts: CopyOptions) -> tuple[str, ...]:
+    """The generative routes still open, in order: a remake never reruns the route that made the
+    failed draft, or one before it (PIP-10)."""
+    routes = ROUTES[1:]
+    previous = _previous(opts)
+    if previous in routes:
+        routes = routes[routes.index(previous) + 1 :]
+    return routes
+
+
 # --- the step cache -------------------------------------------------------------------------
 
 
 def _key(original, opts: CopyOptions, version: str, settings) -> str:
     threshold = int(settings.value("restore.edit_fallback.damage_threshold"))
     order = "edit-first" if DAMAGE[opts.damage] >= threshold else "chain-first"
-    # every model that can make the copy or its cut-out, so a changed one makes a new outcome
-    models = "|".join(
-        [
-            _model_name(settings, "restore.upscaler"),
-            _model_name(settings, "restore.matte"),
-            str(settings.value("restore.edit_fallback.model")),
-            str(settings.value("models.cloud.image_model")),
-        ]
-    )
+    if opts.force_route is not None:
+        routes: tuple[str, ...] = (opts.force_route,)
+    else:
+        routes = (("local_chain",) if opts.attempt < 1 else ()) + _next_routes(opts)
+    # only the models of the routes these options can take (RUN-03): a route that's off is
+    # left out too, since an outcome reached past a route that was off is never stored
+    models = [f"cutout={_model_name(settings, 'restore.matte')}"]
+    if "local_chain" in routes:
+        models.append(f"upscale={_model_name(settings, 'restore.upscaler')}")
+    if "edit_fallback" in routes and settings.value("restore.edit_fallback.enabled"):
+        models.append(f"edit={settings.value('restore.edit_fallback.model')}")
+    if "cloud_edit" in routes and settings.value("models.cloud.enabled"):
+        models.append(f"cloud={settings.value('models.cloud.image_model')}")
+    after = _previous(opts) or "-"
     return cache_key(
         [original.sha256],
         STEP,
-        models,
+        "|".join(models),
         version,
         opts.note or None,
         opts.attempt,
-        route=f"make_copy/{opts.force_route or 'auto'}/{order}/{WORKFLOW.name}",
+        route=f"make_copy/{opts.force_route or 'auto'}/{order}/after:{after}/{WORKFLOW.name}",
     )
 
 
@@ -647,11 +671,14 @@ def make_copy(ctx, original, opts: CopyOptions, *, upscaler=None, matter=None) -
 
     `original`: `rgb` (H x W x 3 uint8), `face`, `sha256`, `teacher_id`, `run_id`.
     `upscaler`, `matter`: F-56's adapters (built from settings when None, only if needed).
-    A second call for the same original, attempt and note gives the stored outcome and runs
-    nothing; an outcome reached after a route was off or unavailable isn't stored.
+    A second call for the same original, attempt, note and previous route gives the stored
+    outcome and runs nothing; an outcome reached after a route was off or unavailable isn't
+    stored.
     """
     if opts.damage not in DAMAGE:
         raise ValueError(f"damage must be one of {sorted(DAMAGE)}, not {opts.damage!r}")
+    if opts.previous_route is not None and opts.previous_route not in ROUTES:
+        raise ValueError(f"previous_route must be one of {ROUTES}, not {opts.previous_route!r}")
     run = _Run(ctx, original, opts, upscaler, matter)
     key = _key(original, opts, run.version, ctx.settings)
     hit = get_cached(ctx.db, key)
