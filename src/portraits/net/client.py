@@ -29,6 +29,10 @@ MAX_RETRIES = 4
 BACKOFF_BASE_S = 2.0
 BACKOFF_MAX_S = 300.0
 TIMEOUT_S = 60.0
+# the model servers (the local ones on loopback, and OpenRouter) get longer: a 31B vision model
+# reading five 1,600 px images, or a 2K cloud image, can take minutes (Neon 4.3)
+MODEL_TIMEOUT_S = 300.0
+MODEL_HOSTS = frozenset({"openrouter.ai"})
 
 # host -> pacing group in settings' sources.pacing (SRC-09)
 SOURCE_GROUPS: dict[str, str] = {
@@ -207,6 +211,11 @@ class _Allowlist:
         return host
 
 
+def _timeout_for(host: str) -> float:
+    """A model server's timeout (loopback or OpenRouter), or a source's."""
+    return MODEL_TIMEOUT_S if _is_loopback(host) or host in MODEL_HOSTS else TIMEOUT_S
+
+
 # --- pacing ---------------------------------------------------------------------------------
 
 
@@ -339,6 +348,7 @@ class HttpClient:
         self.cache_dir = Path(cache_dir)
         self.record_dir = Path(fixture_dir) / "recorded" if fixture_dir is not None else None
         self._allow = _Allowlist(settings, env)
+        self._comfyui = _host_port(settings.value("models.comfyui.endpoint"))[:2]
         self._agent = user_agent(settings, env)
         self._secrets = [env.get(n) for n in SECRET_NAMES if env.get(n)]
         self._pacing = settings.value("sources.pacing")
@@ -390,6 +400,28 @@ class HttpClient:
         content = json.dumps(body).encode("utf-8")
         sent = {"content-type": "application/json", **dict(headers or {})}
         resp = self._send("POST", url, host, sent, content)
+        if not resp.ok:
+            raise HttpStatusError(url, resp.status)
+        return resp.json()
+
+    def post_file(
+        self,
+        url: str,
+        files: Mapping[str, Any],
+        data: Mapping[str, str] | None = None,
+        *,
+        headers: Mapping[str, str] | None = None,
+    ) -> Any:
+        """One multipart/form-data POST (httpx's `files`, `data`), only to ComfyUI's endpoint
+        (F-19's edit fallback); sent once, like `post_json`. Returns the answer's JSON."""
+        host = self._allow.check(url)
+        if _host_port(url)[:2] != self._comfyui:
+            raise HostNotAllowedError(f"{host}: files are uploaded only to models.comfyui.endpoint")
+        if self.mode == "replay":
+            raise NoRecordingError(f"replay mode records no POST: {url}")
+        form = httpx.Request("POST", url, files=dict(files), data=dict(data or {}))
+        sent = {**dict(headers or {}), "content-type": form.headers["content-type"]}
+        resp = self._send("POST", url, host, sent, form.read())
         if not resp.ok:
             raise HttpStatusError(url, resp.status)
         return resp.json()
@@ -460,7 +492,9 @@ class HttpClient:
         pacer = self._pacer(host)
         pacer.acquire(self.clock)
         try:
-            r = self._http().request(method, httpx.URL(url), headers=sent, content=content)
+            r = self._http().request(
+                method, httpx.URL(url), headers=sent, content=content, timeout=_timeout_for(host)
+            )
         finally:
             pacer.release()
         return Response(url=url, status=r.status_code, headers=r.headers, body=r.content)
