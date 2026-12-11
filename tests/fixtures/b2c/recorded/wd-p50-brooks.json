@@ -1,0 +1,22 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900002201&srnamespace=0&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 1
+   },
+   "search": [
+    {
+     "ns": 0,
+     "title": "Q9900002902",
+     "pageid": 990000
+    }
+   ]
+  }
+ }
+}
