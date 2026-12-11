@@ -9,11 +9,14 @@ The card's check: "a scan of the repo and of the suite's output finds none of th
   checks those constructions are still in their files, so a renamed fake can't make the scan
   quietly look for nothing.
 - "The repo" is every file `git ls-files` lists at the repo's root (skipped outside a checkout).
-- "The suite's output" is a whole run of the suite in a subprocess (`python -m pytest`, from the
-  repo root, `-rA -vv --log-level=DEBUG`, so every passing test's captured stdout, stderr and log
-  lines are printed too), with its output captured. The subprocess inherits the environment with
-  every proxy variable removed (offline-safe) and `F53_INNER_RUN=1`, which skips this scan inside
-  it (no recursion). Its temporary files go under this test's own folder.
+- "The suite's output" is a run, in a subprocess (`python -m pytest`, from the repo root,
+  `-rA -vv --log-level=DEBUG`, so every passing test's captured stdout, stderr and log lines are
+  printed too), of the tests that handle the fake secrets: the three files in `CONSTRUCTIONS`
+  (`SECRET_TESTS`), not the whole suite, which would double every run (Neon 1.8, ruling
+  2026-12-10). A future test that puts a fake secret in a secrets file joins `CONSTRUCTIONS`.
+  The subprocess inherits the environment with every proxy variable removed (offline-safe) and
+  `F53_INNER_RUN=1`, which skips this scan inside it (no recursion, should this file ever be
+  named). Its temporary files go under this test's own folder.
 """
 
 from __future__ import annotations
@@ -32,7 +35,7 @@ PROXIES = {
     for v in (name, name.lower())
 }
 
-# file -> the source fragment that builds its fake secrets
+# file -> the source fragment that builds its fake secrets; these files are the inner run's
 CONSTRUCTIONS = {
     "tests/acceptance/test_f51_secrets.py": '"-".join(["f51", "fake", name.lower()',
     "tests/acceptance/test_f51_settings.py": '"-".join(["f51", "test", "openrouter", "key"])',
@@ -40,6 +43,7 @@ CONSTRUCTIONS = {
         '"-".join(["f53", "gate", "portraits", "key", "9k2w"])'
     ),
 }
+SECRET_TESTS = tuple(CONSTRUCTIONS)
 
 
 def fake_secrets() -> list[str]:
@@ -92,6 +96,7 @@ def test_f53_a_scan_of_the_suite_s_output_finds_none_of_the_fake_secrets(tmp_pat
         [
             sys.executable, "-m", "pytest", "-rA", "-vv", "--log-level=DEBUG",
             "-p", "no:cacheprovider", "--basetemp", str(tmp_path / "inner"),
+            *SECRET_TESTS,
         ],
         cwd=REPO,
         env=env,
