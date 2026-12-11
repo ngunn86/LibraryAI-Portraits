@@ -63,6 +63,7 @@ _STRICT_REFUSED = frozenset(
     }
 )
 _NAME_MAPS = frozenset({"properties", "patternProperties", "$defs", "definitions"})
+_VALUES = frozenset({"enum", "const", "default", "examples"})  # data, never schemas
 _RETRYABLE_4XX = frozenset({408, 429})
 
 
@@ -221,7 +222,9 @@ def _wire_schema(schema: Any) -> Any:
             continue
         if key == "minItems" and isinstance(value, int) and value > 1:
             continue
-        if key in _NAME_MAPS and isinstance(value, dict):  # names, not keywords
+        if key in _VALUES:
+            out[key] = value
+        elif key in _NAME_MAPS and isinstance(value, dict):  # names, not keywords
             out[key] = {name: _wire_schema(sub) for name, sub in value.items()}
         else:
             out[key] = _wire_schema(value)
@@ -229,9 +232,12 @@ def _wire_schema(schema: Any) -> Any:
 
 
 def _maybe_processed(error: Exception) -> bool:
-    """A timeout after the request left: the server may have done (and billed) the work."""
-    return isinstance(error, httpx.TimeoutException) and not isinstance(
-        error, (httpx.ConnectTimeout, httpx.PoolTimeout)
+    """Whether a failed try may still have been done (and billed) by the server: anything but
+    a request that never left (a refused connection, a connect or pool timeout) or an HTTP
+    error status (Neon 4.3). A dropped connection after sending, a read timeout or a 2xx
+    without JSON all count."""
+    return not isinstance(
+        error, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, HttpStatusError)
     )
 
 
@@ -397,8 +403,8 @@ class ModelClient:
         }
         tally = _Tally()
         for tries in (1, 2):
-            # a timed-out image call may already be billed: never sent again blindly
-            answer = self._send(request, plan, body, tally, retry_timeouts=False)
+            # an image call that may already be billed is never sent again blindly
+            answer = self._send(request, plan, body, tally, resend_unclear=False)
             image = _answer_image(answer)
             if image is not None:
                 put_cached(
@@ -497,7 +503,9 @@ class ModelClient:
         ctx = self._ctx
         if plan.backend == "local":
             if request.run_id is not None:
-                verdict = check_time(ctx.db, ctx.settings, run_id=request.run_id)
+                verdict = check_time(
+                    ctx.db, ctx.settings, run_id=request.run_id, now=ctx.clock.now()
+                )
                 if verdict.over:
                     msg = (
                         f"run {request.run_id} has used {verdict.used_s:.0f} s of its "
@@ -533,12 +541,12 @@ class ModelClient:
         body: dict,
         tally: _Tally,
         *,
-        retry_timeouts: bool = True,
+        resend_unclear: bool = True,
     ) -> Any:
         """One answer from the server, with the settings' retries. Every try books its time
         (even a failed one) and, in the cloud, its cost, into the ledgers and `tally`. The
         budget is checked before every try; a 4xx (but 408 and 429) is not retried, nor, with
-        `retry_timeouts` off, a timeout after the request left (Neon 4.3)."""
+        `resend_unclear` off, a try the server may have done (Neon 4.3)."""
         ctx = self._ctx
         if plan.backend == "cloud":
             body = {**body, "usage": {"include": True}}
@@ -583,10 +591,10 @@ class ModelClient:
                     f"{plan.model} ({plan.backend}) refused {request.step} with HTTP {status}; "
                     "not retried"
                 )
-            if not retry_timeouts and _maybe_processed(error):
+            if not resend_unclear and _maybe_processed(error):
                 raise ModelUnavailable(
-                    f"{plan.model} ({plan.backend}) timed out on {request.step}; an image call "
-                    f"that may have been made is not sent again: {last}"
+                    f"{plan.model} ({plan.backend}) failed on {request.step} after it may have "
+                    f"been made; an image call is not sent again: {last}"
                 )
         raise ModelUnavailable(
             f"{plan.model} ({plan.backend}) did not answer {request.step} after "

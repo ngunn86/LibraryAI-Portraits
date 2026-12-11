@@ -124,18 +124,21 @@ def _run_started(db: sqlite3.Connection, run_id: int | None) -> datetime:
 
 
 def _night_window(
-    db: sqlite3.Connection, settings: Any, run_id: int | None
+    db: sqlite3.Connection, settings: Any, run_id: int | None, now: datetime | None = None
 ) -> tuple[str, str] | None:
     """The run's night (RUN-04, RUN-15): the 24 h from the latest `schedule.hour`:00 UTC at or
-    before the run's start (claude, Neon 4.3). None when the run has no start on record."""
+    before the run's start (claude, Neon 4.3); for a run with no start on record, the night
+    holding `now`. None when neither is known."""
     try:
-        started = _run_started(db, run_id)
+        when = _run_started(db, run_id)
     except ValueError:
-        return None
-    start = started.replace(
+        if now is None:
+            return None
+        when = now.astimezone(UTC)
+    start = when.replace(
         hour=int(settings.value("schedule.hour")), minute=0, second=0, microsecond=0
     )
-    if start > started:
+    if start > when:
         start -= timedelta(days=1)
     return utc_iso(start), utc_iso(start + timedelta(days=1))
 
@@ -162,7 +165,7 @@ def _spent(
         if run_id is None:
             return None
         # every run's spend in the night window, and the run's own after it (a long run)
-        window = _night_window(db, settings, run_id)
+        window = _night_window(db, settings, run_id, now)
         if window is None:
             return _sum(db, "budget = 'regular' AND run_id = ?", (run_id,))
         return _sum(
@@ -221,14 +224,16 @@ def check_caps(
     return last
 
 
-def check_time(db: sqlite3.Connection, settings: Any, *, run_id: int | None) -> TimeVerdict:
+def check_time(
+    db: sqlite3.Connection, settings: Any, *, run_id: int | None, now: datetime | None = None
+) -> TimeVerdict:
     """The night's worker-card seconds (every backend but `cloud` and `cpu`: CPU-only steps don't
     use the card, RUN-15) against its budget. The night is the run's night window, whichever run
     booked the time, plus the run's own time after it (Neon 4.3); the budget is reached at the
-    limit."""
+    limit. `now` (the caller's clock) places a run with no start on record."""
     limit = float(settings.value("worker_card.max_minutes_per_night")) * 60.0
     card = "backend NOT IN ('cloud', 'cpu')"
-    window = _night_window(db, settings, run_id) if run_id is not None else None
+    window = _night_window(db, settings, run_id, now) if run_id is not None else None
     if window is None:
         where, params = f"run_id IS ? AND {card}", (run_id,)
     else:
