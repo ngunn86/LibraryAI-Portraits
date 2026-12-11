@@ -108,7 +108,8 @@ def _lookup_allowed(host) -> bool:
 
 
 def _getaddrinfo(host, *args, **kwargs):
-    flags = kwargs.get("flags", args[3] if len(args) > 3 else 0)
+    # getaddrinfo(host, port, family, type, proto, flags): args starts at port, so flags is args[4]
+    flags = kwargs.get("flags", args[4] if len(args) > 4 else 0)
     # No host means a local address: a passive bind (AI_PASSIVE) never asks DNS.
     if host is None and (_allow_loopback or flags & socket.AI_PASSIVE):
         return _real["getaddrinfo"](host, *args, **kwargs)
