@@ -35,6 +35,7 @@ SOURCE_GROUPS: dict[str, str] = {
     "www.wikidata.org": "wikimedia",
     "commons.wikimedia.org": "wikimedia",
     "upload.wikimedia.org": "wikimedia",
+    "thumb.wikimedia.org": "wikimedia",
     "www.loc.gov": "loc",
     "loc.gov": "loc",
     "id.loc.gov": "loc",
