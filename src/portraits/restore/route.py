@@ -21,7 +21,7 @@ from portraits.imaging.crop import crop_transform, working_region
 from portraits.imaging.descreen import descreen
 from portraits.imaging.io import Picture, decode_image, model_image
 from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, ModelUnavailable
-from portraits.models.ledger import CapReached, record_time
+from portraits.models.ledger import CapReached, TimeBudgetReached, check_time, record_time
 from portraits.restore.chain import _grey, _limits_in_frame, _to_region, run_chain
 from portraits.restore.cloud_edit import ask_cloud
 from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, edit_locally
@@ -30,6 +30,11 @@ ROUTES = ("local_chain", "edit_fallback", "cloud_edit")
 DAMAGE = {"none": 0, "light": 1, "heavy": 2}
 PROMPT_FILE = Path(__file__).resolve().parents[1] / "models" / "prompts" / "enhance.md"
 STEP = "enhance"
+# the local chain's steps run by onnxruntime (the rest of the chain is CPU work)
+_ONNX_CHAIN_STEPS = ("upscale", "matte", "matte_original")
+# time-ledger backends (RUN-15): `local` is the worker card's time; `cpu` isn't counted against it
+CARD, CPU = "local", "cpu"
+_CPU_PROVIDER = "CPUExecutionProvider"
 # the cloud refusing or failing the request: "the cloud can't be used" for this attempt
 _CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
 
@@ -137,21 +142,30 @@ def _model_name(settings, key: str) -> str:
     return f"{name}@{str(sha)[:12]}" if sha else name
 
 
+def onnx_on_card(settings) -> bool:
+    """Whether onnxruntime (Real-ESRGAN, BiRefNet) is set to the worker card: any provider in
+    `restore.providers` other than the CPU's (RUN-15)."""
+    return any(str(p) != _CPU_PROVIDER for p in settings.value("restore.providers") or ())
+
+
 class _Timer:
-    """Each step's seconds on `ctx.clock`, written to the time ledger (RUN-15) as its own row."""
+    """Each step's seconds on `ctx.clock`, written to the time ledger (RUN-15) as its own row:
+    `cpu` unless the step ran on the worker card."""
 
     def __init__(self, ctx, original) -> None:
         self.ctx, self.original = ctx, original
         self.total = 0.0
 
-    def add(self, step: str, seconds: float, *, model: str | None = None) -> None:
+    def add(
+        self, step: str, seconds: float, *, model: str | None = None, backend: str = CPU
+    ) -> None:
         seconds = max(float(seconds), 0.0)
         record_time(
             self.ctx.db,
             run_id=self.original.run_id,
             teacher_id=self.original.teacher_id,
             step=f"{STEP}.{step}",
-            backend="local",
+            backend=backend,
             model=model,
             seconds=seconds,
             at=self.ctx.clock.now(),
@@ -159,12 +173,13 @@ class _Timer:
         self.total += seconds
 
     @contextmanager
-    def step(self, name: str, *, model: str | None = None):
+    def step(self, name: str, *, model: str | None = None, backend: str = CPU):
         start = self.ctx.clock.now()
         try:
             yield
         finally:
-            self.add(name, (self.ctx.clock.now() - start).total_seconds(), model=model)
+            seconds = (self.ctx.clock.now() - start).total_seconds()
+            self.add(name, seconds, model=model, backend=backend)
 
 
 @dataclass
@@ -194,6 +209,19 @@ class _Run:
         self._prep: _Prepared | None = None
         self.version, _ = load_prompt()
         self.matte_name = _model_name(self.settings, "restore.matte")
+        self.onnx_backend = CARD if onnx_on_card(self.settings) else CPU
+
+    def need_card(self, what: str) -> None:
+        """Before worker-card work: refuse it once the run has used its night's time (RUN-15)."""
+        run_id = self.original.run_id
+        if run_id is None:
+            return
+        verdict = check_time(self.ctx.db, self.settings, run_id=run_id)
+        if verdict.over:
+            raise TimeBudgetReached(
+                f"run {run_id} has used {verdict.used_s:.0f} s of its {verdict.limit_s:.0f} s "
+                f"on the worker card (worker_card.max_minutes_per_night); {what} not run"
+            )
 
     # -- the models, built only when needed ---------------------------------------------------
 
@@ -242,6 +270,8 @@ class _Run:
     def chain(self) -> CopyOutcome:
         o = self.original
         up_name = _model_name(self.settings, "restore.upscaler")
+        if self.onnx_backend == CARD:
+            self.need_card("the local chain")
         result = run_chain(
             o.rgb,
             o.face,
@@ -254,7 +284,8 @@ class _Run:
             model = up_name if step == "upscale" else None
             if step in ("matte", "matte_original"):
                 model = self.matte_name
-            self.timer.add(f"chain.{step}", seconds, model=model)
+            backend = self.onnx_backend if step in _ONNX_CHAIN_STEPS else CPU
+            self.timer.add(f"chain.{step}", seconds, model=model, backend=backend)
         with self.timer.step("files"):
             copy = result.enhanced
             png = _png(_to8(copy.rgb), "RGB") if copy is not None else None
@@ -321,7 +352,9 @@ class _Run:
         except (OSError, ValueError) as e:
             reason = f"the {route} copy couldn't be read ({type(e).__name__})"
             return self.outcome(route, reason=reason, enhanced_png=bytes(data), **record)
-        with self.timer.step("matte", model=self.matte_name):
+        if self.onnx_backend == CARD:
+            self.need_card("BiRefNet")
+        with self.timer.step("matte", model=self.matte_name, backend=self.onnx_backend):
             matte = np.clip(np.asarray(self.matter().matte(copy), np.float32), 0, 1)
         with self.timer.step("align"):
             alignment = align_enhanced(prep.descreened, copy, recipe, figure_mask=matte)
@@ -372,7 +405,6 @@ class _Run:
             return None
         model = s.value("restore.edit_fallback.model")
         seed = seed_for(self.original.sha256, self.opts.attempt)
-        png = self.prepared().png
         # ComfyUI's answer is stored by itself: the same seeded call is never made twice, even
         # when the whole outcome isn't stored (a later route was off or unavailable)
         key = cache_key(
@@ -388,6 +420,8 @@ class _Run:
         if hit is not None:
             data = base64.b64decode(hit["image"])
         else:
+            self.need_card("the edit fallback (ComfyUI)")
+            png = self.prepared().png
             start = self.ctx.clock.now()
             try:
                 data = edit_locally(self.ctx, png, prompt=prompt_text(self.opts.note), seed=seed)
@@ -396,9 +430,8 @@ class _Run:
                 self.skipped = True
                 return None
             finally:
-                self.timer.add(
-                    "edit_fallback", (self.ctx.clock.now() - start).total_seconds(), model=model
-                )
+                seconds = (self.ctx.clock.now() - start).total_seconds()
+                self.timer.add("edit_fallback", seconds, model=model, backend=CARD)
             put_cached(self.ctx.db, key, {"image": base64.b64encode(data).decode("ascii")})
         return self.check_copy(
             data,
