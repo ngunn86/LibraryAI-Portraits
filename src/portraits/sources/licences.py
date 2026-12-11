@@ -69,19 +69,58 @@ _NEGATION_OR_HEDGE_AFTER = re.compile(
     r"\b(?:not|no longer|never|cannot|outside|except|only in|unknown|unverified|uncertain"
     r"|unclear|disputed|\w+n['\u2019 ]t|may be|might be|possibly|probably|unlikely)\b"
 )
-_PUBLIC_DOMAIN = re.compile(r"\bpublic[\s-]+domain\b")
+# Review B2B: a bare "PD" or "PDM" is a public domain statement too ("PD not US", "Not PD").
+_PUBLIC_DOMAIN = re.compile(r"\bpublic[\s-]+domain\b|\bpdm?\b")
 # A clause ends at ";" or at ". ", but not after a one-letter abbreviation ("U.S. public domain").
 _CLAUSE_END = re.compile(r"(?<!\b\w)\.\s|;")
 
 # Neon 2.3: public domain is taken only from these tokens (Commons' safe PD- templates, the
 # public domain mark); any other PD-* token (PD-not-US, PD-unknown, PD-disputed) is refused.
+# Review B2B: the template names are matched with spaces, hyphens or underscores between their
+# parts ("PD-US-no notice"), and each is read as a bare "pd" before the negation checks, so a
+# "not" inside a template's own name ("PD-US-not renewed") isn't taken as a negation.
 _SAFE_PD_TOKENS = frozenset(
     {
-        "pd", "pd-us", "pd-old", "pd-old-70", "pd-old-100", "pd-1923", "pd-us-expired",
-        "pd-usgov", "pd-art", "pd-self", "pdm",
+        "pd",
+        "pd-us",
+        "pd-old",
+        "pd-old-70",
+        "pd-old-80",
+        "pd-old-100",
+        "pd-old-auto",
+        "pd-old-auto-expired",
+        "pd-1923",
+        "pd-us-expired",
+        "pd-us-no-notice",
+        "pd-us-not-renewed",
+        "pd-usgov",
+        "pd-usgov-military",
+        "pd-art",
+        "pd-self",
+        "pdm",
     }
 )
+_SAFE_PD_TEMPLATE = re.compile(
+    r"(?<![\w-])(?:"
+    + "|".join(
+        r"[\s_-]+".join(re.escape(part) for part in token.split("-"))
+        for token in sorted(_SAFE_PD_TOKENS, key=len, reverse=True)
+    )
+    + r")(?![\w-])"
+)
 _PD_TOKEN = re.compile(r"(?<![\w-])pdm?(?:-[a-z0-9]+)*(?![\w-])")
+
+# Review B2B: every Unicode hyphen, dash and minus is read as "-".
+_DASHES = re.compile("[\u2010-\u2015\u2212\ufe58\ufe63\uff0d\u00ad]")
+
+# Review B2B: a CC licence negated or hedged anywhere in its own clause is refused.
+_CC = re.compile(r"\bcc0\b|\bcc[\s-]*zero\b|\bcc[\s-]+by\b")
+
+# LoC's "no renewal in Copyright office" note: the one copyright phrase allowed after its tier 1
+# phrase (Review B2B: any other "copyright", "\u00a9" or "permission" there refuses the item).
+_LOC_NO_RENEWAL = re.compile(
+    r"\bno (?:copyright )?renewal(?: found| recorded)? in (?:the )?(?:u\.?s\.? )?copyright office\b"
+)
 
 # LoC's pointer to its general rights page: "Restrictions" in its title is not a restriction.
 _LOC_BOILERPLATE = re.compile(
@@ -90,19 +129,22 @@ _LOC_BOILERPLATE = re.compile(
 )
 
 
-def _negated_public_domain(lowered: str) -> bool:
-    """True when a clause negates or hedges "public domain", or says "public domain: no"."""
+def _negated(lowered: str, pattern: re.Pattern[str]) -> bool:
+    """True when a clause negates or hedges what `pattern` finds, or answers it with ": no"."""
     for clause in _CLAUSE_END.split(lowered):
-        found = _PUBLIC_DOMAIN.search(clause)
-        if not found:
-            continue
-        if _NEGATION_OR_HEDGE.search(clause[: found.start()]):
-            return True
-        if _NEGATION_OR_HEDGE_AFTER.search(clause[found.end() :]):
-            return True
-        if re.search(r"\bpublic[\s-]+domain\s*:\s*no\b", clause):
-            return True
+        for found in pattern.finditer(clause):
+            if _NEGATION_OR_HEDGE.search(clause[: found.start()]):
+                return True
+            if _NEGATION_OR_HEDGE_AFTER.search(clause[found.end() :]):
+                return True
+            if re.match(r"\s*:\s*no\b", clause[found.end() :]):
+                return True
     return False
+
+
+def _negated_public_domain(lowered: str) -> bool:
+    """True when a clause negates or hedges "public domain" or "PD", or says "public domain: no"."""
+    return _negated(lowered, _PUBLIC_DOMAIN)
 
 
 def _refused(reason: str) -> _One:
@@ -133,6 +175,8 @@ def _refusal(text: str, lowered: str) -> str | None:
         return "GFDL alone"
     if _negated_public_domain(lowered):
         return "negates or hedges its public domain statement"
+    if _negated(lowered, _CC):
+        return "negates or hedges its Creative Commons licence"
     return None
 
 
@@ -140,13 +184,19 @@ def _classify_one(statement: str) -> _One:
     """Classify a single rights statement."""
     if not _normalise(statement):
         return _refused("no rights given")
-    lowered = _LOC_BOILERPLATE.sub(" ", statement.strip().lower())
+    lowered = _DASHES.sub("-", statement.strip().lower())
+    lowered = _LOC_BOILERPLATE.sub(" ", lowered)
+    lowered = _SAFE_PD_TEMPLATE.sub("pd", lowered)
     text = _normalise(lowered)
 
     # The LoC's tier 1 phrase, as long as nothing after it is refused.
     if lowered.startswith(_NKR):
         rest = lowered[len(_NKR) :]
         reason = _refusal(_normalise(rest), rest)
+        if not reason and re.search(
+            r"copyright|\u00a9|\(c\)|permission", _LOC_NO_RENEWAL.sub(" ", rest)
+        ):
+            reason = "names a copyright or a permission"
         if reason:
             return _refused(f"the rights advisory goes on: {reason}")
         return _One(0, "no_known_restrictions", None)
