@@ -1,0 +1,21 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore old name.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99200": {
+     "pageid": 99200,
+     "ns": 6,
+     "title": "File:Fillmore old name.jpg",
+     "redirect": "",
+     "imagerepository": ""
+    }
+   }
+  }
+ }
+}
