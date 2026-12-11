@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import math
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -21,15 +22,20 @@ from portraits.imaging.crop import crop_transform, working_region
 from portraits.imaging.descreen import descreen
 from portraits.imaging.io import Picture, decode_image, model_image
 from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, ModelUnavailable
-from portraits.models.ledger import CapReached, record_time
+from portraits.models.ledger import CapReached, TimeBudgetReached, check_time, record_time
 from portraits.restore.chain import _grey, _limits_in_frame, _to_region, run_chain
 from portraits.restore.cloud_edit import ask_cloud
 from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, edit_locally
 
 ROUTES = ("local_chain", "edit_fallback", "cloud_edit")
 DAMAGE = {"none": 0, "light": 1, "heavy": 2}
-PROMPT_FILE = Path(__file__).resolve().parents[1] / "models" / "prompts" / "enhance_keyed.md"
+PROMPT_FILE = Path(__file__).resolve().parents[1] / "models" / "prompts" / "enhance.md"
 STEP = "enhance"
+# the local chain's steps run by onnxruntime (the rest of the chain is CPU work)
+_ONNX_CHAIN_STEPS = ("upscale", "matte", "matte_original")
+# time-ledger backends (RUN-15): `local` is the worker card's time; `cpu` isn't counted against it
+CARD, CPU = "local", "cpu"
+_CPU_PROVIDER = "CPUExecutionProvider"
 # the cloud refusing or failing the request: "the cloud can't be used" for this attempt
 _CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
 
@@ -37,12 +43,14 @@ _CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswe
 @dataclass(frozen=True)
 class CopyOptions:
     """`attempt` (0 the first draft, 1+ a remake), a library `try_again` `note`, the pre-check's
-    `damage` (none, light, heavy) and, for the trial, a `force_route` (one of ROUTES)."""
+    `damage` (none, light, heavy), for the trial a `force_route` (one of ROUTES), and on a remake
+    the `previous_route` that made the failed draft (one of ROUTES, or None)."""
 
     attempt: int = 0
     note: str | None = None
     damage: str = "none"
     force_route: str | None = None
+    previous_route: str | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -79,7 +87,7 @@ class CopyOutcome:
 
 
 def load_prompt() -> tuple[str, str]:
-    """(version, text to send): `enhance_keyed.md`'s version from its heading, and its body
+    """(version, text to send): `enhance.md`'s version from its heading, and its body
     after the first `---` line (the lines above it are notes for the sender)."""
     raw = PROMPT_FILE.read_text(encoding="utf-8")
     heading = raw.splitlines()[0]
@@ -137,21 +145,30 @@ def _model_name(settings, key: str) -> str:
     return f"{name}@{str(sha)[:12]}" if sha else name
 
 
+def onnx_on_card(settings) -> bool:
+    """Whether onnxruntime (Real-ESRGAN, BiRefNet) is set to the worker card: any provider in
+    `restore.providers` other than the CPU's (RUN-15)."""
+    return any(str(p) != _CPU_PROVIDER for p in settings.value("restore.providers") or ())
+
+
 class _Timer:
-    """Each step's seconds on `ctx.clock`, written to the time ledger (RUN-15) as its own row."""
+    """Each step's seconds on `ctx.clock`, written to the time ledger (RUN-15) as its own row:
+    `cpu` unless the step ran on the worker card."""
 
     def __init__(self, ctx, original) -> None:
         self.ctx, self.original = ctx, original
         self.total = 0.0
 
-    def add(self, step: str, seconds: float, *, model: str | None = None) -> None:
+    def add(
+        self, step: str, seconds: float, *, model: str | None = None, backend: str = CPU
+    ) -> None:
         seconds = max(float(seconds), 0.0)
         record_time(
             self.ctx.db,
             run_id=self.original.run_id,
             teacher_id=self.original.teacher_id,
             step=f"{STEP}.{step}",
-            backend="local",
+            backend=backend,
             model=model,
             seconds=seconds,
             at=self.ctx.clock.now(),
@@ -159,12 +176,13 @@ class _Timer:
         self.total += seconds
 
     @contextmanager
-    def step(self, name: str, *, model: str | None = None):
+    def step(self, name: str, *, model: str | None = None, backend: str = CPU):
         start = self.ctx.clock.now()
         try:
             yield
         finally:
-            self.add(name, (self.ctx.clock.now() - start).total_seconds(), model=model)
+            seconds = (self.ctx.clock.now() - start).total_seconds()
+            self.add(name, seconds, model=model, backend=backend)
 
 
 @dataclass
@@ -194,6 +212,19 @@ class _Run:
         self._prep: _Prepared | None = None
         self.version, _ = load_prompt()
         self.matte_name = _model_name(self.settings, "restore.matte")
+        self.onnx_backend = CARD if onnx_on_card(self.settings) else CPU
+
+    def need_card(self, what: str) -> None:
+        """Before worker-card work: refuse it once the run has used its night's time (RUN-15)."""
+        run_id = self.original.run_id
+        if run_id is None:
+            return
+        verdict = check_time(self.ctx.db, self.settings, run_id=run_id)
+        if verdict.over:
+            raise TimeBudgetReached(
+                f"run {run_id} has used {verdict.used_s:.0f} s of its {verdict.limit_s:.0f} s "
+                f"on the worker card (worker_card.max_minutes_per_night); {what} not run"
+            )
 
     # -- the models, built only when needed ---------------------------------------------------
 
@@ -242,6 +273,8 @@ class _Run:
     def chain(self) -> CopyOutcome:
         o = self.original
         up_name = _model_name(self.settings, "restore.upscaler")
+        if self.onnx_backend == CARD:
+            self.need_card("the local chain")
         result = run_chain(
             o.rgb,
             o.face,
@@ -254,9 +287,10 @@ class _Run:
             model = up_name if step == "upscale" else None
             if step in ("matte", "matte_original"):
                 model = self.matte_name
-            self.timer.add(f"chain.{step}", seconds, model=model)
+            backend = self.onnx_backend if step in _ONNX_CHAIN_STEPS else CPU
+            self.timer.add(f"chain.{step}", seconds, model=model, backend=backend)
         with self.timer.step("files"):
-            copy = result.enhanced
+            copy = result.copy  # used or not, kept for the record (PIP-13)
             png = _png(_to8(copy.rgb), "RGB") if copy is not None else None
             mask, mask_png = _mask_files(result.mask)
             enhanced = None
@@ -321,7 +355,9 @@ class _Run:
         except (OSError, ValueError) as e:
             reason = f"the {route} copy couldn't be read ({type(e).__name__})"
             return self.outcome(route, reason=reason, enhanced_png=bytes(data), **record)
-        with self.timer.step("matte", model=self.matte_name):
+        if self.onnx_backend == CARD:
+            self.need_card("BiRefNet")
+        with self.timer.step("matte", model=self.matte_name, backend=self.onnx_backend):
             matte = np.clip(np.asarray(self.matter().matte(copy), np.float32), 0, 1)
         with self.timer.step("align"):
             alignment = align_enhanced(prep.descreened, copy, recipe, figure_mask=matte)
@@ -332,7 +368,7 @@ class _Run:
                     prep.descreened, to_grey(copy), alignment, prep.box, prep.cell, recipe
                 )
             most = recipe["enhance_max_drift_cells"]
-            if drift > most:
+            if not math.isfinite(drift) or drift > most:
                 reason = (
                     f"local drift {drift:.2f} dot cells is above enhance_max_drift_cells {most}"
                 )
@@ -372,7 +408,6 @@ class _Run:
             return None
         model = s.value("restore.edit_fallback.model")
         seed = seed_for(self.original.sha256, self.opts.attempt)
-        png = self.prepared().png
         # ComfyUI's answer is stored by itself: the same seeded call is never made twice, even
         # when the whole outcome isn't stored (a later route was off or unavailable)
         key = cache_key(
@@ -388,6 +423,8 @@ class _Run:
         if hit is not None:
             data = base64.b64decode(hit["image"])
         else:
+            self.need_card("the edit fallback (ComfyUI)")
+            png = self.prepared().png
             start = self.ctx.clock.now()
             try:
                 data = edit_locally(self.ctx, png, prompt=prompt_text(self.opts.note), seed=seed)
@@ -396,9 +433,8 @@ class _Run:
                 self.skipped = True
                 return None
             finally:
-                self.timer.add(
-                    "edit_fallback", (self.ctx.clock.now() - start).total_seconds(), model=model
-                )
+                seconds = (self.ctx.clock.now() - start).total_seconds()
+                self.timer.add("edit_fallback", seconds, model=model, backend=CARD)
             put_cached(self.ctx.db, key, {"image": base64.b64encode(data).decode("ascii")})
         return self.check_copy(
             data,
@@ -462,8 +498,9 @@ class _Run:
             failed = ", ".join(chain.limits.failed) if chain.limits else "no cut-out"
             self.tried.append(f"local_chain: the cut-out breaks PIP-19's limits ({failed})")
         refused: list[CopyOutcome] = []
-        for make in (self.edit_fallback, self.cloud_edit):
-            out = make()
+        makers = {"edit_fallback": self.edit_fallback, "cloud_edit": self.cloud_edit}
+        for name in _next_routes(opts):
+            out = makers[name]()
             if out is None:
                 continue
             if out.used:
@@ -500,29 +537,49 @@ class _Run:
         return replace(out, seconds=self.timer.total, cost_usd=self.cost)
 
 
+def _previous(opts: CopyOptions) -> str | None:
+    """The route that made the failed draft; it counts only on a remake."""
+    return opts.previous_route if opts.attempt >= 1 else None
+
+
+def _next_routes(opts: CopyOptions) -> tuple[str, ...]:
+    """The generative routes still open, in order: a remake never reruns the route that made the
+    failed draft, or one before it (PIP-10)."""
+    routes = ROUTES[1:]
+    previous = _previous(opts)
+    if previous in routes:
+        routes = routes[routes.index(previous) + 1 :]
+    return routes
+
+
 # --- the step cache -------------------------------------------------------------------------
 
 
 def _key(original, opts: CopyOptions, version: str, settings) -> str:
     threshold = int(settings.value("restore.edit_fallback.damage_threshold"))
     order = "edit-first" if DAMAGE[opts.damage] >= threshold else "chain-first"
-    # every model that can make the copy or its cut-out, so a changed one makes a new outcome
-    models = "|".join(
-        [
-            _model_name(settings, "restore.upscaler"),
-            _model_name(settings, "restore.matte"),
-            str(settings.value("restore.edit_fallback.model")),
-            str(settings.value("models.cloud.image_model")),
-        ]
-    )
+    if opts.force_route is not None:
+        routes: tuple[str, ...] = (opts.force_route,)
+    else:
+        routes = (("local_chain",) if opts.attempt < 1 else ()) + _next_routes(opts)
+    # only the models of the routes these options can take (RUN-03): a route that's off is
+    # left out too, since an outcome reached past a route that was off is never stored
+    models = [f"cutout={_model_name(settings, 'restore.matte')}"]
+    if "local_chain" in routes:
+        models.append(f"upscale={_model_name(settings, 'restore.upscaler')}")
+    if "edit_fallback" in routes and settings.value("restore.edit_fallback.enabled"):
+        models.append(f"edit={settings.value('restore.edit_fallback.model')}")
+    if "cloud_edit" in routes and settings.value("models.cloud.enabled"):
+        models.append(f"cloud={settings.value('models.cloud.image_model')}")
+    after = _previous(opts) or "-"
     return cache_key(
         [original.sha256],
         STEP,
-        models,
+        "|".join(models),
         version,
         opts.note or None,
         opts.attempt,
-        route=f"make_copy/{opts.force_route or 'auto'}/{order}/{WORKFLOW.name}",
+        route=f"make_copy/{opts.force_route or 'auto'}/{order}/after:{after}/{WORKFLOW.name}",
     )
 
 
@@ -614,11 +671,14 @@ def make_copy(ctx, original, opts: CopyOptions, *, upscaler=None, matter=None) -
 
     `original`: `rgb` (H x W x 3 uint8), `face`, `sha256`, `teacher_id`, `run_id`.
     `upscaler`, `matter`: F-56's adapters (built from settings when None, only if needed).
-    A second call for the same original, attempt and note gives the stored outcome and runs
-    nothing; an outcome reached after a route was off or unavailable isn't stored.
+    A second call for the same original, attempt, note and previous route gives the stored
+    outcome and runs nothing; an outcome reached after a route was off or unavailable isn't
+    stored.
     """
     if opts.damage not in DAMAGE:
         raise ValueError(f"damage must be one of {sorted(DAMAGE)}, not {opts.damage!r}")
+    if opts.previous_route is not None and opts.previous_route not in ROUTES:
+        raise ValueError(f"previous_route must be one of {ROUTES}, not {opts.previous_route!r}")
     run = _Run(ctx, original, opts, upscaler, matter)
     key = _key(original, opts, run.version, ctx.settings)
     hit = get_cached(ctx.db, key)

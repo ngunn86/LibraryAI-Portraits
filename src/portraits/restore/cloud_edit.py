@@ -5,7 +5,7 @@ from __future__ import annotations
 from portraits.models.client import ImageAnswer, ModelRequest
 
 STEP = "enhance"
-PROMPT_NAME = "enhance_keyed"
+PROMPT_NAME = "enhance"  # models/prompts/enhance.md (Neon 4.1)
 
 
 def ask_cloud(

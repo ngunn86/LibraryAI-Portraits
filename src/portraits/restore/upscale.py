@@ -31,39 +31,61 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def check_model_file(model_path, sha256: str | None) -> Path:
-    """The model file's path, once it exists and matches `sha256` (when one is given)."""
+def check_model_file(
+    model_path, sha256: str | None, *, setting: str, allow_unchecked: bool
+) -> Path:
+    """The model file's path, once it exists and matches `sha256`.
+
+    With no SHA-256 the file is refused, naming `setting`, unless `allow_unchecked` is on (the
+    stand-in models tests build; `restore.allow_unchecked_models`). A SHA-256 that differs is
+    always refused.
+    """
     path = Path(model_path)
     if not path.is_file():
         raise ModelMissingError(f"model file not found: {path}")
-    if sha256:
-        actual = _sha256(path)
-        if actual != sha256.lower():
-            raise ModelChecksumError(
-                f"model file {path} has SHA-256 {actual}, but settings give {sha256}"
-            )
+    if not sha256:
+        if allow_unchecked:
+            return path
+        raise ModelChecksumError(
+            f"model file {path} has no SHA-256 to check against: set {setting}"
+        )
+    actual = _sha256(path)
+    if actual != sha256.lower():
+        raise ModelChecksumError(
+            f"model file {path} has SHA-256 {actual}, but settings give {sha256}"
+        )
     return path
 
 
-def open_session(model_path, sha256: str | None, providers):
-    """An onnxruntime session on a checked model file, with the settings' providers.
+def open_session(model_path, settings, prefix: str):
+    """An onnxruntime session on a checked model file (`<prefix>.sha256`), with the settings'
+    providers and at most `restore.cpu_threads` CPU threads.
 
     A provider this onnxruntime doesn't have is skipped with a warning naming it; the CPU is
     always kept last, so the session still runs.
     """
+    path = check_model_file(
+        model_path,
+        settings.value(f"{prefix}.sha256"),
+        setting=f"{prefix}.sha256",
+        allow_unchecked=bool(settings.value("restore.allow_unchecked_models")),
+    )
     import onnxruntime as ort
 
-    path = check_model_file(model_path, sha256)
     available = set(ort.get_available_providers())
     use = []
-    for p in providers:
+    for p in settings.value("restore.providers"):
         if p in available:
             use.append(p)
         else:
             log.warning("onnxruntime provider %s is not available here; using %s", p, _CPU)
     if _CPU not in use:
         use.append(_CPU)
-    return ort.InferenceSession(str(path), providers=use)
+    threads = int(settings.value("restore.cpu_threads"))
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = threads
+    options.inter_op_num_threads = 1  # the graphs run one node at a time (sequential mode)
+    return ort.InferenceSession(str(path), sess_options=options, providers=use)
 
 
 class Upscaler:
@@ -73,11 +95,7 @@ class Upscaler:
         self.scale = int(settings.value("restore.upscaler.scale"))
         self.tile_px = int(settings.value("restore.upscaler.tile_px"))
         self.overlap_px = int(settings.value("restore.upscaler.tile_overlap_px"))
-        self._session = open_session(
-            model_path,
-            settings.value("restore.upscaler.sha256"),
-            settings.value("restore.providers"),
-        )
+        self._session = open_session(model_path, settings, "restore.upscaler")
         self._input = self._session.get_inputs()[0].name
         self._output = self._session.get_outputs()[0].name
         self.providers = list(self._session.get_providers())

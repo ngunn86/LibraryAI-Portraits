@@ -8,7 +8,8 @@ Covers these checks:
 - the edit routes are sent the descreened working region as a PNG at most 1,600 px, never the
   original file;
 - and what the card creates: the committed workflow `qwen_image_edit_2511.json`, and the prompt
-  `enhance_keyed.md` copied from `prototype/prompts/` (`cutout_keyed.md` isn't copied).
+  `enhance.md`, v2 of the prototype's `enhance_keyed.md` without its green background (ruling
+  2026-12-10, Neon 4.1; `cutout_keyed.md` isn't copied).
 
 Shapes fixed here (the card names the functions; where it's silent, the plainest form):
 
@@ -47,7 +48,9 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   (`qwen_image_edit_2511` once `-` is read as `_`, any case). The queued workflow has the same
   node ids and class types as the committed file.
 
-`src/portraits/models/prompts/enhance_keyed.md`: byte for byte `prototype/prompts/enhance_keyed.md`.
+`src/portraits/models/prompts/enhance.md` (ruling 2026-12-10, Neon 4.1): version `v2` in its
+heading, no `#00FF00` and no "green"; the prototype's `enhance_keyed.md` stays in `prototype/`,
+and no `enhance_keyed.md` or `cutout_keyed.md` is left among the package's prompts.
 Both edit routes send its text (with any `try_again` note added); see `test_f19_route.py`.
 
 What the edit routes are sent (PIP-22): through `make_copy` (`test_f19_route.py`'s shapes), the
@@ -105,9 +108,16 @@ def _committed_workflow() -> dict:
 # --- the files the card creates ------------------------------------------------------------------
 
 
-def test_f19_the_prompt_is_copied_from_the_prototype_and_cutout_keyed_is_not():
+def test_f19_the_prompt_is_enhance_v2_without_the_green_background_and_cutout_keyed_is_not():
+    # ruling 2026-12-10 (Neon 4.1): enhance.md, v2, replaces the copy of enhance_keyed.md
     assert H.PROMPT_FILE.is_file(), H.PROMPT_FILE
-    assert H.PROMPT_FILE.read_bytes() == H.PROTO_PROMPT.read_bytes()
+    text = H.PROMPT_FILE.read_text(encoding="utf-8")
+    assert H.PROMPT_VERSION in text.splitlines()[0].split()
+    assert "00ff00" not in text.lower()
+    assert "green" not in text.lower()
+    assert H.RESTORATION_LINE in text
+    assert H.PROTO_PROMPT.is_file()  # the prototype's prompt stays as history
+    assert not (H.PROMPT_FILE.parent / "enhance_keyed.md").exists()
     assert not (H.PROMPT_FILE.parent / "cutout_keyed.md").exists()
 
 

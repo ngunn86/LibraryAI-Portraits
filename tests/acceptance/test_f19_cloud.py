@@ -12,7 +12,7 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
 `src/portraits/restore/cloud_edit.py`
 - `edit_in_cloud(ctx, image, *, prompt, attempt) -> bytes`: one call of F-17's
   `ctx.models.call_image(request)` with a `ModelRequest` (`portraits.models.client`) whose
-  `step` is `"enhance"` (the settings' `models.steps.enhance`), `prompt_name` `"enhance_keyed"`,
+  `step` is `"enhance"` (the settings' `models.steps.enhance`), `prompt_name` `"enhance"`,
   `text` the prompt, `images` `(image,)` (the PNG bytes as given), and `attempt` the attempt.
   Returns the answer's image bytes (`ImageAnswer.image`). F-17's client checks the image, the
   setting and the caps, books the cost and the seconds, and caches; F-19 books nothing again.
@@ -24,7 +24,7 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   cloud can't be used": on a remake the outcome is then "no fresh copy". The cloud copy is
   aligned, drift-checked and matted like any copy; its outcome has `route` `"cloud_edit"`,
   `models["edit"]` the settings' `models.cloud.image_model`, `image_family` that model's family,
-  `prompt_version` `"v1"`, and `cost_usd` the answer's `cost_usd`.
+  `prompt_version` `"v2"` (ruling 2026-12-10, Neon 4.1), and `cost_usd` the answer's `cost_usd`.
 """
 
 from __future__ import annotations
@@ -130,7 +130,7 @@ def test_f19_with_the_edit_fallback_unavailable_the_cloud_edit_is_tried_when_the
     image_model = settings.value("models.cloud.image_model")
     assert out.models["edit"] == image_model
     assert out.image_family == settings.value("models.families")[image_model]
-    assert out.prompt_version == "v1"
+    assert out.prompt_version == H.PROMPT_VERSION
     assert up.inputs == []  # a remake never reruns the chain
 
 
@@ -235,7 +235,7 @@ def test_f19_edit_in_cloud_asks_call_image_once_and_returns_its_image(tmp_path, 
     assert len(stub.requests) == 1
     req = stub.requests[0]
     assert req.step == "enhance"
-    assert req.prompt_name == "enhance_keyed"
+    assert req.prompt_name == H.PROMPT_NAME
     assert "f19-marker" in req.text
     assert [bytes(i) for i in req.images] == [image]
     assert req.attempt == 2
