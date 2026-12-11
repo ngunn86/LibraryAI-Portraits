@@ -29,6 +29,10 @@ MAX_RETRIES = 4
 BACKOFF_BASE_S = 2.0
 BACKOFF_MAX_S = 300.0
 TIMEOUT_S = 60.0
+# the model servers (the local ones on loopback, and OpenRouter) get longer: a 31B vision model
+# reading five 1,600 px images, or a 2K cloud image, can take minutes (Neon 4.3)
+MODEL_TIMEOUT_S = 300.0
+MODEL_HOSTS = frozenset({"openrouter.ai"})
 
 # host -> pacing group in settings' sources.pacing (SRC-09)
 SOURCE_GROUPS: dict[str, str] = {
@@ -205,6 +209,11 @@ class _Allowlist:
         elif port not in (None, 443):
             raise HostNotAllowedError(f"{host} is reached only on port 443, not {port}")
         return host
+
+
+def _timeout_for(host: str) -> float:
+    """A model server's timeout (loopback or OpenRouter), or a source's."""
+    return MODEL_TIMEOUT_S if _is_loopback(host) or host in MODEL_HOSTS else TIMEOUT_S
 
 
 # --- pacing ---------------------------------------------------------------------------------
@@ -483,7 +492,9 @@ class HttpClient:
         pacer = self._pacer(host)
         pacer.acquire(self.clock)
         try:
-            r = self._http().request(method, httpx.URL(url), headers=sent, content=content)
+            r = self._http().request(
+                method, httpx.URL(url), headers=sent, content=content, timeout=_timeout_for(host)
+            )
         finally:
             pacer.release()
         return Response(url=url, status=r.status_code, headers=r.headers, body=r.content)
