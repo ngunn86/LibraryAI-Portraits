@@ -1,6 +1,6 @@
 # Status
 
-**Phases 1–4 built** (2026-12-10), waiting for the owner's review before Phase 5. Last updated 2026-12-10 by Claude.
+**Phases 1–4 built and Neon's audit fixed** (2026-12-10): the four milestone pull requests are ready for the owner to merge, in order 1, 2, 3, 4. Phase 5 waits for the owner's go-ahead. Last updated 2026-12-10 by Claude.
 
 **Where planning is:**
 - **New direction, 2026-12-09 (D-74..D-79):** Claude builds the tool card by card with Library-AI Rev1's process; the Coding Harness is no longer involved. The tool runs **locally on the owner's AI workstation**, in **Python**, from a **Portraits section in the nexus-ai app**; portraits go to the library as **delivery packages** through the same intake bucket as the books, and the library's decisions come back by **the tool polling** an outbox. Checks and the enhance step use **local models first** (cloud only as a switched-on fallback).
@@ -33,21 +33,22 @@
 | 2 Teachers and sources | `phase/2-teachers-sources` | F-02, F-06, F-08, F-07, F-32, F-09, F-31, F-10, F-34, F-38, F-35, F-61, gate F-54 | 695 passed | [notes](reviews/phase-2-notes.md), [packet](reviews/phase-2.md) |
 | 3 Imaging | `phase/3-imaging` | F-39, F-14, F-12, F-42, F-13, F-15, F-30, F-56, F-41, gate F-16 | 513 passed | [notes](reviews/phase-3-notes.md), [packet](reviews/phase-3.md) |
 | 4 Models | `phase/4-models` (holds Phases 1–3 too) | F-17, F-57, F-43, F-18, F-21, F-19, gate F-55 | 1,174 passed; 1,238 with every phase merged | [notes](reviews/phase-4-notes.md), [packet](reviews/phase-4.md) |
+| Neon's fixes | all four branches | 14 batches (F-62 folded into B4c) | phase/1 346, phase/2 969, phase/3 731, phase/4 **1,681 passed** | [triage and how it went](reviews/phases-1-4-gemini-triage.md) |
 
 - Built ahead for Phase 5, reviewed but not merged: F-11 (`build/F-11`) and F-24 (`build/F-24`).
-- Queued: F-62 (Phase 4 cleanup), built with the review's fixes.
+- F-62 (Phase 4 cleanup) was built inside batch B4c of Neon's fixes.
 - The rulings are in [rulings.md](rulings.md); the code gotchas in [gotchas/](gotchas/).
 - All source responses in the tests are hand-made (the cloud workspace can't reach the sources); real recordings in Phase 6.
 
 ## Waiting on the owner
 
-1. **The milestone review is in** ([reviews/phases-1-4-gemini.md](reviews/phases-1-4-gemini.md)) and triaged ([triage](reviews/phases-1-4-gemini-triage.md)): all findings accepted but three parts; fixes being built in 14 batches. Then the owner merges the four milestone pull requests in order (1, 2, 3, 4).
+1. **Merge the four milestone pull requests, in order (1, 2, 3, 4).** Neon's audit ([review](reviews/phases-1-4-gemini.md)) is fixed: all 14 batches merged into the phase branches ([triage](reviews/phases-1-4-gemini-triage.md)). Then say go for Phase 5.
 2. **Relay the two hand-offs** (O-19): `handoffs/library-api.md` to the Library-AI Rev1 chat, `handoffs/workstation.md` to the AI-Workstation chat.
 3. Later, as the build reaches them: the owner inputs in [build plan §3](plan/build-plan.md) and the [release checklist](plan/release-checklist.md).
 
 ## Next steps, in order
 
-1. Triage the Neon review; fix on `review/phase-N-gemini`; build F-62.
+1. The owner merges the milestone pull requests and says go.
 2. Phase 5 (pipeline, delivery and the nexus-ai interface), starting with F-11 and F-24.
 3. Phase 6 on the workstation, after its install.
 
@@ -222,4 +223,5 @@
 - **2026-12-09:** **New direction** (D-74..D-79). The owner no longer waits for the Coding Harness: Claude builds the tool with Rev1's process. No web server: the tool runs locally on the AI workstation, from the nexus-ai app, and pushes portraits to the library the way the books go (packages through the intake bucket), with decisions coming back by polling. Claude proposed Python (D-78) and, after researching local models, local checks and enhancement first (D-79: a vision model on the worker card shared with library-pipeline, Real-ESRGAN and BiRefNet, a Qwen image-edit fallback, the cloud last). Parallel agents rewrote the requirements, architecture (v3), contracts (package and outbox), build plan, release checklist, playbook and briefs, and the 53 cards (draft 6); a reconciliation pass made them agree. Hand-offs written for Rev1's chat and the workstation's chat. Harness files moved to `history/harness/`.
 - **2026-12-09 (23:10):** The owner said yes to all the recommendations: D-78 (Python) and D-79 (local models first) confirmed; D-80 `library-ship` ships portraits, D-81 Python 3.13+, D-82 one shared vision model. Q-30..Q-33 resolved; Q-29 waits for Rev1's chat. The Phase 1 build starts.
 - **2026-12-10 (overnight):** **Phases 1–4 built** by the playbook with many parallel agents: 38 cards and four gates merged, with locked tests first, a fresh review for each card (second looks on fix commits) and a verifier for each gate. The recipe in the package matches the prototype (figure overlap 1.000). Three cross-card bugs found by gates and reviews were fixed (held originals turning refused, the owner's list ids being overwritten, a stale worker writing to a reclaimed job). One merge went in on a red suite because a helper hid the failure; fixed and the helper corrected. Phase notes, review packets, gotchas and rulings written; milestone pull requests opened; waiting for the owner's review.
-- **2026-12-10 (evening):** Gemini Neon's audit of Phases 1–4 arrived (14 must-fix, 15 should-fix, 4 nits) and was triaged: all accepted but three parts; fixes in 14 batches on `review/phase-N-gemini`, F-62 folded in.
+- **2026-12-10 (evening):** Gemini Neon's audit of Phases 1–4 arrived (14 must-fix, 15 should-fix, 4 nits) and was triaged: all accepted but three parts; fixes in 14 batches on `review/<batch>`, F-62 folded in.
+- **2026-12-10 (night):** **All 14 fix batches merged** into the phase branches, each with locked regression tests, a builder, a fresh review and, for four batches, fixes and a second look (licence parsing, spend and retries, the offline guard, LoC images). Phases merged forward; phase/4 holds everything, 1,681 tests passing. Rulings written; PIP-25 (enhance prompt v2), the host list (`thumb.wikimedia.org`) and the workstation hand-off updated. The pull requests are ready to merge.

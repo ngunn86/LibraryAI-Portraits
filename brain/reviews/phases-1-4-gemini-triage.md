@@ -63,4 +63,37 @@ Batches that share a file are built one after the other (B2b then B2d on `loc.py
 
 ## How it went
 
-*(Filled in after the merges.)*
+All 14 batches are merged (2026-12-10), each built like a card: a test author's locked regression tests first (each failing for its finding's reason), a builder, a fresh reviewer, and a second look at any fix commits; then the full suite in a clean venv before the merge.
+
+| Batch | Into | Review | Merge |
+|---|---|---|---|
+| B1a | phase/1 | signed off | c2ff5c2 |
+| B1c | phase/1 | signed off | 667b32b |
+| B1b | phase/1 | signed off (one ruling: retry the WAL switch) | 36fe93c |
+| B1d | phase/1 | two should-fix (the offline guard read the wrong argument for asyncio's lookups; the scrub missed a secrets file set in local settings), fixed, second look signed off | af92f18 |
+| B2e | phase/2 | signed off | d199883 |
+| B2c | phase/2 | signed off | 89409d0 |
+| B2b | phase/2 | two must-fix (more licence false-accepts: a bare "PD" negated, Unicode dashes, claims after LoC's "no known restrictions"), fixed; second look found the LoC tail needed an allowlist, fixed, signed off | 099aa5b |
+| B2a | phase/2 | signed off (spaces in URLs checked: no bypass) | 8983aee |
+| B2d | phase/2 | one should-fix (a sized IIIF entry lost to thumbnails), fixed, signed off | 6e9cf65 |
+| B3b | phase/3 | signed off | 454c8b7 |
+| B3a | phase/3 | signed off (packaged files byte-identical; wheel checked) | f4eaccb |
+| B4b | phase/4 | signed off; one-line follow-up after B3B's merge (`route.py` reads `ChainResult.copy`) | aa26655 |
+| B4c | phase/4 | signed off (the `pyproject.toml` package-data conflict with B3a resolved to B3a's line) | 3684eb1 |
+| B4a | phase/4 | two should-fix (an ambiguous network error booked at $0 and retried; a run with no start counted alone), fixed, signed off | f78bfe9 |
+
+Phase 1 was merged forward into phases 2 and 3, and phases 2 and 3 into phase 4. **Final full suites:** phase/1 346 passed; phase/2 969 passed; phase/3 731 passed; phase/4, holding everything, **1,681 passed** (1 deselected: the live mark).
+
+**What it taught:**
+- **Reviews keep paying for themselves.** Four of the fourteen batches had real problems after their builder said done, two of them in licence and spend code, where a false accept costs most. A second reviewer on licence parsing found what the first and the builder missed: a word list can't close an "anything else is refused" rule; an allowlist can.
+- **The flaky F-04 test was a real race,** as Neon said, and deeper than its accepted fix: SQLite fails the switch to WAL at once, without its busy handler. The test author measured it before the builder started.
+- **Batches that share a file must go one after another,** and so must batches whose changes meet in a test: B3B's `ChainResult` change broke one of F-19's tests only once both were on phase 4. The full suite before each merge caught it, as it did the old F-04 race on B4B's first try.
+- **Memory:** two cores and 7 GB hold about six agents running targeted tests, plus one full suite. Builders and reviewers ran only their own and related tests; the full suite ran once per merge.
+
+**Left for later** (nits from the reviews; none blocks the merge):
+- Phase 5's run creator must set `started` when it inserts a run (the night window falls back to now otherwise, and `route.py`'s `check_time` doesn't pass `now`).
+- `enrich_teacher` has no refused-id guard of its own (its only caller skips refused teachers); F-45 must decide what a re-issue does for a teacher whose list id was refused after a first package.
+- `restore.cpu_threads` accepts a float or bool and truncates it; `run_yunet` with no path falls back to module settings.
+- An empty userinfo (`https://@host/`) passes the allowlist (harmless); a malformed `Location` header raises `httpx.InvalidURL`, which sync and survey don't catch.
+- The enhance cache key still drops local outcomes when cloud settings change (errs safe); the CLI's scrub reuses `config`'s private helpers.
+- A Commons PD template not on the safe list (for example `PD-old-70-expired`) is refused; "For more information, see …" after LoC's phrase is refused (both refuse too much, never too little).
