@@ -47,8 +47,11 @@ class SurveyReport:
 
 
 def survey_teachers(conn: sqlite3.Connection, teacher_id: str | None = None) -> list[SurveyTeacher]:
-    """The teachers on the list (`on_list = 1`), or just the one named, in id order."""
-    sql = "SELECT * FROM teachers WHERE on_list = 1"
+    """The teachers on the list (`on_list = 1`), or just the one named, in id order. A teacher
+    whose list Wikidata id was refused (`ids_from = 'refused'`, SRC-06a) is left out until the
+    owner fixes the list."""
+    sql = ("SELECT * FROM teachers WHERE on_list = 1"
+           " AND (ids_from IS NULL OR ids_from != 'refused')")
     params: tuple = ()
     if teacher_id is not None:
         sql += " AND teacher_id = ?"
