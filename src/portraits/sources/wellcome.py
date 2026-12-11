@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import replace
 from typing import Any
 from urllib.parse import quote, urlencode
 
@@ -20,6 +21,8 @@ WORK_TYPES = "k,q"  # Pictures and Digital Images (a hypothesis to recheck at th
 PAGE_SIZE = 100
 PREVIEW_MAX = 1600  # PIP-21: previews at most 1,600 px on both sides
 LC_NAMES = "lc-names"
+# Catalogue v2 access statuses that keep the picture from the public (Neon 2.5)
+CLOSED_ACCESS = {"restricted", "closed", "permission-required", "unavailable"}
 
 # "Surname, Forenames, 1802-1866" with an optional trailing full stop
 _HEADING = re.compile(r"^\s*([^,]+),\s*(.+?),\s*(\d{4})\s*-\s*(\d{4})\s*\.?\s*$")
@@ -69,7 +72,7 @@ def fetch_by_id(client: Any, item_id: str) -> FoundCandidate | None:
     or has no image."""
     work_id = item_id.strip()
     resp = client.get(f"{API}/works/{quote(work_id, safe='')}?{urlencode({'include': INCLUDE})}")
-    if resp.status == 404:
+    if resp.status in (404, 410):  # 410 Gone: a deleted or withdrawn work
         return None
     if not resp.ok:  # a 429 or 5xx is a failure, not "no such work"
         raise HttpStatusError(resp.url, resp.status)
@@ -212,6 +215,16 @@ def _candidate(
         source=SOURCE, statements=(label,) if label else (), licence_url=licence_url
     )
     verdict = classify_licence(rights)
+    closed = _closed_access(location)
+    if closed:
+        verdict = replace(
+            verdict,
+            status="refused",
+            tier=None,
+            licence=None,
+            licence_kind=None,
+            reason=f"Wellcome access condition {closed!r}: not open to the public",
+        )
     allowed = verdict.status in ("tier1", "tier2")
 
     work_id = _clean(work.get("id")) or ""
@@ -228,7 +241,7 @@ def _candidate(
         base = info_url.removesuffix("/info.json")
         width, height = _info_size(client, info_url)
         links = {
-            "file_url": f"{base}/full/full/0/default.jpg",
+            "file_url": f"{base}/full/max/0/default.jpg",  # `max`: IIIF Image API 2.1 and 3.0
             "preview_url": f"{base}/full/!{PREVIEW_MAX},{PREVIEW_MAX}/0/default.jpg",
             "width": width,
             "height": height,
@@ -272,6 +285,16 @@ def _candidate(
         **fields,
         **links,
     )
+
+
+def _closed_access(location: dict) -> str | None:
+    """The first non-open status among the location's `accessConditions`, or None."""
+    for condition in location.get("accessConditions") or []:
+        status = condition.get("status") if isinstance(condition, dict) else None
+        status_id = _clean(status.get("id")) if isinstance(status, dict) else None
+        if status_id in CLOSED_ACCESS:
+            return status_id
+    return None
 
 
 def _first_contributor(work: dict) -> str | None:

@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from portraits.net.client import HttpStatusError
 
 BASE = "https://id.loc.gov/authorities/names"
-RECORD_ID = "http://id.loc.gov/authorities/names/{id}"
+RECORD_ID = "http://id.loc.gov/authorities/names/{id}"  # id.loc.gov may also write it in https
 LABEL = "http://www.loc.gov/mads/rdf/v1#authoritativeLabel"
 SEARCH_COUNT = 50
 
@@ -42,8 +42,9 @@ def fetch_name(client: Any, lcnaf_id: str) -> LocName:
             raise NameNotFoundError(lcnaf_id) from None
         raise
     wanted = RECORD_ID.format(id=lcnaf_id)
+    wanted = {wanted, "https://" + wanted.removeprefix("http://")}
     for node in data if isinstance(data, list) else []:
-        if isinstance(node, dict) and node.get("@id") == wanted:
+        if isinstance(node, dict) and node.get("@id") in wanted:
             for label in node.get(LABEL) or []:
                 value = label.get("@value") if isinstance(label, dict) else None
                 if isinstance(value, str) and value.strip():
@@ -70,7 +71,8 @@ def search_names(client: Any, name: str) -> list[LocName]:
 def heading_name(heading: str) -> str:
     """The heading as a plain name: dates dropped, `Surname, Forename` as `Forename Surname`."""
     parts = [p.strip() for p in heading.split(",")]
-    if len(parts) > 1 and _DATES.fullmatch(parts[-1]) and any(c.isdigit() for c in parts[-1]):
+    last = parts[-1].removesuffix(".").strip()  # a MARC full stop after the dates
+    if len(parts) > 1 and _DATES.fullmatch(last) and any(c.isdigit() for c in last):
         parts = parts[:-1]
     parts = [p for p in parts if p]
     if len(parts) < 2:
@@ -80,7 +82,7 @@ def heading_name(heading: str) -> str:
 
 def _name(lcnaf_id: str, heading: str) -> LocName:
     born = died = None
-    last = heading.rsplit(",", 1)[-1].strip()
+    last = heading.rsplit(",", 1)[-1].strip().removesuffix(".").strip()  # MARC full stop
     match = _DATES.fullmatch(last) if "," in heading else None
     if match:
         born = int(match.group(1)) if match.group(1) else None
