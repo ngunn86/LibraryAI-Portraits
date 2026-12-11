@@ -109,6 +109,7 @@ def test_f56_a_copy_with_no_figure_to_align_is_refused_and_matted_from_the_origi
     )
     assert result.used is False
     assert "figure" in result.reason
+    assert result.enhanced is None and result.copy is not None  # kept for the record (Neon 3.4)
     assert result.drift_cells is None and "drift" not in result.steps
     assert matter.calls == 2
     assert H.iou(result.mask, cut) >= 0.99
