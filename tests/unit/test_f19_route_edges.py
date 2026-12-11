@@ -14,7 +14,7 @@ from portraits.restore import edit_fallback, route
 
 def test_f19_prompt_is_the_body_after_the_senders_notes_with_its_version():
     version, body = route.load_prompt()
-    assert version == "v1"
+    assert version == "v2"  # enhance.md, v2 (Neon 4.1, ruling 2026-12-10)
     assert body.startswith("This is an old photograph")
     assert "Send:" not in body  # the notes for the sender stay out
 
@@ -114,7 +114,10 @@ def test_f19_an_empty_note_and_no_note_share_a_cache_key():
 )
 def test_f19_a_changed_model_changes_the_cache_key(name, value):
     orig = SimpleNamespace(sha256="ab" * 32)
-    settings = load_settings()
+    loaded = load_settings()
+    # the cloud on: the key holds only the models of routes that can run (Neon 4.6, RUN-03)
+    on = {"models.cloud.enabled": True, "restore.edit_fallback.enabled": True}
+    settings = SimpleNamespace(value=lambda k: on[k] if k in on else loaded.value(k))
     base = route._key(orig, route.CopyOptions(), "v1", settings)
     changed = SimpleNamespace(value=lambda k: value if k == name else settings.value(k))
     assert route._key(orig, route.CopyOptions(), "v1", changed) != base
