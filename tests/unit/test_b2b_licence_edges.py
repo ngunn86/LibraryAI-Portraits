@@ -28,6 +28,8 @@ def loc(statement: str) -> str:
         "CC BY 4.0. Not PD",
         "Not public‐domain",
         "Not PDM",
+        "PD?",
+        "Public domain?",
     ],
 )
 def test_B2B_unit_negated_pd_and_unicode_dashes_refused(statement):
@@ -41,19 +43,34 @@ def test_B2B_unit_negated_pd_and_unicode_dashes_refused(statement):
         "Copyright © 1950.",
         "Copyright may be held by the photographer.",
         "Permission required for commercial use.",
+        "Copr. 1950 by Harris & Ewing.",
+        "c1950 Bain.",
+        "Rights reserved.",
+        "Rights held by the estate.",
+        "Owner retains rights.",
+        "Do not reproduce.",
+        "Contact the photographer before use.",
+        "Licensing fee applies.",
     ],
 )
 def test_B2B_unit_loc_copyright_or_permission_after_nkr_refused(rest):
     assert loc(f"{NKR} {rest}") == "refused"
 
 
+def test_B2B_unit_loc_except_clause_after_nkr_refused():
+    assert loc("No known restrictions on publication, except in Canada.") == "refused"
+
+
 @pytest.mark.parametrize(
     "statement",
     [
         NKR,
+        "No known restrictions on publication",
         f"{NKR} No renewal in Copyright office.",
         f"{NKR} For information, see 'Copyright and Other Restrictions...' "
         "(https://www.loc.gov/rr/print/195_copr.html)",
+        f'{NKR} For information, see "Bain News Service" '
+        "(http://www.loc.gov/rr/print/res/274_bain.html)",
     ],
 )
 def test_B2B_unit_loc_allowed_phrasing_still_tier1(statement):

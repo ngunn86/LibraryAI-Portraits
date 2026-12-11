@@ -128,17 +128,32 @@ _LOC_BOILERPLATE = re.compile(
     r"restrictions(?:\.{3}|\u2026)?['\"\u2019\u201d]?\s*\(?\s*https?://(?:www\.)?loc\.gov/[^\s)]*\s*\)?"
 )
 
+# Second look on B2B: after the tier 1 phrase only these may follow (SRC-02: anything else is
+# refused): LoC's pointer to a collection's rights page ("For information, see "Bain News
+# Service" (http://www.loc.gov/...)"), its no-renewal note, and punctuation.
+_LOC_POINTER = re.compile(
+    r"for (?:general )?information,?\s+see,?\s+['\"\u2018\u201c]"
+    r"[^'\"\u2018\u2019\u201c\u201d]{1,120}"
+    r"['\"\u2019\u201d]\s*\(?\s*https?://(?:www\.)?loc\.gov/[^\s)]*\s*\)?"
+)
+_LOC_ALLOWED_REST = re.compile(r"[\s.;,]*")
+
 
 def _negated(lowered: str, pattern: re.Pattern[str]) -> bool:
     """True when a clause negates or hedges what `pattern` finds, or answers it with ": no"."""
     for clause in _CLAUSE_END.split(lowered):
+        found_any = False
         for found in pattern.finditer(clause):
+            found_any = True
             if _NEGATION_OR_HEDGE.search(clause[: found.start()]):
                 return True
             if _NEGATION_OR_HEDGE_AFTER.search(clause[found.end() :]):
                 return True
             if re.match(r"\s*:\s*no\b", clause[found.end() :]):
                 return True
+        # Second look on B2B: a question mark in the clause is a hedge ("PD?").
+        if found_any and "?" in clause:
+            return True
     return False
 
 
@@ -189,14 +204,13 @@ def _classify_one(statement: str) -> _One:
     lowered = _SAFE_PD_TEMPLATE.sub("pd", lowered)
     text = _normalise(lowered)
 
-    # The LoC's tier 1 phrase, as long as nothing after it is refused.
+    # The LoC's tier 1 phrase, followed by nothing but LoC's own pointers and notes.
     if lowered.startswith(_NKR):
         rest = lowered[len(_NKR) :]
         reason = _refusal(_normalise(rest), rest)
-        if not reason and re.search(
-            r"copyright|\u00a9|\(c\)|permission", _LOC_NO_RENEWAL.sub(" ", rest)
-        ):
-            reason = "names a copyright or a permission"
+        leftover = _LOC_NO_RENEWAL.sub(" ", _LOC_POINTER.sub(" ", rest))
+        if not reason and not _LOC_ALLOWED_REST.fullmatch(leftover):
+            reason = f"text the tool doesn't accept after it ({leftover.strip(' .;,')!r})"
         if reason:
             return _refused(f"the rights advisory goes on: {reason}")
         return _One(0, "no_known_restrictions", None)
