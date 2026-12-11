@@ -372,13 +372,17 @@ def read_env(path: Path | None = None, environ: Mapping | None = None) -> Env:
         return Env()
     except OSError as e:
         raise ConfigError(f"the secrets file {path} can't be read ({e.strerror})") from None
-    if stat.S_IMODE(mode) & 0o007:
+    # RUN-13: owner read-write, group read, nothing else (no execute, no special bits)
+    if stat.S_IMODE(mode) & ~0o640:
         raise ConfigError(
-            f"the secrets file {path} is open to other users (mode {stat.S_IMODE(mode):o}); "
+            f"the secrets file {path} has mode {stat.S_IMODE(mode):o}; "
             "it must be 640 or tighter"
         )
     try:
         text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        # the error's text would quote bytes of the file; say only where
+        raise ConfigError(f"the secrets file {path} is not valid UTF-8") from None
     except OSError as e:
         raise ConfigError(f"the secrets file {path} can't be read ({e.strerror})") from None
     values: dict[str, str] = {}
@@ -464,6 +468,8 @@ def _apply_local(data: dict, file: Path) -> None:
         table = tomllib.loads(file.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return
+    except UnicodeDecodeError:
+        raise ConfigError(f"the local settings file {file} is not valid UTF-8") from None
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise ConfigError(f"the local settings file {file} can't be read: {e}") from None
     for name, value in _flatten(table).items():
@@ -538,6 +544,24 @@ def _origin(url: str) -> str:
     return f"{parts.scheme}://{parts.hostname or ''}{port}"
 
 
+def _check_https_url(url: str, name: str, host: str | None = None) -> None:
+    """SRC-01: https, a host (exactly `host` when given), no user name or password.
+
+    The message shows only scheme, host and port, never credentials or a path."""
+    try:
+        parts = urlsplit(url)
+        hostname = parts.hostname or ""
+        has_credentials = parts.username is not None or parts.password is not None
+        shown = _origin(url)
+    except ValueError:
+        raise ConfigError(f"{name} is not a valid address") from None
+    _need(parts.scheme == "https", f"{name} must be https://, not {shown}")
+    _need(hostname != "", f"{name} has no host")
+    _need(not has_credentials, f"{name} must not hold a user name or password")
+    if host is not None:
+        _need(hostname == host, f"{name} must be on {host}, not {shown}")
+
+
 def _check_values(data: dict, env: Env) -> None:
     s = Settings(data)
     v = s.value
@@ -550,12 +574,15 @@ def _check_values(data: dict, env: Env) -> None:
         _need(v(f"{name}.min_interval_s") >= 0, f"{name}.min_interval_s must be 0 or more")
         _need(pace["max_in_flight"] >= 1, f"{name}.max_in_flight must be 1 or more")
 
-    _need(v("library.api_base").startswith("https://"), "library.api_base must be https://")
+    api_name = "library.api_base"
+    if env.get("LIBRARY_API_URL") == v(api_name):
+        api_name += " (LIBRARY_API_URL in the secrets file)"
+    _check_https_url(v("library.api_base"), api_name)
     _need(v("library.poll_page_size") > 0, "library.poll_page_size must be above 0")
 
     for name in ("models.local.endpoint", "models.comfyui.endpoint"):
         _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {_origin(v(name))}")
-    _need(v("models.cloud.endpoint").startswith("https://"), "models.cloud.endpoint must be https://")
+    _check_https_url(v("models.cloud.endpoint"), "models.cloud.endpoint", host="openrouter.ai")
     _need(v("models.retries") >= 0, "models.retries must be 0 or more")
     for step, block in v("models.steps").items():
         _need(
@@ -670,11 +697,29 @@ def _check_family_rule(s: Settings) -> None:
     cloud_on = s.value("models.cloud.enabled")
     image_model = s.value("models.cloud.image_model")
 
+    edit_on = s.value("restore.edit_fallback.enabled")
+    edit = s.value("restore.edit_fallback.model")
+
     pairs: list[tuple[str, str, str, str]] = []
-    if s.value("restore.edit_fallback.enabled"):
-        edit = s.value("restore.edit_fallback.model")
+    if edit_on:
         pairs.append(("models.steps.draft_check.alternate", alternate,
                       "restore.edit_fallback.model", edit))
+    if cloud_on and edit_on:
+        # the draft check's cloud model checks edit-model drafts: as the check itself when routed
+        # to the cloud, and as a local check's fallback (Neon 1.5, 4.4)
+        pairs.append(("models.steps.draft_check.cloud_model",
+                      s.value("models.steps.draft_check.cloud_model"),
+                      "restore.edit_fallback.model", edit))
+    if cloud_on and s.value("models.steps.draft_check.route") == "local":
+        # a local check model of the image model's family hands cloud-made drafts to the
+        # alternate, so the alternate must rescue it (Neon 1.5)
+        local = s.value("models.local.model")
+        _need(
+            families[local] != families[image_model] or families[alternate] != families[local],
+            f"family rule (PIP-09): models.local.model {local} and "
+            f"models.steps.draft_check.alternate {alternate} are both of the same family "
+            f"({families[image_model]}) as models.cloud.image_model {image_model}",
+        )
     if cloud_on:
         pairs.append(("models.steps.draft_check.alternate", alternate,
                       "models.cloud.image_model", image_model))
@@ -694,7 +739,10 @@ def load_settings(overrides: dict | None = None, local_file: Path | None = None)
     """Committed settings, then the local file, LIBRARY_API_URL and overrides; then the checks."""
     data = copy.deepcopy(_COMMITTED)
     _apply_local(data, _local_file(local_file))
-    env = read_env()
+    # IN-11: $PORTRAITS_ENV_FILE, else paths.env_file as the local settings file left it
+    env_file = os.environ.get("PORTRAITS_ENV_FILE") or data["paths"]["env_file"]
+    _need(isinstance(env_file, str) and env_file != "", "paths.env_file must be a file path")
+    env = read_env(Path(env_file))
     if env.has("LIBRARY_API_URL"):
         data["library"]["api_base"] = env.get("LIBRARY_API_URL")
     for name, value in (overrides or {}).items():
