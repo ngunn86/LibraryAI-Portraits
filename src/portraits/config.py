@@ -368,13 +368,17 @@ def read_env(path: Path | None = None, environ: Mapping | None = None) -> Env:
         return Env()
     except OSError as e:
         raise ConfigError(f"the secrets file {path} can't be read ({e.strerror})") from None
-    if stat.S_IMODE(mode) & 0o007:
+    # RUN-13: owner read-write, group read, nothing else (no execute, no special bits)
+    if stat.S_IMODE(mode) & ~0o640:
         raise ConfigError(
-            f"the secrets file {path} is open to other users (mode {stat.S_IMODE(mode):o}); "
+            f"the secrets file {path} has mode {stat.S_IMODE(mode):o}; "
             "it must be 640 or tighter"
         )
     try:
         text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        # the error's text would quote bytes of the file; say only where
+        raise ConfigError(f"the secrets file {path} is not valid UTF-8") from None
     except OSError as e:
         raise ConfigError(f"the secrets file {path} can't be read ({e.strerror})") from None
     values: dict[str, str] = {}
@@ -460,6 +464,8 @@ def _apply_local(data: dict, file: Path) -> None:
         table = tomllib.loads(file.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return
+    except UnicodeDecodeError:
+        raise ConfigError(f"the local settings file {file} is not valid UTF-8") from None
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise ConfigError(f"the local settings file {file} can't be read: {e}") from None
     for name, value in _flatten(table).items():
@@ -689,7 +695,10 @@ def load_settings(overrides: dict | None = None, local_file: Path | None = None)
     """Committed settings, then the local file, LIBRARY_API_URL and overrides; then the checks."""
     data = copy.deepcopy(_COMMITTED)
     _apply_local(data, _local_file(local_file))
-    env = read_env()
+    # IN-11: $PORTRAITS_ENV_FILE, else paths.env_file as the local settings file left it
+    env_file = os.environ.get("PORTRAITS_ENV_FILE") or data["paths"]["env_file"]
+    _need(isinstance(env_file, str) and env_file != "", "paths.env_file must be a file path")
+    env = read_env(Path(env_file))
     if env.has("LIBRARY_API_URL"):
         data["library"]["api_base"] = env.get("LIBRARY_API_URL")
     for name, value in (overrides or {}).items():
