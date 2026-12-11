@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+import tempfile
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -21,24 +23,47 @@ def utc_iso(when: datetime | None = None) -> str:
     return when.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
-def open_db(path: str | os.PathLike) -> sqlite3.Connection:
+def open_db(path: str | os.PathLike, *, check_same_thread: bool = True) -> sqlite3.Connection:
     """Open the database: WAL (for a file), foreign keys on, a busy timeout, rows by name.
 
-    The connection may be used from a thread other than the one that opened it, but never by two
-    threads at once: each worker thread opens its own connection with `open_db`, or the caller
-    holds a lock around a shared one (such as `ctx.db`). `claim` and `reclaim_stale` run under
-    `BEGIN IMMEDIATE` and must not interleave on one connection.
+    By default the connection keeps Python's same-thread guard: each worker thread opens its own
+    connection with `open_db`. `check_same_thread=False` (only `open_test_db` passes it) lets a
+    connection move to another thread; it never makes using one from two threads at once safe.
     """
     name = str(path)
-    # check_same_thread=False (conductor ruling for F-17) only lets a connection move to another
-    # thread; it doesn't make sharing one between threads at the same time safe (see above).
-    conn = sqlite3.connect(name, timeout=BUSY_TIMEOUT_S, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    if name != ":memory:":
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.execute("PRAGMA synchronous = NORMAL")
+    conn = sqlite3.connect(name, timeout=BUSY_TIMEOUT_S, check_same_thread=check_same_thread)
+    try:
+        conn.row_factory = sqlite3.Row
+        # Set in SQL as well as by `timeout=`, so it's in place before the switch to WAL.
+        conn.execute(f"PRAGMA busy_timeout = {int(BUSY_TIMEOUT_S * 1000)}")
+        conn.execute("PRAGMA foreign_keys = ON")
+        if name != ":memory:":
+            _switch_to_wal(conn)
+            conn.execute("PRAGMA synchronous = NORMAL")
+    except BaseException:
+        conn.close()
+        raise
     return conn
+
+
+def _switch_to_wal(conn: sqlite3.Connection) -> None:
+    """`PRAGMA journal_mode = WAL`, retried while another connection holds the file.
+
+    SQLite answers "database is locked" at once, without calling the busy handler, when another
+    connection holds a write lock (its deadlock rule), so the busy timeout alone doesn't wait.
+    """
+    deadline = time.monotonic() + BUSY_TIMEOUT_S
+    pause = 0.005
+    while True:
+        try:
+            conn.execute("PRAGMA journal_mode = WAL")
+            return
+        except sqlite3.OperationalError as exc:
+            text = str(exc).lower()
+            if ("locked" not in text and "busy" not in text) or time.monotonic() >= deadline:
+                raise
+        time.sleep(pause)
+        pause = min(pause * 2, 0.1)
 
 
 def migration_files() -> list[Path]:
@@ -48,11 +73,18 @@ def migration_files() -> list[Path]:
 
 def migrate(conn: sqlite3.Connection) -> list[str]:
     """Apply each migration not in `schema_migrations`, in order; return their names."""
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS schema_migrations "
-        "(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
-    )
-    conn.commit()
+    # Under BEGIN IMMEDIATE, so connections creating the table at once queue on the busy
+    # timeout instead of failing to upgrade a deferred read lock.
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS schema_migrations "
+            "(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
+        )
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
     applied = {r[0] for r in conn.execute("SELECT name FROM schema_migrations")}
     done: list[str] = []
     for file in migration_files():
@@ -81,7 +113,7 @@ def migrate(conn: sqlite3.Connection) -> list[str]:
 
 def open_test_db(path: str | os.PathLike | None = None) -> sqlite3.Connection:
     """A migrated database for tests: in memory, or on the file `path` (for two connections)."""
-    conn = open_db(":memory:" if path is None else path)
+    conn = open_db(":memory:" if path is None else path, check_same_thread=False)
     migrate(conn)
     return conn
 
@@ -89,12 +121,16 @@ def open_test_db(path: str | os.PathLike | None = None) -> sqlite3.Connection:
 def backup_db(conn: sqlite3.Connection, dest: str | os.PathLike) -> Path:
     """A consistent copy of the database at `dest` (SQLite's backup API), made while others write.
 
-    Written beside `dest` first and renamed into place, so a copy cut short never replaces a good
-    one. The copy is a single self-contained file (rollback journal, not WAL).
+    `dest`'s folder is made when missing. The copy is written to a temporary file of its own
+    beside `dest` (a unique name, so overlapping backups never touch each other's) and renamed
+    into place, so a copy cut short never replaces a good one. The copy is a single
+    self-contained file (rollback journal, not WAL).
     """
     dest = Path(dest)
-    tmp = dest.with_name(f".{dest.name}.tmp")
-    tmp.unlink(missing_ok=True)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
+    os.close(fd)
+    tmp = Path(name)
     try:
         copy = sqlite3.connect(tmp)
         try:

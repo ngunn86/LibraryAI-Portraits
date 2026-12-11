@@ -1,5 +1,5 @@
 {
- "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins portrait.jpg",
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins portrait.jpg&redirects=1",
  "status": 200,
  "headers": {
   "content-type": "application/json; charset=utf-8"

@@ -203,6 +203,11 @@ def record_original(conn: sqlite3.Connection, entry: RightsEntry) -> RightsRow:
             # A fact the later record leaves None is kept (a SHA-256 from the download stays).
             values = {k: v for k, v in facts.items() if v is not None or k in _JUDGEMENT}
             values.pop("teacher_id")  # the row stays with the teacher it was first found for
+            if facts.get("teacher_id") != existing["teacher_id"]:
+                # Found again for another teacher (a shared photograph): the first teacher's
+                # match provenance stays with its row (SRC-08); only the file's facts move on.
+                for k in ("matched_by", "matched_to", "match_evidence"):
+                    values.pop(k, None)
             values["last_checked"] = max(seen, existing["last_checked"] or seen)
             sets = ", ".join(f"{k} = ?" for k in values)
             conn.execute(

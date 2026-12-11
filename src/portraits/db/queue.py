@@ -11,6 +11,18 @@ from typing import Any
 from portraits.db.store import utc_iso
 
 
+def _begin_immediate(conn: sqlite3.Connection, what: str) -> None:
+    """Start the write transaction `claim` and `reclaim_stale` need, refusing inside another.
+
+    Inside a caller's open transaction, `BEGIN IMMEDIATE` would fail (or, done by hand, the
+    commit would carry the caller's unfinished work with it), so the caller's transaction is left
+    as it was and the call is refused.
+    """
+    if conn.in_transaction:
+        raise RuntimeError(f"{what} needs a connection with no open transaction; commit first")
+    conn.execute("BEGIN IMMEDIATE")
+
+
 @dataclass(frozen=True)
 class Job:
     id: int
@@ -39,7 +51,7 @@ def enqueue(
 
 def claim(conn: sqlite3.Connection, worker: str, now: datetime | None = None) -> Job | None:
     """Take the queued job with the highest priority, then the oldest; None when none is queued."""
-    conn.execute("BEGIN IMMEDIATE")
+    _begin_immediate(conn, "claim")
     try:
         row = conn.execute(
             "SELECT job_id, kind, params, priority, step FROM jobs WHERE status = 'queued' "
@@ -111,7 +123,7 @@ def fail(
 def reclaim_stale(conn: sqlite3.Connection, now: datetime, timeout_s: float) -> list[int]:
     """Requeue every running job not heard from for over `timeout_s`, keeping its step."""
     cutoff = utc_iso(now - timedelta(seconds=timeout_s))
-    conn.execute("BEGIN IMMEDIATE")
+    _begin_immediate(conn, "reclaim_stale")
     try:
         ids = [
             r[0]

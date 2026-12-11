@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from portraits.sources.credits import original_credit
-from portraits.sources.licences import RightsEvidence, classify_licence
+from portraits.sources.licences import LicenceVerdict, RightsEvidence, classify_licence
 from portraits.sources.registry import FoundCandidate
 from portraits.sources.wikidata import ItemNotFoundError, fetch_person
 
@@ -150,6 +150,7 @@ def _file_page(client: Any, title: str) -> dict | None:
                 "prop": "imageinfo",
                 "iiprop": "url|size|mime|extmetadata",
                 "titles": title,
+                "redirects": "1",  # a renamed file's old title still finds the file
             },
         )
     )
@@ -166,6 +167,7 @@ def _preview(client: Any, title: str, width: int) -> tuple[str | None, int | Non
                 "iiprop": "url",
                 "iiurlwidth": str(width),
                 "titles": title,
+                "redirects": "1",
             },
         )
     )
@@ -203,6 +205,10 @@ def _candidate(
         licence_url=licence_url,
     )
     verdict = classify_licence(rights)
+    if (restricted := _restriction(meta)) is not None:
+        # Commons' own flags outrank the short name: a non-free or restricted file is refused
+        verdict = LicenceVerdict(status="refused", tier=None, licence=None, licence_kind=None,
+                                 reason=restricted, raw=verdict.raw)
     allowed = verdict.status in ("tier1", "tier2")
 
     width, height = _int(info.get("width")), _int(info.get("height"))
@@ -263,6 +269,16 @@ def _candidate(
         raw_record=page,
         **fields,
     )
+
+
+def _restriction(meta: dict) -> str | None:
+    """Why Commons' metadata refuses the file (`NonFree` true, or any `Restrictions`), else
+    None."""
+    if (_text(meta, "NonFree") or "").lower() == "true":
+        return "Commons marks the file as non-free (NonFree)"
+    if restrictions := _text(meta, "Restrictions"):
+        return f"Commons lists restrictions on the file: {restrictions}"
+    return None
 
 
 def _text(meta: dict, key: str) -> str | None:
