@@ -26,7 +26,7 @@ PHASE_2_CARDS_WITH_RECORDINGS = {"f08", "f09", "f10", "f31", "f34", "f35", "f38"
 # SRC-01's hosts as `brain/spec/requirements.md` lists them (the library's host and loopback
 # aside, which no Phase 2 recording uses).
 SRC_01_HOSTS = {
-    "www.wikidata.org", "commons.wikimedia.org", "upload.wikimedia.org",
+    "www.wikidata.org", "commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org",
     "www.loc.gov", "loc.gov", "tile.loc.gov", "id.loc.gov",
     "api.wellcomecollection.org", "iiif.wellcomecollection.org",
     "api.github.com",
