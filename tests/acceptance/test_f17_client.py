@@ -79,6 +79,7 @@ import base64
 import importlib.util
 import json
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -542,7 +543,13 @@ def test_f17_past_the_runs_time_budget_local_calls_are_refused_with_time_budget_
     assert http.calls == []
     assert h.count(ctx.db, "worker_time") == before
 
-    # another run has its own budget
-    other_run = h.add_run(ctx.db)
+    # another run in the same night window shares the budget (ruling 2026-12-10, Neon 4.3)
+    same_night = h.add_run(ctx.db)
+    with pytest.raises(TimeBudgetReached):
+        client.call_json(_request(teacher_id=TEACHER, run_id=same_night))
+    assert http.calls == []
+
+    # a run whose start falls in another night window has its own
+    other_run = h.add_run(ctx.db, h.T0 + timedelta(days=1))
     client.call_json(_request(teacher_id=TEACHER, run_id=other_run))
     assert len(http.posts) == 1

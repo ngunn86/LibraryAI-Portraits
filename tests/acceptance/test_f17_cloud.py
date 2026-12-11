@@ -148,7 +148,11 @@ def test_f17_every_cloud_request_asks_for_usage_and_its_cost_is_recorded_with_it
     assert body["model"] == cloud_model
     assert body["usage"] == {"include": True}
     assert body["response_format"]["type"] == "json_schema"
-    assert body["response_format"]["json_schema"]["schema"] == h.SCHEMA
+    # the wire copy drops the bounds Anthropic's strict schemas refuse (ruling 2026-12-10,
+    # Neon 4.5); the answer is still validated against the full h.SCHEMA
+    wire = json.loads(json.dumps(h.SCHEMA))
+    del wire["properties"]["face_box"]["minItems"], wire["properties"]["face_box"]["maxItems"]
+    assert body["response_format"]["json_schema"]["schema"] == wire
     (image_url,) = h.image_parts(body)
     assert base64.b64decode(image_url.split(",", 1)[1]) == image
 
