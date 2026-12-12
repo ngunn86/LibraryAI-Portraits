@@ -4,6 +4,7 @@ and dates (R3), as candidates (loc.gov JSON, `fo=json`)."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Any
 from urllib.parse import urlencode
 
@@ -187,6 +188,32 @@ def _candidate(
         licence_url=None,
     )
     verdict = classify_licence(rights)
+
+    contributors = [n for n in item.get("contributor_names") or [] if isinstance(n, str)]
+    fields: dict[str, Any] = {
+        "title": item.get("title"),
+        "creator": "; ".join(contributors) or None,
+        "date": item.get("date"),
+        "item_url": ITEM_URL.format(id=item_id),
+    }
+    credit = None
+    if verdict.status in ("tier1", "tier2"):
+        # the credit first (Neon R2-10): an item that can't be credited is refused, and its
+        # info.json is never read
+        record = {
+            "source": SOURCE,
+            **fields,
+            "licence": verdict.licence,
+            "licence_kind": verdict.licence_kind,
+            "licence_url": None,
+        }
+        if teacher_name:
+            record["teacher_name"] = teacher_name
+        try:
+            credit = original_credit(record)
+        except ValueError as e:  # e.g. a CC credit needs licence links the LoC doesn't give
+            verdict = replace(verdict, status="refused", tier=None, licence=None,
+                              licence_kind=None, reason=f"no credit line: {e}")
     allowed = verdict.status in ("tier1", "tier2")
 
     full: tuple[int | None, int | None] = (None, None)
@@ -200,29 +227,6 @@ def _candidate(
     if allowed and info_url and width and height:
         service = info_url.removesuffix("/info.json")
         preview = (service + PREVIEW_PATH, *preview_size(width, height))
-
-    contributors = [n for n in item.get("contributor_names") or [] if isinstance(n, str)]
-    fields: dict[str, Any] = {
-        "title": item.get("title"),
-        "creator": "; ".join(contributors) or None,
-        "date": item.get("date"),
-        "item_url": ITEM_URL.format(id=item_id),
-    }
-    credit = None
-    if allowed:
-        record = {
-            "source": SOURCE,
-            **fields,
-            "licence": verdict.licence,
-            "licence_kind": verdict.licence_kind,
-            "licence_url": None,
-        }
-        if teacher_name:
-            record["teacher_name"] = teacher_name
-        try:
-            credit = original_credit(record)
-        except ValueError:  # e.g. a CC credit needs licence links the LoC doesn't give
-            credit = None
 
     return FoundCandidate(
         source=SOURCE,

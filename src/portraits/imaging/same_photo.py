@@ -77,7 +77,7 @@ def fingerprint(image: np.ndarray) -> int:
 def _sift_side(g: np.ndarray) -> _Side:
     f = _LONG_SIDE_PX / max(g.shape)
     interp = cv2.INTER_AREA if max(g.shape) > _LONG_SIDE_PX else cv2.INTER_CUBIC
-    g = cv2.resize(g, None, fx=f, fy=f, interpolation=interp)
+    g = ops.resize_by(g, f, interp)
     keypoints, descriptors = _sift.detectAndCompute(g, None)
     points = np.float32([k.pt for k in keypoints]).reshape(-1, 2)
     return _Side(points, descriptors)

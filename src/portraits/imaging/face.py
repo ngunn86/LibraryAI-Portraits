@@ -62,7 +62,7 @@ def _search_copy(rgb: np.ndarray) -> tuple[np.ndarray, float]:
     h, w = img.shape[:2]
     sc = min(1.0, SEARCH_MAX_PX / max(h, w))
     if sc < 1:
-        size = (int(round(w * sc)), int(round(h * sc)))
+        size = (max(1, int(round(w * sc))), max(1, int(round(h * sc))))  # a thin strip: 1 px
         img = cv2.resize(img, size, interpolation=cv2.INTER_AREA)
     return img, sc
 
