@@ -657,3 +657,6 @@ Topics within a stage can move in parallel when they don't depend on each other.
 - **2026-12-10 (night).** **Neon's audit fixed:** 14 batches merged into the phase branches (F-62 folded into B4c); phase/4 1,681 passing. See `reviews/phases-1-4-gemini-triage.md`.
 
   Next: the owner merges the four milestone pull requests (1, 2, 3, 4), then Phase 5.
+- **2026-12-12.** Neon's round 2 audit fixed (pull request #5, 7 batches, 2,003 passing), merged at the owner's request (D-84). **Phase 5 built:** twelve cards and the gate F-26 on `phase/5-pipeline`, 2,377 passing. See `reviews/phase-5-notes.md`.
+
+  Next: Neon's audit of Phase 5, its fixes and the owner's merge; then the workstation install and Phase 6.

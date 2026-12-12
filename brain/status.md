@@ -1,6 +1,6 @@
 # Status
 
-**Phase 5 (pipeline, delivery and the app) is being built** (2026-12-12) on `phase/5-pipeline`, from `main`, which holds Phases 1–4 and both rounds of Neon's fixes (pull request #5 merged by Claude at the owner's request, D-84). Last updated 2026-12-12 by Claude.
+**Phase 5 (pipeline, delivery and the app) is built** (2026-12-12) on `phase/5-pipeline`: twelve cards and the gate, full suite 2,377 passed. Its milestone pull request is open, waiting for Gemini Neon's audit and the owner's merge; then the workstation install and Phase 6. Last updated 2026-12-12 by Claude.
 
 **Where planning is:**
 - **New direction, 2026-12-09 (D-74..D-79):** Claude builds the tool card by card with Library-AI Rev1's process; the Coding Harness is no longer involved. The tool runs **locally on the owner's AI workstation**, in **Python**, from a **Portraits section in the nexus-ai app**; portraits go to the library as **delivery packages** through the same intake bucket as the books, and the library's decisions come back by **the tool polling** an outbox. Checks and the enhance step use **local models first** (cloud only as a switched-on fallback).
@@ -33,24 +33,23 @@
 | 2 Teachers and sources | `phase/2-teachers-sources` | F-02, F-06, F-08, F-07, F-32, F-09, F-31, F-10, F-34, F-38, F-35, F-61, gate F-54 | 695 passed | [notes](reviews/phase-2-notes.md), [packet](reviews/phase-2.md) |
 | 3 Imaging | `phase/3-imaging` | F-39, F-14, F-12, F-42, F-13, F-15, F-30, F-56, F-41, gate F-16 | 513 passed | [notes](reviews/phase-3-notes.md), [packet](reviews/phase-3.md) |
 | 4 Models | `phase/4-models` (holds Phases 1–3 too) | F-17, F-57, F-43, F-18, F-21, F-19, gate F-55 | 1,174 passed; 1,238 with every phase merged | [notes](reviews/phase-4-notes.md), [packet](reviews/phase-4.md) |
+| 5 Pipeline, delivery and the app | `phase/5-pipeline` | F-11, F-24, F-23, F-25, F-58, F-05, F-28, F-48, F-45, F-59, F-22, gate F-26 | **2,377 passed** | [notes](reviews/phase-5-notes.md), [packet](reviews/phase-5.md), [JSON samples](reviews/phase-5-json-samples.md) |
 | Neon's fixes | all four branches | 14 batches (F-62 folded into B4c) | phase/1 346, phase/2 969, phase/3 731, phase/4 **1,681 passed** | [triage and how it went](reviews/phases-1-4-gemini-triage.md) |
 
-- Built ahead for Phase 5, reviewed but not merged: F-11 (`build/F-11`) and F-24 (`build/F-24`).
 - F-62 (Phase 4 cleanup) was built inside batch B4c of Neon's fixes.
 - The rulings are in [rulings.md](rulings.md); the code gotchas in [gotchas/](gotchas/).
 - All source responses in the tests are hand-made (the cloud workspace can't reach the sources); real recordings in Phase 6.
 
 ## Waiting on the owner
 
-1. Nothing for Phase 5's build. At its close: the milestone pull request and Neon's audit.
+1. **Phase 5's audit:** paste [reviews/phase-5.md](reviews/phase-5.md) to Gemini Neon (the prompt is in the chat); then merge Phase 5's pull request once its findings are fixed.
 2. **Relay the two hand-offs** (O-19): `handoffs/library-api.md` to the Library-AI Rev1 chat, `handoffs/workstation.md` to the AI-Workstation chat.
 3. Later, as the build reaches them: the owner inputs in [build plan §3](plan/build-plan.md) and the [release checklist](plan/release-checklist.md).
 
 ## Next steps, in order
 
-1. Phase 5: F-11 and F-24 (built earlier) merged first; then F-23, F-25, F-48, F-58, F-45, F-05, F-28, F-59, F-22 and the gate F-26.
-2. Phase 5 (pipeline, delivery and the nexus-ai interface), starting with F-11 and F-24.
-3. Phase 6 on the workstation, after its install.
+1. Triage Neon's audit of Phase 5 and fix it as before.
+2. The workstation install (the AI-Workstation chat, from [handoffs/workstation.md](handoffs/workstation.md)), then Phase 6 on the workstation.
 
 ## Session log
 
@@ -227,3 +226,4 @@
 - **2026-12-10 (night):** **All 14 fix batches merged** into the phase branches, each with locked regression tests, a builder, a fresh review and, for four batches, fixes and a second look (licence parsing, spend and retries, the offline guard, LoC images). Phases merged forward; phase/4 holds everything, 1,681 tests passing. Rulings written; PIP-25 (enhance prompt v2), the host list (`thumb.wikimedia.org`) and the workstation hand-off updated. The pull requests are ready to merge.
 - **2026-12-11:** At the owner's request, Claude merged pull requests #1–#4 into `main` (D-83), after merging `main` into each phase branch so GitHub saw one merge base. `main` matches the tested phase/4 code; its full suite passed (1,681). The owner is running another review round before Phase 5.
 - **2026-12-12:** Neon's round 2 audit (on `review/round-2`) triaged: all 18 findings accepted, no owner decision needed. Fixed in 7 batches on `fixes-round-2`, each with locked tests, a builder, a review and second looks where asked (three batches needed one: CC licence text, an endpoint error message, a non-ASCII header booked as spend). Six locked tests changed by ruling. Full suite 2,003 passed. Pull request #5 opened; Phase 5 duties noted on F-25's card.
+- **2026-12-12 (afternoon to night):** Pull request #5 merged (D-84). **Phase 5 built:** F-11 and F-24 (built earlier) rechecked and merged, then F-23, F-25, F-05, F-58, F-28, F-48, F-45, F-59, F-22 and the gate F-26, each with locked tests, a builder, a review and, for eight cards, fixes and a second look. About twenty rulings where cards' tests met. Full suite 2,377 passed. The workstation hand-off's §6 now points at the tool's `app-calls.json` and status schema. Notes, packet and JSON samples written; milestone pull request opened.

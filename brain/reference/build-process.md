@@ -159,6 +159,13 @@ Phase 6's cards are built in the cloud like any other: their code, and tests tha
 - **Memory caps the parallelism:** about six agents running targeted tests plus one full suite on two cores and 7 GB. Builders and reviewers run their own and related tests; the conductor runs the full suite once per merge.
 - **Phase branches that were merged into each other confuse GitHub's merge check** (several merge bases read as a conflict, though git merges them cleanly). Before a milestone pull request is merged, merge `main` into its phase branch so it has one merge base.
 
+## Lessons from Phase 5 (2026-12-12)
+
+- **The merge is the bottleneck once the suite is large.** At about 2,370 tests the clean-venv suite took 9–15 minutes on two cores, so twelve merges took most of the session while builders waited. Keep merges in a background queue (one `card-ship` after another), and use the wait to review and stack the next cards.
+- **Most rulings come where two cards' locked tests meet** (a stand-in kind clashing with the real one, a spy on a function the nightly can't call, a file one card rewrites and another expected untouched). Ask each test author to name the other cards their tests lean on; rule once, and let the owning test author make the change on the branch that needs it.
+- **Whole-repo scans in old gates** (F-54's recordings) catch later cards' fixtures; scope them to what their name says when they do.
+- **Test worlds log differently from the real CLI** (`SilentLog` vs the `portraits` logger): any test that scans "every log line" reads both.
+
 ## Planning rounds
 
 Notes-only changes (rulings, cards, decisions) go on `planning/<name>` and merge into `main` by Claude once written, since their decisions were made in chat; Claude says so in chat. Then merge `main` into the open phase branch, so the cards there match. Claude never pushes a card straight to `main`, never merges a milestone and never deploys; the owner can have any merge reverted.
