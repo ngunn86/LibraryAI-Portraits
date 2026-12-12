@@ -20,7 +20,7 @@ from portraits.db.queue import claim, enqueue, fail, finish, heartbeat
 from portraits.db.store import utc_iso, write_transaction
 from portraits.files import report_path
 from portraits.models.client import ModelUnavailable
-from portraits.models.ledger import CapReached, TimeBudgetReached
+from portraits.models.ledger import CapReached, TimeBudgetReached, check_time
 from portraits.pipeline.jobs import load_kinds
 from portraits.pipeline.jobs import teacher as teacher_job
 from portraits.pipeline.turns import NoTurn, should_pause, worker_card_turn
@@ -82,6 +82,7 @@ class RunReport:
     outbox_applied: list = field(default_factory=list)
     requests_refused: list = field(default_factory=list)
     packages: list = field(default_factory=list)
+    paused: list[dict] = field(default_factory=list)  # gave way to a call (RUN-15)
     row_problems: list = field(default_factory=list)
     suggestions: list = field(default_factory=list)
     errors: list = field(default_factory=list)
@@ -277,6 +278,11 @@ class _RunModels:
         return self._call(self._inner.call_image, request,
                           _price(s, request.model or s.value("models.cloud.image_model")))
 
+    def checkpoint(self) -> None:
+        """The run's checks before worker-card work that isn't a model call (F-19's chain and
+        edit fallback): a stop, `--until`, and a pause while a call is on."""
+        self._session.checkpoint()
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self._inner, name)
 
@@ -302,8 +308,6 @@ class _RunModels:
             return method(request)
         except CapReached as e:
             session.cap_reached(e)
-            raise
-        except RunStopped:
             raise
         except TimeBudgetReached:
             session.halt("time_budget")
@@ -333,6 +337,7 @@ class RunSession:
         self.outbox_applied: list = []
         self.requests_refused: list = []
         self.packages: list = []
+        self.paused: list[dict] = []
         self.report: RunReport | None = None
         self._stop_asked = False
         self._job_halted = False
@@ -425,9 +430,14 @@ class RunSession:
         if reason is None and estimate is not None and self.opts.max_usd is not None:
             if self._spent() + estimate > self.opts.max_usd + 1e-9:
                 reason = "max_usd"
-        while reason is None and should_pause(self.ctx) is not None:
-            self.ctx.clock.sleep(PAUSE_POLL_S)
-            reason = self._stop_reason()
+        why = should_pause(self.ctx) if reason is None else None
+        if why is not None:
+            began = self.ctx.clock.now()
+            while reason is None and should_pause(self.ctx) is not None:
+                self.ctx.clock.sleep(PAUSE_POLL_S)
+                reason = self._stop_reason()
+            self.paused.append({"reason": why, "at": utc_iso(began),
+                                "seconds": (self.ctx.clock.now() - began).total_seconds()})
         if reason is not None:
             self.halt(reason)
             raise RunStopped(reason, f"the run stops: {reason}")
@@ -480,7 +490,8 @@ class RunSession:
             error = f"no job kind {job.kind!r} is registered"
         else:
             try:
-                module.run(self.run_ctx, job)
+                result = module.run(self.run_ctx, job)
+                self._after_job(result)
             except CapReached as e:
                 self.cap_reached(e)
             except RunStopped as e:
@@ -506,6 +517,26 @@ class RunSession:
             finish(db, job.id, worker=worker)
             if job.kind == teacher_job.KIND:
                 self.teachers_done.append(teacher_id)
+
+    def _after_job(self, result: Any) -> None:
+        """A job that returned may still have stopped part-way: F-23 catches a stop raised
+        outside a model call (the chain's time-budget check) and says so in `stopped_by`. When
+        the result says the job finished (`stopped_by` None), it's done, and a used time budget
+        only ends the run; otherwise a used budget sends the job back to the queue."""
+        said = getattr(result, "stopped_by", "unknown")
+        detail = getattr(result, "stop_detail", None) or str(said)
+        if self._job_halted or self._job_skip is not None:
+            return  # already noted by the run's model client
+        if said == "model_unavailable":
+            self.skip(detail)
+        elif said == "cap_reached":
+            self.skip(detail)  # a run-wide cap stops the run at the next cloud call
+        over = check_time(self.ctx.db, self.ctx.settings, run_id=self.run_id,
+                          now=self.ctx.clock.now()).over
+        if said == "time_budget_reached" or (over and said is not None):
+            self.halt("time_budget")
+        elif over:
+            self.stopped_by = self.stopped_by or "time_budget"  # finished; the run ends here
 
     # -- the report ---------------------------------------------------------------------------
 
@@ -543,6 +574,7 @@ class RunSession:
             outbox_applied=list(self.outbox_applied),
             requests_refused=list(self.requests_refused),
             packages=list(self.packages),
+            paused=list(self.paused),
             row_problems=list(self.row_problems),
             suggestions=list(self.suggestions),
             errors=list(self.errors),
@@ -625,6 +657,7 @@ def report_text(report: dict) -> str:
                        ("packages", "Packages made"),
                        ("row_problems", "Authors-list rows reported"),
                        ("suggestions", "Suggested for authors.csv"),
+                       ("paused", "Gave way to a call"),
                        ("errors", "Errors")):
         items = report[key]
         lines.append(f"{title} ({len(items)}):")
