@@ -197,7 +197,7 @@ restore/cloud_edit.py      edit_in_cloud: the OpenRouter image model, last resor
 models/client.py     ModelRequest, ModelAnswer, ModelClient (call_json, call_image), make_model_client (F-17)
 models/stub.py       stub_model_client, for every later card's tests (F-17)
 models/ledger.py     record_spend, record_time, check_caps, check_time, CapReached, TimeBudgetReached (F-17)
-models/prompts/*.md  precheck.md (F-18), enhance.md v2 (F-19; no green background), draftcheck.md and compare.md (F-21),
+models/prompts/*.md  precheck.md (F-18), enhance.md v2 (F-19; no green background), draftcheck.md and compare.md v2 (F-21; pass means 4 or 5),
                      same_photo.md (F-43), note_kind.md (F-57), copied from prototype/prompts/
 models/precheck.py   precheck, PRECHECK_SCHEMA (F-18)
 models/draft_check.py   draft_check, compare_with_target (F-21)

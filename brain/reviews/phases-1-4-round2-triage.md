@@ -41,4 +41,28 @@ The fixes are built as **7 batches (C1–C7)**, like the first round's: locked r
 
 ## How it went
 
-*(Filled in after the merges.)*
+All 7 batches are merged into `fixes-round-2` (2026-12-12), each with locked regression tests that failed first for their finding's reason, a builder, a fresh review, a second look at any fix commits, and the full suite before the merge.
+
+| Batch | Review | Merge | Full suite |
+|---|---|---|---|
+| C3 imaging | signed off | ceadd9a | 1,709 passed |
+| C4 database, rights log, teachers | signed off | b23b1b2 | 1,741 |
+| C1 licences | one should-fix (CC statements still took any trailing text: "CC BY 4.0 Ⓒ 1950", "CC BY 3.0 (news use only)"), fixed: CC only in full known forms, text normalised (NFKC), other alphabets refused; second look signed off | a8538b2 | 1,891 |
+| C7 network, settings, CLI | one must-fix (a refused endpoint's message lost its address), fixed, second look signed off | 86ce911 | 1,933 |
+| C2 source adapters | signed off | 1d188b7 | 1,948 |
+| C6 routes and checks | signed off | 28266c0 | 1,965 |
+| C5 models client | one must-fix (a non-ASCII header error was booked as spend and retried), fixed, second look signed off | 5cc111d | **2,003 passed** |
+
+Six locked tests changed by ruling, each because the accepted fix replaced the behaviour it pinned (see [../rulings.md](../rulings.md), round 2).
+
+**What it taught:**
+- **Licence text needs an allowlist on every path,** not just the one a finding names: round 1 closed LoC's tail, round 2 the public-domain free text, and C1's own review found the CC path still open. All three now accept only known forms.
+- **"Error before sending" has to be exact.** Twice (B4a, C5) a broad exception class made the client book spend for a request never sent, or book nothing for one that was. The rule now: only `JSONDecodeError` and `UnicodeDecodeError` after a response count as sent.
+- **Test authors find the contradictions early:** six locked tests that pinned old behaviour were named before any builder started, so each ruling was made once.
+
+**Left for later** (nits; none blocks the merge):
+- "CC BY 4.0 ™" passes (™ normalises to "TM", which fits the port-code slot); a list of real port codes would close it.
+- `write_transaction` commits outside its `try`, so a failed commit would leave the lock held (unlikely in WAL mode).
+- A Commons or Wellcome candidate refused for its credit keeps `licence_url` as evidence (the log clears the licence fields).
+- One builder unit test (F-19's workflow-key edge) now covers the unreadable-file branch rather than a rename.
+- Phase 5 duties, written into F-25's card: stop cleanly on `CapReached`; treat an unusable photograph's errors per photo; set `runs.started`.
