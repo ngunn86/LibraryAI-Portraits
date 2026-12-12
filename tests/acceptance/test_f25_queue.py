@@ -13,7 +13,8 @@ author's plainest choice, fixed here for every `test_f25_*.py` file):
   job for them finished (the run marks it done), at the run's clock time (`ctx.clock`); a
   job stopped part-way (a stop, a cap, the time budget) doesn't count. The order isn't fixed.
 - **The job registry** `portraits.pipeline.jobs` loads, when a run starts, every module found
-  on the package's `__path__` (the tests add a folder holding a stand-in kind `request`); each
+  on the package's `__path__` (the request test replaces the `run` of F-45's kind `request`
+  with a stand-in, looked up when a job runs; ruling 2026-12-12); each
   exports `KIND` and `run(ctx, job)`, `job` being F-04's `Job`. A job is claimed with F-04's
   `claim` (highest priority, then oldest), run by its kind's `run`, and marked done when it
   returns.
