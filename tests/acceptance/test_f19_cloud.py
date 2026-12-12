@@ -3,8 +3,9 @@
 Covers these checks:
 - with the edit fallback unavailable, the cloud edit is tried only when `models.cloud.enabled` is
   on (stub client), and its cost is booked; with it off, no cloud request is made;
-- the cloud edit is refused when a cap is reached (F-17's `CapReached`), and on a remake that
-  leaves no fresh copy;
+- the cloud edit is refused when a cap is reached (F-17's `CapReached`), and the `CapReached`
+  propagates out of `make_copy` (ruling 2026-12-12, Neon R2-6: like `TimeBudgetReached`, so
+  Phase 5 stops the run cleanly);
 - the cloud request carries the descreened original as an 8-bit PNG at most 1,600 px (PIP-22).
 
 Shapes fixed here (the card names the functions; where it's silent, the plainest form):
@@ -20,8 +21,9 @@ Shapes fixed here (the card names the functions; where it's silent, the plainest
   only when `models.cloud.enabled` is on, after the edit fallback is unavailable (here: the fake
   ComfyUI, reached through `ctx.http` (F-06's client), fails, or `restore.edit_fallback.enabled`
   is off) or its copy is refused. A
-  `CapReached` (or `ModelUnavailable`, or a refused request) from the client counts as "the
-  cloud can't be used": on a remake the outcome is then "no fresh copy". The cloud copy is
+  `ModelUnavailable` (or a refused request) from the client counts as "the cloud can't be
+  used": on a remake the outcome is then "no fresh copy". A `CapReached` is not caught: it
+  propagates out of `make_copy` (ruling 2026-12-12, Neon R2-6). The cloud copy is
   aligned, drift-checked and matted like any copy; its outcome has `route` `"cloud_edit"`,
   `models["edit"]` the settings' `models.cloud.image_model`, `image_family` that model's family,
   `prompt_version` `"v2"` (ruling 2026-12-10, Neon 4.1), and `cost_usd` the answer's `cost_usd`.
@@ -157,7 +159,7 @@ def test_f19_with_the_cloud_off_no_cloud_request_is_made(tmp_path, monkeypatch):
     assert H.rows(ctx.db, "SELECT * FROM spend") == []
 
 
-def test_f19_a_cap_reached_stops_the_cloud_edit_and_a_remake_has_no_fresh_copy(
+def test_f19_a_cap_reached_stops_the_cloud_edit_and_propagates_out_of_make_copy(
     tmp_path, monkeypatch
 ):
     from portraits.models.ledger import CapReached
@@ -171,14 +173,10 @@ def test_f19_a_cap_reached_stops_the_cloud_edit_and_a_remake_has_no_fresh_copy(
     )
     ctx = H.make_ctx(settings, env, models=stub)
 
-    out = _remake(ctx, rgb, face, matter)
+    with pytest.raises(CapReached):
+        _remake(ctx, rgb, face, matter)
 
     assert len(stub.requests) == 1  # asked once; the client refused it
-    assert out.route == "none"
-    assert out.used is False
-    assert out.enhanced is None
-    assert "no fresh copy" in out.reason.lower()
-    assert float(out.cost_usd) == 0.0
 
 
 # --- the cost is booked (F-17's real client, a recording HTTP port) ------------------------------

@@ -22,10 +22,10 @@ from portraits.imaging.crop import crop_transform, working_region
 from portraits.imaging.descreen import descreen
 from portraits.imaging.io import Picture, decode_image, model_image
 from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, ModelUnavailable
-from portraits.models.ledger import CapReached, TimeBudgetReached, check_time, record_time
+from portraits.models.ledger import TimeBudgetReached, check_time, record_time
 from portraits.restore.chain import _grey, _limits_in_frame, _to_region, run_chain
 from portraits.restore.cloud_edit import ask_cloud
-from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, edit_locally
+from portraits.restore.edit_fallback import EditFallbackUnavailable, edit_locally, workflow_tag
 
 ROUTES = ("local_chain", "edit_fallback", "cloud_edit")
 DAMAGE = {"none": 0, "light": 1, "heavy": 2}
@@ -36,8 +36,10 @@ _ONNX_CHAIN_STEPS = ("upscale", "matte", "matte_original")
 # time-ledger backends (RUN-15): `local` is the worker card's time; `cpu` isn't counted against it
 CARD, CPU = "local", "cpu"
 _CPU_PROVIDER = "CPUExecutionProvider"
-# the cloud refusing or failing the request: "the cloud can't be used" for this attempt
-_CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
+# the cloud refusing or failing the request: "the cloud can't be used" for this attempt. A
+# spend cap (CapReached) isn't one: it propagates, as TimeBudgetReached does, so the run stops
+# cleanly (RUN-04, Neon R2-6)
+_CLOUD_FAILURES = (ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
 
 
 @dataclass(frozen=True)
@@ -211,6 +213,7 @@ class _Run:
         self.skipped = False  # a route was off or unavailable: the outcome isn't cached
         self._prep: _Prepared | None = None
         self.version, _ = load_prompt()
+        self.workflow = workflow_tag()  # read now, so an edited workflow changes the keys
         self.matte_name = _model_name(self.settings, "restore.matte")
         self.onnx_backend = CARD if onnx_on_card(self.settings) else CPU
 
@@ -346,15 +349,20 @@ class _Run:
             self._prep = _Prepared(region, descreened, cell, box, png)
         return self._prep
 
-    def check_copy(self, data: bytes, route: str, **record) -> CopyOutcome:
-        """Align, drift-check and matte a generative copy (PIP-13, PIP-03, PIP-19)."""
+    def check_copy(
+        self, data: bytes, route: str, *, decoded: np.ndarray | None = None, **record
+    ) -> CopyOutcome:
+        """Align, drift-check and matte a generative copy (PIP-13, PIP-03, PIP-19); `decoded`
+        is `data` already read, when the caller has read it."""
         prep, recipe = self.prepared(), self.settings.recipe
-        try:
-            with self.timer.step("decode"):
-                copy = _decode(data, self.settings)
-        except (OSError, ValueError) as e:
-            reason = f"the {route} copy couldn't be read ({type(e).__name__})"
-            return self.outcome(route, reason=reason, enhanced_png=bytes(data), **record)
+        copy = decoded
+        if copy is None:
+            try:
+                with self.timer.step("decode"):
+                    copy = _decode(data, self.settings)
+            except (OSError, ValueError) as e:
+                reason = f"the {route} copy couldn't be read ({type(e).__name__})"
+                return self.outcome(route, reason=reason, enhanced_png=bytes(data), **record)
         if self.onnx_backend == CARD:
             self.need_card("BiRefNet")
         with self.timer.step("matte", model=self.matte_name, backend=self.onnx_backend):
@@ -417,7 +425,7 @@ class _Run:
             self.version,
             self.opts.note or None,
             self.opts.attempt,
-            route=f"edit_fallback/{WORKFLOW.name}/seed:{seed}",
+            route=f"edit_fallback/{self.workflow}/seed:{seed}",
         )
         hit = get_cached(self.ctx.db, key)
         if hit is not None:
@@ -435,10 +443,22 @@ class _Run:
             finally:
                 seconds = (self.ctx.clock.now() - start).total_seconds()
                 self.timer.add("edit_fallback", seconds, model=model, backend=CARD)
+        # read before it's stored: a cut-off transfer or an error page is neither used nor
+        # stored, and the outcome isn't either, so the next run asks ComfyUI again (Neon R2-4)
+        try:
+            with self.timer.step("decode"):
+                decoded = _decode(data, self.settings)
+        except (OSError, ValueError) as e:
+            why = f"ComfyUI's copy couldn't be read ({type(e).__name__})"
+            self.tried.append(f"edit_fallback: {why}")
+            self.skipped = True
+            return None
+        if hit is None:
             put_cached(self.ctx.db, key, {"image": base64.b64encode(data).decode("ascii")})
         return self.check_copy(
             data,
             "edit_fallback",
+            decoded=decoded,
             models={"edit": model, "cutout": self.matte_name},
             image_family=s.value("models.families").get(model),
             prompt_version=self.version,
@@ -499,7 +519,7 @@ class _Run:
             self.tried.append(f"local_chain: the cut-out breaks PIP-19's limits ({failed})")
         refused: list[CopyOutcome] = []
         makers = {"edit_fallback": self.edit_fallback, "cloud_edit": self.cloud_edit}
-        for name in _next_routes(opts):
+        for name in _next_routes(opts, s):
             out = makers[name]()
             if out is None:
                 continue
@@ -542,11 +562,15 @@ def _previous(opts: CopyOptions) -> str | None:
     return opts.previous_route if opts.attempt >= 1 else None
 
 
-def _next_routes(opts: CopyOptions) -> tuple[str, ...]:
+def _next_routes(opts: CopyOptions, settings) -> tuple[str, ...]:
     """The generative routes still open, in order: a remake never reruns the route that made the
-    failed draft, or one before it (PIP-10)."""
+    failed draft, or one before it (PIP-10). One exception (claude, Neon R2-15): a remake with a
+    library note after an edit-fallback draft, with the cloud off, may use the edit fallback
+    again, with the note and the attempt's own seed."""
     routes = ROUTES[1:]
     previous = _previous(opts)
+    if previous == "edit_fallback" and opts.note and not settings.value("models.cloud.enabled"):
+        return ("edit_fallback",)
     if previous in routes:
         routes = routes[routes.index(previous) + 1 :]
     return routes
@@ -555,13 +579,15 @@ def _next_routes(opts: CopyOptions) -> tuple[str, ...]:
 # --- the step cache -------------------------------------------------------------------------
 
 
-def _key(original, opts: CopyOptions, version: str, settings) -> str:
+def _key(
+    original, opts: CopyOptions, version: str, settings, workflow: str | None = None
+) -> str:
     threshold = int(settings.value("restore.edit_fallback.damage_threshold"))
     order = "edit-first" if DAMAGE[opts.damage] >= threshold else "chain-first"
     if opts.force_route is not None:
         routes: tuple[str, ...] = (opts.force_route,)
     else:
-        routes = (("local_chain",) if opts.attempt < 1 else ()) + _next_routes(opts)
+        routes = (("local_chain",) if opts.attempt < 1 else ()) + _next_routes(opts, settings)
     # only the models of the routes these options can take (RUN-03): a route that's off is
     # left out too, since an outcome reached past a route that was off is never stored
     models = [f"cutout={_model_name(settings, 'restore.matte')}"]
@@ -572,6 +598,7 @@ def _key(original, opts: CopyOptions, version: str, settings) -> str:
     if "cloud_edit" in routes and settings.value("models.cloud.enabled"):
         models.append(f"cloud={settings.value('models.cloud.image_model')}")
     after = _previous(opts) or "-"
+    workflow = workflow or workflow_tag()
     return cache_key(
         [original.sha256],
         STEP,
@@ -579,7 +606,7 @@ def _key(original, opts: CopyOptions, version: str, settings) -> str:
         version,
         opts.note or None,
         opts.attempt,
-        route=f"make_copy/{opts.force_route or 'auto'}/{order}/after:{after}/{WORKFLOW.name}",
+        route=f"make_copy/{opts.force_route or 'auto'}/{order}/after:{after}/{workflow}",
     )
 
 
@@ -673,14 +700,15 @@ def make_copy(ctx, original, opts: CopyOptions, *, upscaler=None, matter=None) -
     `upscaler`, `matter`: F-56's adapters (built from settings when None, only if needed).
     A second call for the same original, attempt, note and previous route gives the stored
     outcome and runs nothing; an outcome reached after a route was off or unavailable isn't
-    stored.
+    stored. A spend cap (`CapReached`) or the worker card's time (`TimeBudgetReached`) stops the
+    work: it propagates, and nothing is stored.
     """
     if opts.damage not in DAMAGE:
         raise ValueError(f"damage must be one of {sorted(DAMAGE)}, not {opts.damage!r}")
     if opts.previous_route is not None and opts.previous_route not in ROUTES:
         raise ValueError(f"previous_route must be one of {ROUTES}, not {opts.previous_route!r}")
     run = _Run(ctx, original, opts, upscaler, matter)
-    key = _key(original, opts, run.version, ctx.settings)
+    key = _key(original, opts, run.version, ctx.settings, run.workflow)
     hit = get_cached(ctx.db, key)
     if hit is not None:
         return _from_cache(hit, ctx.settings)
