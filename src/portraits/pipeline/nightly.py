@@ -25,6 +25,7 @@ from portraits.pipeline.run import (
     teachers_due,
 )
 from portraits.pipeline.turns import NoTurn, worker_card_turn
+from portraits.sources.rights_log import export_rights_csv
 from portraits.teachers.enrich import export_suggestions_csv
 from portraits.teachers.github import fetch_authors_csv
 from portraits.teachers.sync import sync_teachers
@@ -126,6 +127,14 @@ def backup_step(session: RunSession) -> dict:
     return {"copy": dest.name, "removed": removed}
 
 
+def rights_log_step(session: RunSession) -> dict:
+    """Write the whole rights log to `System/rights-log.csv` (SRC-12), through the store, whose
+    files are 0640."""
+    text = export_rights_csv(session.ctx.db)
+    session.ctx.store.put(system_path("rights-log.csv"), text.encode("utf-8"))
+    return {"rows": text.count("\n") - 1}
+
+
 STEPS: list[tuple[str, Callable[[RunSession], dict | None]]] = [
     ("sync", sync_step),
     ("poll", poll_step),
@@ -133,6 +142,7 @@ STEPS: list[tuple[str, Callable[[RunSession], dict | None]]] = [
     ("run", run_step),
     ("deliver", deliver_step),
     ("backup", backup_step),
+    ("rights_log", rights_log_step),
 ]
 
 
