@@ -8,8 +8,9 @@ Covers the accepted fix in `brain/reviews/phases-1-4-gemini-triage.md` (row 3.1)
   (`numpy.rot90(stored, -1)`), 8 = 90 degrees counter-clockwise (`rot90(stored, 1)`), 3 = 180.
   (Pillow's TIFF reader already turns a TIFF itself and drops the tag, so the TIFF case passes
   today; it stays as a guard against turning a picture twice.)
-- Only the raster formats JPEG, PNG, TIFF and WebP are accepted (`Image.open(..., formats=...)`).
-  Any other file (EPS, BMP, GIF) is refused with a `ValueError` or `OSError` (Pillow's
+- Only the raster formats JPEG, PNG, TIFF, WebP, GIF and JPEG 2000 are accepted
+  (`Image.open(..., formats=...)`; GIF and JPEG 2000 since Neon R2-3, ruling 2026-12-12).
+  Any other file (EPS, BMP) is refused with a `ValueError` or `OSError` (Pillow's
   `UnidentifiedImageError` is an `OSError`; the builder may wrap it), and no other plugin's code
   runs: Pillow's EPS reader is never opened or loaded (it can start Ghostscript).
 - A picture whose size is zero in either direction is refused (`ValueError` or `OSError`), never
@@ -22,7 +23,7 @@ Covers the accepted fix in `brain/reviews/phases-1-4-gemini-triage.md` (row 3.1)
   setting. Any change `decode_image` makes to `Image.MAX_IMAGE_PIXELS` is undone before it
   returns. A picture over the limit is still refused with `ImageTooLargeError`.
 - `model_image(picture, max_px)` sends opaque 8-bit RGB: a PNG of mode `RGB` whose pixels are
-  `picture.rgb` (the alpha channel is dropped, as `Picture(rgb=picture.rgb)`), and `max_px < 1`
+  `picture.rgb` composited onto white by its alpha (Neon R2-9, ruling 2026-12-12), and `max_px < 1`
   raises `ValueError` whose message names `max_px`, before any work.
 - `grey(a)` handles a 2-D picture (returned as float32 0-1, uint8 divided by 255) and an RGBA
   picture (its first three channels; alpha ignored).
@@ -131,11 +132,16 @@ def test_b3a_decode_image_refuses_an_eps_without_running_pillows_eps_reader(monk
     assert ran == [], f"Pillow's EPS reader ran: {ran}"
 
 
-@pytest.mark.parametrize("fmt", ["BMP", "GIF"])
-def test_b3a_decode_image_accepts_only_jpeg_png_tiff_and_webp(fmt):
-    """Neon 3.1 (formats): a raster file outside JPEG/PNG/TIFF/WebP is refused, not decoded."""
+@pytest.mark.parametrize(("fmt", "accepted"), [("BMP", False), ("GIF", True), ("JPEG2000", True)])
+def test_b3a_decode_image_accepts_only_jpeg_png_tiff_and_webp(fmt, accepted):
+    """Neon 3.1 (formats): a raster file outside JPEG/PNG/TIFF/WebP/GIF/JPEG 2000 is refused,
+    not decoded; GIF and JPEG 2000 decode (Neon R2-3, ruling 2026-12-12)."""
     buf = io.BytesIO()
     Image.fromarray(_marked()).save(buf, fmt)
+    if accepted:
+        pic = _io().decode_image(buf.getvalue())
+        np.testing.assert_array_equal(pic.rgb, _marked())
+        return
     with pytest.raises((ValueError, OSError)):
         _io().decode_image(buf.getvalue())
 
@@ -207,7 +213,8 @@ def test_b3a_a_picture_over_the_given_limit_is_still_refused(monkeypatch):
 
 
 def test_b3a_model_image_sends_opaque_8_bit_rgb_for_a_picture_with_alpha():
-    """Neon 3.1 (model_image): the alpha channel is dropped; models get 8-bit RGB."""
+    """Neon 3.1 (model_image): models get opaque 8-bit RGB, the picture composited onto white
+    by its alpha (Neon R2-9, ruling 2026-12-12)."""
     m = _io()
     rgb = np.zeros((12, 20, 3), np.uint8)
     rgb[..., 0] = np.arange(20, dtype=np.uint8) * 12
@@ -217,7 +224,9 @@ def test_b3a_model_image_sends_opaque_8_bit_rgb_for_a_picture_with_alpha():
     im = Image.open(io.BytesIO(m.model_image(m.Picture(rgb=rgb, alpha=alpha), 100)))
     assert im.format == "PNG"
     assert im.mode == "RGB"
-    np.testing.assert_array_equal(np.asarray(im), rgb)
+    want = rgb.copy()
+    want[alpha == 0] = 255
+    np.testing.assert_array_equal(np.asarray(im), want)
 
 
 @pytest.mark.parametrize("max_px", [0, -1, -500])
