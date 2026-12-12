@@ -182,7 +182,7 @@ def _parse_url(url: str) -> httpx.URL:
     if parsed.scheme.lower() not in ("http", "https") or not host:
         raise HostNotAllowedError(f"{host or 'a URL'}: only http and https URLs with a host")
     if parsed.userinfo:
-        raise HostNotAllowedError(f"{host}: a URL carrying a user name or password is refused")
+        raise HostNotAllowedError(f"{host}: a URL carrying credentials is refused")
     if parsed.port is not None and not 1 <= parsed.port <= 65535:
         raise HostNotAllowedError(f"{host}: port {parsed.port} is out of range (1-65535)")
     return parsed

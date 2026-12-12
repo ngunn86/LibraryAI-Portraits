@@ -531,9 +531,28 @@ def _check_endpoint(url: str, name: str, *, loopback: bool, host: str | None = N
     try:
         parsed = check_endpoint_url(url, loopback=loopback)
     except HostNotAllowedError as e:
-        raise ConfigError(f"{name} is refused: {e}") from None
+        shown = _origin(url)
+        raise ConfigError(f"{name} is refused{f' ({shown})' if shown else ''}: {e}") from None
     if host is not None:
-        _need(parsed.host.lower() == host, f"{name} must be on {host}, not {parsed.host}")
+        _need(parsed.host.lower() == host, f"{name} must be on {host}, not {_origin(url)}")
+
+
+def _origin(url: str) -> str:
+    """scheme://host:port only (never credentials or a path), or "" when it can't be read."""
+    import httpx
+
+    if "\\" in url or any(c < " " or c == "\x7f" for c in url):
+        return ""
+    try:
+        parsed = httpx.URL(url)
+    except (httpx.InvalidURL, ValueError, TypeError):
+        return ""
+    host = parsed.host
+    if not parsed.scheme or not host:
+        return ""
+    host = f"[{host}]" if ":" in host else host
+    port = f":{parsed.port}" if parsed.port is not None else ""
+    return f"{parsed.scheme}://{host}{port}"
 
 
 def _check_values(data: dict, env: Env) -> None:
