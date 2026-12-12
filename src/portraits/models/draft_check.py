@@ -167,9 +167,10 @@ def _examples(ctx: Any) -> list[bytes]:
 
 
 def _original_png(ctx: Any, original: bytes) -> bytes:
-    """Any picture F-39 reads, sent as an 8-bit PNG within PIP-22's limits."""
+    """Any picture F-39 reads, sent as an 8-bit PNG within PIP-22's limits; its alpha goes
+    with it, for model_image to lay over white (Neon R2-9)."""
     pic = decode_image(bytes(original), ctx.settings.value("max_decode_megapixels"))
-    return model_image(Picture(rgb=pic.rgb), _max_px(ctx))
+    return model_image(pic, _max_px(ctx))
 
 
 # --- the family rule ------------------------------------------------------------------------
