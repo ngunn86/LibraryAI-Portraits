@@ -22,6 +22,7 @@ MANIFEST = "manifest.json"
 CHECK_FILE = ".check"
 REPORTS = "reports"
 FILE_MODE = 0o640  # owner read/write, group read: library-ship and hermes-app read by group (D-80)
+FOLDER_MODE = 0o750  # new folders: the group can traverse them, whatever the umask (Neon R2-5)
 
 
 class ArchiveError(Exception):
@@ -206,7 +207,7 @@ class ArchiveStore:
         if not _replaceable(parts) and os.path.lexists(full):
             raise WriteOnceError(f"file already written: {rel_path!r}")
 
-        full.parent.mkdir(parents=True, exist_ok=True)
+        make_folders(full.parent)
         fd, tmp_name = tempfile.mkstemp(dir=full.parent, prefix=f".{full.name}.", suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as fh:
@@ -233,6 +234,29 @@ class ArchiveStore:
         if self.get(rel) != payload:
             raise OSError(f"archive check file read back different bytes: {self.path(rel)}")
         return True
+
+
+def make_folders(folder: Path) -> None:
+    """Make `folder` and any missing parents, each new one `FOLDER_MODE` whatever the umask.
+
+    Folders that already exist keep their mode; only the levels made here are set.
+    """
+    missing: list[Path] = []
+    level = folder
+    while not level.exists():
+        missing.append(level)
+        if level.parent == level:
+            break
+        level = level.parent
+    for new in reversed(missing):
+        try:
+            new.mkdir()
+        except FileExistsError:
+            # Another writer made it meanwhile; its maker sets its mode.
+            continue
+        os.chmod(new, FOLDER_MODE)
+    if not folder.is_dir():
+        raise NotADirectoryError(f"not a folder: {folder}")
 
 
 def _sync_folder(folder: Path) -> None:
