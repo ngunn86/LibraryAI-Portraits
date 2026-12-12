@@ -4,6 +4,7 @@ manifest, and a sealed package found without its row."""
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 _HELPERS = Path(__file__).resolve().parents[1] / "fixtures" / "f58" / "f58_helpers.py"
@@ -65,3 +66,39 @@ def test_f58_a_changed_manifest_and_a_missing_row(tmp_path):
     report = make_packages(ctx)
     assert [e["problem"] for e in report.changed] == [
         "manifest.json: not the manifest that was written"]
+
+
+def test_f58_deliver_is_refused_busy_while_a_run_holds_the_lock(tmp_path, capsys):
+    from portraits.cli.__main__ import main
+    from portraits.pipeline.run import run_lock
+
+    ctx = _ctx(tmp_path)
+    pid = H.publish(ctx)
+    with run_lock(ctx):  # a nightly is running
+        code = main(["deliver", "--json"], ctx_factory=lambda: ctx)
+    out = json.loads(capsys.readouterr().out)
+    assert code == 75 and out["ok"] is False
+    assert not H.package_dir(ctx, f"{pid}-v1").exists()
+    assert main(["deliver", "--json"], ctx_factory=lambda: ctx) == 0
+    assert json.loads(capsys.readouterr().out)["result"]["made"] == [f"{pid}-v1"]
+
+
+def test_f58_a_conflict_answer_says_why_and_a_lost_answer_row_comes_back(tmp_path):
+    from portraits.delivery.contract import check_against_contract
+    from portraits.delivery.package import make_packages, write_answer
+
+    ctx = _ctx(tmp_path)
+    pid = H.publish(ctx)
+    H.settle_conflict(ctx.db, "lib-out-7", "set_main", pid)
+    make_packages(ctx)
+    doc = json.loads(H.answer_file(ctx, "lib-out-7").read_text(encoding="utf-8"))
+    assert doc["outcome"] == "conflict" and doc["message"]
+    assert check_against_contract("answer", doc) == []
+
+    before = H.snapshot(H.outgoing(ctx) / "_answers")
+    with ctx.db:  # a stop between the answer's put and its row
+        ctx.db.execute("DELETE FROM packages WHERE kind = 'answer'")
+    write_answer(ctx, "lib-out-7")
+    assert H.count(ctx.db, "SELECT count(*) FROM packages WHERE kind = 'answer'"
+                           " AND item_id = 'lib-out-7'") == 1
+    assert H.snapshot(H.outgoing(ctx) / "_answers") == before
