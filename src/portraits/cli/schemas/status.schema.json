@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "status.schema.json",
   "title": "portraits status --json: result, and control.status()",
-  "description": "Where things stand, read from the records only (F-59, RUN-14). Times are the stored UTC text. running is null unless a run holds the run lock; its run_id and since are null while the lock is held with no run on record (deliver, the nightly's first steps). The nightly timer's state isn't the tool's to see (the workstation's unit). packages.not_shipped counts every package until the ship job's record in Shipping/ is defined (Q-30).",
+  "description": "Where things stand, read from the records only (F-59, RUN-14). Times are the stored UTC text. running is null unless a run holds the run lock; its run_id and since are null while the lock is held with no run on record (deliver, the nightly's first steps). The nightly timer's state isn't the tool's to see (the workstation's unit). packages.not_shipped counts every package until the ship job's record in Shipping/ is defined (Q-30); null is allowed for \"not known\", so the app must show null as unknown.",
   "type": "object",
   "properties": {
     "running": {
@@ -215,7 +215,11 @@
           "type": "integer"
         },
         "not_shipped": {
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "packages not yet recorded as shipped; null means not known"
         }
       },
       "required": [

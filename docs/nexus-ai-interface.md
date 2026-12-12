@@ -87,8 +87,8 @@ From `portraits status --json` (the field names are `status.schema.json`'s):
 ## What the status can't show yet
 
 - **Whether the nightly timer is on, and its next run.** The timer is the workstation's unit, which the tool can't see; the section reads it from systemd.
-- **What has shipped.** The ship job records what it shipped in the archive's `Shipping/` folder, but the form of that record isn't settled yet (Q-30, hand-off section 7). Until it is, `packages.not_shipped` counts every package made.
+- **What has shipped.** The ship job records what it shipped in the archive's `Shipping/` folder, but the form of that record isn't settled yet (Q-30, hand-off section 7). Until it is, `packages.not_shipped` counts every package made. The schema already allows it to be null, meaning "not known": the section should show null as unknown, not as zero.
 
 ## What the status never does
 
-It reads the database, the settings, the run lock, the marker and the trial folders, and nothing else: no network request, no model call, no write, so it can run while a run holds the database. No key, and no part of one, ever appears in its answer: a stored error that quotes a key shows it masked.
+It reads the database, the settings, the run lock, the marker and the trial folders, and nothing else: no network request, no model call, no write, so it can run while a run holds the database. No key appears in its answer: wherever a stored text (a job's error, say) quotes a key's whole value, the status shows `[secret]` in its place.

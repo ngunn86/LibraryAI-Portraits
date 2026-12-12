@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 from datetime import timedelta
@@ -19,6 +18,7 @@ from portraits.pipeline.turns import OWN, busy_dir, marker_live
 STUCK_MINUTES = 60  # claude: a running job not heard from for this long is listed as stuck
 SUMMARY_LISTS = ("teachers_done", "portraits", "set_aside", "skipped", "packages", "errors")
 MASK = "[secret]"
+PROC_LOCKS = Path("/proc/locks")  # Linux's table of the locks held
 
 
 def status(ctx: Any) -> dict:
@@ -73,19 +73,24 @@ def status(ctx: Any) -> dict:
 # --- running and the last run -----------------------------------------------------------------
 
 
-def _lock_held(work_dir: Path) -> bool:
-    """Whether a run holds F-25's run lock: a shared lock tried without blocking on the lock file,
-    which is never created here, and let go at once."""
+def _lock_held(work_dir: Path, locks_file: Path = PROC_LOCKS) -> bool:
+    """Whether a run holds F-25's run lock, found without taking any lock (a shared lock would
+    make a run starting at that moment exit busy): the kernel's lock table lists an exclusive
+    `flock` (`FLOCK ... WRITE`) on the lock file's device and inode. False when the lock file
+    doesn't exist or the table can't be read (not known to be running)."""
     try:
-        fd = os.open(Path(work_dir) / LOCK_FILE, os.O_RDONLY)
-    except FileNotFoundError:
+        st = os.stat(Path(work_dir) / LOCK_FILE)
+        table = Path(locks_file).read_text(encoding="ascii", errors="replace")
+    except OSError:
         return False
-    try:
-        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-    except BlockingIOError:
-        return True
-    finally:
-        os.close(fd)  # also lets go of the shared lock, if taken
+    # /proc/locks writes the device as hex major:minor and the inode in decimal
+    wanted = f"{os.major(st.st_dev):02x}:{os.minor(st.st_dev):02x}:{st.st_ino}"
+    for line in table.splitlines():
+        fields = line.split()
+        if len(fields) < 6 or fields[1] == "->":  # a waiter's line, not a lock held
+            continue
+        if fields[1] == "FLOCK" and fields[3] == "WRITE" and fields[5] == wanted:
+            return True
     return False
 
 
