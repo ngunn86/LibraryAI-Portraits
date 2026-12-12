@@ -1,0 +1,13 @@
+{
+ "card": "F-26",
+ "made": "by hand (2026-12-12): api.github.com and www.wikidata.org were not reachable from the workspace; see README.md",
+ "urls": [
+  "https://api.github.com/repos/ngunn86/library-pipeline/contents/collection/authors.csv",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002601&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002602&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002603&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002604&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002605&props=labels|aliases|claims&languages=en|mul",
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900002606&props=labels|aliases|claims&languages=en|mul"
+ ]
+}
