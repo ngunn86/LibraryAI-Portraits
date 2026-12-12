@@ -755,3 +755,8 @@ The owner also agreed with Q-29's proposal (Rev1 adopts the receiving side as wr
 - For this milestone only, Claude merged the four milestone pull requests into `main`, in order (#1–#4), after Neon's fixes. Each phase branch first took `main` in, so each pull request had one merge base (the phase branches had been merged into each other, which GitHub reads as a conflict); no code changed in those merges. The standing rule, that the owner merges milestones, is otherwise unchanged.
 - Phase 5 waits for the owner's next review round of `main`.
 → `status.md`, `reference/build-process.md`
+
+**D-84 · 2026-12-12 · Claude merges the round 2 fixes; Phase 5 starts** · owner ("Please merge, then proceed with phase 5.")
+- Claude merged pull request #5 (`fixes-round-2`, Neon's round 2 audit fixed) into `main`, at the owner's request, as with D-83. `main`'s code is the tested tip (2,003 passed).
+- Phase 5 starts on `phase/5-pipeline`, branched from `main`. The standing rule (the owner merges milestones) is otherwise unchanged.
+→ `status.md`
