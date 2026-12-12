@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 # The contract's licence words for the allowed tiers, most open first (SRC-02's order).
@@ -139,10 +140,10 @@ _LOC_POINTER = re.compile(
 _LOC_ALLOWED_REST = re.compile(r"[\s.;,]*")
 
 # Neon R2-1: words that refuse a statement wherever they stand in it, in any clause. A bare
-# "copyright" is refused too (claude: the safe side), except in LoC's "Copyright Office" and in
-# "copyright not renewed" (a reason for US public domain) and "no copyright renewal".
+# "copyright" is refused too (claude: the safe side), except in LoC's no-renewal note (removed
+# before this is matched) and in "copyright not renewed" (a reason for US public domain).
 _REFUSAL_WORDS = re.compile(
-    r"\bcopyrighted\b|\bunder copyright\b|(?<!\bno )\bcopyright\b(?! office\b| not renewed\b)"
+    r"\bcopyrighted\b|\bunder copyright\b|\bcopyright\b(?! not renewed\b)"
     r"|\bpermissions?\b|\bprohibit\w*|\beditorial\b|\beducational\b|\btrademarks?\b"
     r"|\bpatents?\b"
 )
@@ -159,6 +160,19 @@ _CLEAN_PUBLIC_DOMAIN = re.compile(
     + r"|" + _US + r" public domain"
     + r"|public domain worldwide"
     + r")(?:\.? (?:copyright )?not renewed)?\.?"
+)
+
+# Review of C1: a Creative Commons statement passes only as a short known form, in full: CC0, or
+# CC BY or CC BY-SA with a version and an optional port (a two-letter code, "igo", "international",
+# "generic" or "unported"), or the long name with the short one after it; optionally after
+# "(this image is) licensed under".
+_LEAD_IN = r"(?:(?:this (?:image|work|file) is )?licensed under (?:the |a )?)?"
+_CC_PORT = r"(?: (?:[a-z]{2}|igo|international|generic|unported))?"
+_CC_SHORT = r"cc by(?: sa)? \d(?:\.\d)?" + _CC_PORT
+_CC_LONG = r"attribution(?: sharealike| share alike)? \d(?:\.\d)?" + _CC_PORT + " " + _CC_SHORT
+_CLEAN_CC = re.compile(_LEAD_IN + r"(?:" + _CC_SHORT + "|" + _CC_LONG + r")\.?")
+_CLEAN_CC0 = re.compile(
+    _LEAD_IN + r"cc(?:0| zero)(?: 1\.0)?(?: universal)?(?: public domain dedication)?\.?"
 )
 
 
@@ -207,7 +221,8 @@ def _refusal(text: str, lowered: str) -> str | None:
     if "restrict" in text:
         return "the rights statement carries a restriction"
     # "No renewal in Copyright office" (an LoC note) is not "in copyright".
-    if "all rights reserved" in text or re.search(r"\bin copyright\b(?! office)", text):
+    text = _LOC_NO_RENEWAL.sub(" ", text)
+    if "all rights reserved" in text or re.search(r"\bin copyright\b", text):
         return "in copyright"
     if _COPYRIGHT_SIGN.search(lowered):
         return "carries a copyright notice"
@@ -227,6 +242,11 @@ def _classify_one(statement: str) -> _One:
     """Classify a single rights statement."""
     if not _normalise(statement):
         return _refused("no rights given")
+    # Review of C1: compatibility forms read as plain ones (a fullwidth "(c)"), and a letter
+    # still outside plain ASCII (a Cyrillic "C" in "Copyright") refuses the statement.
+    statement = unicodedata.normalize("NFKC", statement)
+    if any(ch.isalpha() and not ch.isascii() for ch in statement):
+        return _refused("letters outside plain ASCII the tool can't read")
     lowered = _DASHES.sub("-", statement.strip().lower())
     lowered = _LOC_BOILERPLATE.sub(" ", lowered)
     lowered = _SAFE_PD_TEMPLATE.sub("pd", lowered)
@@ -254,6 +274,8 @@ def _classify_one(statement: str) -> _One:
         return _refused(f"a public domain mark the tool doesn't accept ({', '.join(unsafe)})")
 
     if re.search(r"\bcc0\b|\bcc zero\b", text):
+        if not _CLEAN_CC0.fullmatch(text):
+            return _refused("a CC0 statement with text the tool doesn't accept")
         return _One(0, "cc0", None)
     if pd_tokens or re.search(r"\bpublic domain\b", text):
         if not _CLEAN_PUBLIC_DOMAIN.fullmatch(text):
@@ -263,6 +285,14 @@ def _classify_one(statement: str) -> _One:
             )
         return _One(0, "public_domain", None)
 
+    if re.search(r"\bcc by\b", text) and not _CLEAN_CC.fullmatch(text):
+        sa_bare = re.search(r"\bcc by sa\b(?! \d)", text)
+        if sa_bare:
+            return _refused("CC BY-SA without a version")
+        return _refused(
+            "a Creative Commons statement the tool doesn't accept (only CC BY or CC BY-SA with "
+            "a version and an optional port)"
+        )
     sa = re.search(r"\bcc by sa(?: (\d+(?:\.\d+)?))?", text)
     if sa:
         if not sa.group(1):
