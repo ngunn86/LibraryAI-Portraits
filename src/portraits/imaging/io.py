@@ -174,12 +174,22 @@ def viewing_copy(data: bytes) -> bytes:
     return _png(_fit(decode_image(data).to_pil(), VIEWING_MAX_PX))
 
 
+def _on_white(picture: Picture) -> np.ndarray:
+    """The picture's RGB composited onto white by its alpha (a new array; the picture is kept)."""
+    if picture.alpha is None:
+        return picture.rgb
+    a = picture.alpha.astype(np.float32)[..., None] / 255
+    out = picture.rgb.astype(np.float32) * a + 255 * (1 - a)
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+
+
 def model_image(picture: Picture, max_px: int) -> bytes:
     """An opaque 8-bit sRGB PNG for a model (PIP-22): at most max_px on its long side and under
-    5 MB. The alpha channel is dropped."""
+    5 MB. A picture with alpha is composited onto white first (R2-9), so hidden pixels don't
+    show."""
     if max_px < 1:
         raise ValueError(f"max_px must be at least 1, got {max_px}")
-    im = Picture(rgb=picture.rgb).to_pil()
+    im = Picture(rgb=_on_white(picture)).to_pil()
     side = min(max_px, max(im.size))
     while True:
         data = _png(_fit(im, side))
