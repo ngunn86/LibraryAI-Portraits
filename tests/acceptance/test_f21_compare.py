@@ -8,7 +8,8 @@ Shapes these tests fix (the card names the function; where it's silent, the plai
 `portraits.models.draft_check`:
 - `compare_with_target(ctx, draft, target) -> CompareScores`. `draft` (the tool's portrait) and
   `target` (the owner's hand-made portrait) are H x W x 4 uint8 RGBA arrays.
-- `CompareScores` (read by attribute): `passed` (bool, the answer's `pass`), `score` (int),
+- `CompareScores` (read by attribute): `passed` (bool: the answer's `pass` and a `score` of 4
+  or more, ruling 2026-12-12, Neon R2-15), `score` (int),
   `differences` (list of str), `notes` (str) and `model` (str, the model that answered).
 - `COMPARE_SCHEMA`: the JSON schema (a dict) of `compare.md`'s answer: an object with required
   `pass` (boolean), `score` (integer 1 to 5), `differences` (array of strings) and `notes`
@@ -17,15 +18,17 @@ Shapes these tests fix (the card names the function; where it's silent, the plai
 How it works (fixed here):
 - One F-17 `ModelRequest` through `ctx.models.call_json`: `step="draft_check"` (the compare
   mode is the draft check's; `models.steps` has no step of its own for it),
-  `prompt_name="compare.md"`, `prompt_version="1"` (the prompt's "compare v1"),
+  `prompt_name="compare.md"`, `prompt_version="2"` (the prompt's "compare v2", ruling
+  2026-12-12),
   `schema=COMPARE_SCHEMA`, no note, and `text` holding the prompt's text below its `---` line
   (the "Send: ..." header is not sent).
 - **The images, in this order** (as `compare.md` says): (1) the target, then (2) the draft, each
   laid over the settings' `check_page_rgb`, opaque, at its own size, as 8-bit PNGs at most
   1,600 px and under 5 MB.
 - Model errors are not caught.
-- The prompt `src/portraits/models/prompts/compare.md` is byte-for-byte
-  `prototype/prompts/compare.md`.
+- The prompt `src/portraits/models/prompts/compare.md` is the package's own, "compare v2"
+  (ruling 2026-12-12, Neon R2-15): it says "pass means 4 or 5". `prototype/prompts/compare.md`
+  (v1) stays as history; the package prompt no longer follows it.
 
 Fixtures: `tests/fixtures/f21/` (hand-made canned answers; the prototype's `white-500` versions
 and the owner's targets, read in place).
@@ -42,7 +45,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPT = ROOT / "src" / "portraits" / "models" / "prompts" / "compare.md"
-PROTOTYPE_PROMPT = ROOT / "prototype" / "prompts" / "compare.md"
 
 
 def _load_helpers():
@@ -92,10 +94,10 @@ def test_f21_the_compare_request_sends_the_target_then_the_draft_on_the_page_col
     (request,) = stub.requests
     assert request.step == "draft_check"
     assert request.prompt_name == "compare.md"
-    assert request.prompt_version == "1"
+    assert request.prompt_version == "2"
     assert request.schema == COMPARE_SCHEMA
     assert request.note is None
-    body = PROTOTYPE_PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
+    body = PROMPT.read_text(encoding="utf-8").split("\n---\n", 1)[1].strip()
     assert body in request.text
     assert "Send:" not in request.text
 
@@ -126,5 +128,10 @@ def test_f21_the_compare_schema_takes_the_prompts_answer_and_refuses_a_malformed
             jsonschema.validate(answer, COMPARE_SCHEMA)
 
 
-def test_f21_the_compare_prompt_file_is_the_prototypes_byte_for_byte():
-    assert PROMPT.read_bytes() == PROTOTYPE_PROMPT.read_bytes()
+def test_f21_the_compare_prompt_file_is_the_packages_v2_and_says_pass_means_4_or_5():
+    """Ruling 2026-12-12 (Neon R2-15): the package's own compare prompt, version 2."""
+    text = PROMPT.read_text(encoding="utf-8")
+    heading = text.splitlines()[0]
+    assert "compare v2" in heading, heading
+    body = text.split("\n---\n", 1)[1]
+    assert "pass means 4 or 5" in body
