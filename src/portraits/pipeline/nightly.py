@@ -68,6 +68,12 @@ def sync_step(session: RunSession) -> dict:
             "row_problems": len(report.row_problems)}
 
 
+def poll_step(session: RunSession) -> dict:
+    """Ask the library's outbox for its decisions and requests (OUT-16): requests become
+    priority jobs before the teachers are queued."""
+    return session.poll()
+
+
 def queue_step(session: RunSession) -> dict:
     """Start the first pass on the first nightly (RUN-04), then queue `--teachers` and the
     teachers due a search (RUN-02), none twice."""
@@ -120,9 +126,9 @@ def backup_step(session: RunSession) -> dict:
     return {"copy": dest.name, "removed": removed}
 
 
-# F-45 adds `poll` after `sync`.
 STEPS: list[tuple[str, Callable[[RunSession], dict | None]]] = [
     ("sync", sync_step),
+    ("poll", poll_step),
     ("queue", queue_step),
     ("run", run_step),
     ("deliver", deliver_step),
