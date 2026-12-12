@@ -232,11 +232,15 @@ class _Pacer:
     def acquire(self, clock: Clock) -> None:
         if self.slots is not None:
             self.slots.acquire()
-        with self.lock:
-            wait = self.next_start - clock.monotonic()
-            if wait > 0:
-                clock.sleep(wait)
-            self.next_start = clock.monotonic() + self.interval
+        try:
+            with self.lock:
+                wait = self.next_start - clock.monotonic()
+                if wait > 0:
+                    clock.sleep(wait)
+                self.next_start = clock.monotonic() + self.interval
+        except BaseException:  # an interrupted wait never keeps the slot (R2-13)
+            self.release()
+            raise
 
     def release(self) -> None:
         if self.slots is not None:
