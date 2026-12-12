@@ -31,10 +31,12 @@ CRITERIA = ("outline", "cutout", "texture", "likeness", "crop")
 NOTE_CRITERION = "try_again"
 DRAFTCHECK_PROMPT = "draftcheck.md"
 COMPARE_PROMPT = "compare.md"
-PROMPT_VERSION = "1"  # both prompts' own "v1"
+DRAFTCHECK_VERSION = "1"  # draftcheck.md's "v1"
+COMPARE_VERSION = "2"  # compare.md's "v2": pass means 4 or 5 (Neon R2-15)
+PROMPT_VERSION = DRAFTCHECK_VERSION  # the draft check's, under its older name
 
 _PROMPTS = Path(__file__).resolve().parent / "prompts"
-PASS_SCORE = 4  # draftcheck.md: "pass means 4 or 5"; a lower score fails whatever `pass` says
+PASS_SCORE = 4  # both prompts: "pass means 4 or 5"; a lower score fails whatever `pass` says
 # Byte-for-byte copies of design/portraits/targets/, shipped as package data (Neon 4.4)
 _TARGETS_PACKAGE = "portraits.models"
 _TARGETS_DIR = "targets"
@@ -165,9 +167,10 @@ def _examples(ctx: Any) -> list[bytes]:
 
 
 def _original_png(ctx: Any, original: bytes) -> bytes:
-    """Any picture F-39 reads, sent as an 8-bit PNG within PIP-22's limits."""
+    """Any picture F-39 reads, sent as an 8-bit PNG within PIP-22's limits; its alpha goes
+    with it, for model_image to lay over white (Neon R2-9)."""
     pic = decode_image(bytes(original), ctx.settings.value("max_decode_megapixels"))
-    return model_image(Picture(rgb=pic.rgb), _max_px(ctx))
+    return model_image(pic, _max_px(ctx))
 
 
 # --- the family rule ------------------------------------------------------------------------
@@ -229,7 +232,7 @@ def draft_check(
         ModelRequest(
             step=STEP,
             prompt_name=DRAFTCHECK_PROMPT,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=DRAFTCHECK_VERSION,
             text=text,
             schema=schema,
             images=images,
@@ -256,7 +259,7 @@ def draft_check(
         "notes": notes,
         "model": answer.model,
         "prompt": DRAFTCHECK_PROMPT,
-        "prompt_version": PROMPT_VERSION,
+        "prompt_version": DRAFTCHECK_VERSION,
     }
     return DraftVerdict(passed, criteria, failed, notes, answer.model, record)
 
@@ -281,7 +284,7 @@ def compare_with_target(
         ModelRequest(
             step=STEP,
             prompt_name=COMPARE_PROMPT,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=COMPARE_VERSION,
             text=_prompt_body(COMPARE_PROMPT),
             schema=COMPARE_SCHEMA,
             images=[_page_png(ctx, target), _page_png(ctx, draft)],
@@ -293,9 +296,10 @@ def compare_with_target(
         )
     )
     p = answer.parsed
+    score = int(p["score"])
     return CompareScores(
-        passed=p["pass"] is True,
-        score=int(p["score"]),
+        passed=p["pass"] is True and score >= PASS_SCORE,  # as compare.md says (Neon R2-15)
+        score=score,
         differences=[str(d) for d in p["differences"]],
         notes=str(p["notes"]),
         model=answer.model,

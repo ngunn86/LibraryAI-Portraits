@@ -250,11 +250,17 @@ def _suggestion(row: dict, teacher: _Teacher, person: WikidataPerson | None,
                 loc: LocName | None, evidence: list[str], *, list_ids: bool = True) -> dict:
     """What the owner could add: the list's own ids (unless `list_ids` is false: the list's id
     is the problem), else the one candidate on each side, and the teacher's own years, else
-    the Wikidata person's, else the LoC record's. Nothing is stored on the teacher."""
+    the Wikidata person's, else the LoC record's. A year the teacher lacks is filled from the
+    first of them whose years don't contradict the ones known (Neon R2-16: `b. 1854` and a
+    person 1854-1948 give "1854-1948"). Nothing is stored on the teacher."""
     born, died = teacher.born, teacher.died
     for source in (person, loc):
-        if born is None and died is None and source is not None:
-            born, died = source.born, source.died
+        if source is None or (born is not None and died is not None):
+            continue
+        if born not in (None, source.born) or died not in (None, source.died):
+            continue  # this source's years contradict the teacher's
+        born = source.born if born is None else born
+        died = source.died if died is None else died
     skipped = (not row["wikidata_qid"] and not row["lcnaf_id"]
                and (row["born"] is None or row["died"] is None))
     return {

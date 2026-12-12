@@ -115,9 +115,15 @@ def _iiif_location(client: Any, image_id: str) -> dict:
 
 
 def _info_size(client: Any, info_url: str) -> tuple[int | None, int | None]:
-    """info.json's width and height; a failed answer leaves them None (the links still hold)."""
+    """info.json's width and height; a failed answer, or one that isn't JSON (an HTML error or
+    CAPTCHA page answered 200), leaves them None (the links still hold; Neon R2-13)."""
     resp = client.get(info_url)
-    data = _as_dict(resp.json()) if resp.ok else {}
+    if not resp.ok:
+        return None, None
+    try:
+        data = _as_dict(resp.json())
+    except ValueError:  # JSONDecodeError and UnicodeDecodeError are both ValueErrors
+        return None, None
     return _int(data.get("width")), _int(data.get("height"))
 
 
@@ -225,8 +231,6 @@ def _candidate(
             licence_kind=None,
             reason=f"Wellcome access condition {closed!r}: not open to the public",
         )
-    allowed = verdict.status in ("tier1", "tier2")
-
     work_id = _clean(work.get("id")) or ""
     fields: dict[str, Any] = {
         "title": _clean(work.get("title")),
@@ -234,6 +238,26 @@ def _candidate(
         "date": _first_date(work),
         "item_url": WORK_URL + work_id,
     }
+
+    credit = None
+    if verdict.status in ("tier1", "tier2"):
+        # the credit first (Neon R2-10): a work that can't be credited is refused, and its
+        # info.json is never read
+        record = {
+            "source": SOURCE,
+            **fields,
+            "licence": verdict.licence,
+            "licence_kind": verdict.licence_kind,
+            "licence_url": licence_url,
+        }
+        if teacher_name:
+            record["teacher_name"] = teacher_name
+        try:
+            credit = original_credit(record)
+        except ValueError as e:  # a CC licence without its link; no title and no teacher's name
+            verdict = replace(verdict, status="refused", tier=None, licence=None,
+                              licence_kind=None, reason=f"no credit line: {e}")
+    allowed = verdict.status in ("tier1", "tier2")
 
     links: dict[str, Any] = {}
     info_url = _clean(location.get("url"))
@@ -248,22 +272,6 @@ def _candidate(
         }
         if width and height:
             links["preview_width"], links["preview_height"] = preview_size(width, height)
-
-    credit = None
-    if allowed:
-        record = {
-            "source": SOURCE,
-            **fields,
-            "licence": verdict.licence,
-            "licence_kind": verdict.licence_kind,
-            "licence_url": licence_url,
-        }
-        if teacher_name:
-            record["teacher_name"] = teacher_name
-        try:
-            credit = original_credit(record)
-        except ValueError:  # no title and no teacher's name to credit it by
-            credit = None
 
     return FoundCandidate(
         source=SOURCE,
