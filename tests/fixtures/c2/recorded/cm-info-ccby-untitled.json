@@ -1,0 +1,56 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:C2 untitled CC BY.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99303": {
+     "pageid": 99303,
+     "ns": 6,
+     "title": "File:C2 untitled CC BY.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 200000,
+       "width": 1000,
+       "height": 800,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/c/c2/C2_untitled_CC_BY.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:C2_untitled_CC_BY.jpg",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "Artist": {
+         "value": "Unknown author",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1910",
+         "source": "commons-desc-page"
+        },
+        "NonFree": {
+         "value": "false",
+         "source": "commons-desc-page"
+        },
+        "Restrictions": {
+         "value": "",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 4.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/4.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

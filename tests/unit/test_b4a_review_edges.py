@@ -4,6 +4,7 @@ the night of a run with no start on record, and values the wire schema keeps."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -90,7 +91,11 @@ def _dropped():
 
 @pytest.mark.parametrize(
     "error",
-    [_dropped(), httpx.ReadError("connection reset"), ValueError("2xx body isn't JSON")],
+    [
+        _dropped(),
+        httpx.ReadError("connection reset"),
+        json.JSONDecodeError("Expecting value", "<html>busy</html>", 0),
+    ],
 )
 def test_b4a_a_cloud_check_failing_after_sending_is_booked_at_the_estimate(
     tmp_path, monkeypatch, error
@@ -121,7 +126,9 @@ def test_b4a_a_cloud_request_that_never_left_books_no_spend(tmp_path, monkeypatc
     assert len(h.rows(ctx.db, "spend")) == 1  # only the answered try
 
 
-@pytest.mark.parametrize("error", [_dropped(), ValueError("2xx body isn't JSON")])
+@pytest.mark.parametrize(
+    "error", [_dropped(), json.JSONDecodeError("Expecting value", "<html>busy</html>", 0)]
+)
 def test_b4a_an_image_call_failing_after_sending_is_not_sent_again(tmp_path, monkeypatch, error):
     from portraits.models.client import ModelUnavailable, make_model_client
 

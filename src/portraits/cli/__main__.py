@@ -224,7 +224,7 @@ def main(
         broken = commands[name].load_error if name else None
         if broken:  # the import error is the real problem, not the arguments
             emit({"ok": False, "command": name,
-                  "error": {"code": "error", "message": broken}}, as_json)
+                  "error": {"code": "error", "message": _scrub(broken)}}, as_json)
             return EXIT_ERROR
         if as_json:
             emit({"ok": False, "command": name,
