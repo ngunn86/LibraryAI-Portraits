@@ -399,6 +399,12 @@ class _TeacherRun:
             )
         return verdict
 
+    def offer_precheck(self, copy: Copy) -> dict | None:
+        """An offer's pre-check (F-48), counted toward MAX_PRECHECKED_PER_RUN; None past it."""
+        if self.result.prechecked >= MAX_PRECHECKED_PER_RUN:
+            return None
+        return self.precheck(copy).as_dict()
+
     def passed(self, photos: list) -> list[_Choice]:
         """Pre-check each photograph's best copy, the next copy after heavy damage (PIP-21,
         SRC-07), at most MAX_PRECHECKED_PER_RUN in all; set aside the ones that fail."""
@@ -454,7 +460,7 @@ class _TeacherRun:
             photograph_id=offer.photograph_id,
             best_known=bool(copy.best_known) or copy.matched_by == "wikidata_p18",
             licence_tier=copy.licence_tier,
-            damage=pre.get("damage") or "none",
+            damage=pre.get("damage") or "light",
             pixels=(copy.width or 0) * (copy.height or 0),
             approx_date=date,
             copy=copy,
@@ -529,7 +535,8 @@ class _TeacherRun:
                                           run_id=self.run_id)
 
         # F-48: better copies of live portraits first (they take no new slot), then comebacks
-        offers = better_copy_offers(ctx, self.teacher, gathered, run_id=self.run_id)
+        offers = better_copy_offers(ctx, self.teacher, gathered, run_id=self.run_id,
+                                    precheck_copy=self.offer_precheck)
         for offer in offers:
             if offer.replaces is None and offer.replaces_waiting is None:
                 continue
@@ -542,7 +549,8 @@ class _TeacherRun:
         open_slots = MAX_PORTRAITS_PER_TEACHER - slots_taken(db, tid)
         if open_slots <= 0:
             if self.result.drafted < MAX_DRAFTED_PER_RUN:  # a full teacher, queued (PIP-17)
-                offer = full_slots_offer(ctx, self.teacher, gathered, run_id=self.run_id)
+                offer = full_slots_offer(ctx, self.teacher, gathered, run_id=self.run_id,
+                                         precheck_copy=self.offer_precheck)
                 if offer is not None:
                     self.draft(self.offer_choice(offer))
             return
