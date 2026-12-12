@@ -16,7 +16,8 @@ MODEL_MAX_BYTES = 5_000_000  # PIP-22: every image sent to a model server is und
 _GREY_WEIGHTS = np.array([0.299, 0.587, 0.114], np.float32)
 _SRGB = ImageCms.createProfile("sRGB")
 # Raster formats only: no other Pillow plugin (EPS would start Ghostscript) ever reads our input.
-FORMATS = ("JPEG", "PNG", "TIFF", "WEBP")
+# GIF and JPEG 2000 are here because the LoC and Commons adapters can pick them (R2-3).
+FORMATS = ("JPEG", "PNG", "TIFF", "WEBP", "GIF", "JPEG2000")
 
 
 class ImageTooLargeError(ValueError):
@@ -91,7 +92,7 @@ def _open_and_load(data: bytes, limit: float) -> Image.Image:
 
 
 def decode_image(data: bytes, max_megapixels: float | None = None) -> Picture:
-    """Decode a JPEG, PNG, TIFF or WebP to 8-bit sRGB, upright, refusing one over the size limit
+    """Decode a JPEG, PNG, TIFF, WebP, GIF or JPEG 2000 to 8-bit sRGB, upright, refusing one over the size limit
     first."""
     if max_megapixels is None:
         max_megapixels = SETTINGS.value("max_decode_megapixels")
