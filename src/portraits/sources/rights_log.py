@@ -225,9 +225,10 @@ def record_original(conn: sqlite3.Connection, entry: RightsEntry) -> RightsRow:
 
 def find_refusal(conn: sqlite3.Connection, source: str, source_id: str) -> RightsRow | None:
     """The original's row when it was refused, so a later run doesn't research it; else None."""
+    # By the primary key, not a scan of the table (Neon R2-18).
     stored = conn.execute(
-        "SELECT * FROM candidates WHERE source = ? AND source_id = ? AND verdict = 'refused'",
-        (source, source_id),
+        "SELECT * FROM candidates WHERE candidate_id = ? AND verdict = 'refused'",
+        (candidate_id_for(source, source_id),),
     ).fetchone()
     return None if stored is None else _row(stored)
 
