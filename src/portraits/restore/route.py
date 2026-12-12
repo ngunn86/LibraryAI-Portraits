@@ -218,7 +218,11 @@ class _Run:
         self.onnx_backend = CARD if onnx_on_card(self.settings) else CPU
 
     def need_card(self, what: str) -> None:
-        """Before worker-card work: refuse it once the run has used its night's time (RUN-15)."""
+        """Before worker-card work: the run's checks (a stop, a call; F-25), then refuse it once
+        the run has used its night's time (RUN-15)."""
+        # looked up on the type, so a port answering every name (tests' RefusingPort) isn't called
+        if callable(getattr(type(self.ctx.models), "checkpoint", None)):
+            self.ctx.models.checkpoint()
         run_id = self.original.run_id
         if run_id is None:
             return
