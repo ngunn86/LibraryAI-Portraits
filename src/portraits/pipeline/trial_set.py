@@ -92,7 +92,9 @@ def pick_trial_set(
     survey_report: Mapping, examples: Sequence[Example], *, size: int = DEFAULT_SIZE
 ) -> list[TrialItem]:
     """The curated items and pairs that are candidates, filled with plain photographs up to
-    `size` survey items, then the examples. Only candidates (tier 1 or 2) are ever picked."""
+    `size` survey items, then the examples. Only candidates (tier 1 or 2) are ever picked.
+    Curated items are always kept, so `size` (`--count`) only limits the fill: a set with
+    more curated items than `size` holds all of them."""
     candidates = _candidates(survey_report)
     curation = survey_report.get("curation") or {}
     # (key, case, expected, pair) of each survey item, in order

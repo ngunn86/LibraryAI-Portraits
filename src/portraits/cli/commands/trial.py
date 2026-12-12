@@ -27,7 +27,8 @@ def _arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--examples", action="store_true",
                         help="the owner's three examples only (budget trial_examples)")
     parser.add_argument("--count", type=_positive_int, metavar="N",
-                        help="survey originals in the set (default 20; 30 for --side-by-side)")
+                        help="survey originals in the set (default 20; 30 for --side-by-side);"
+                        " curated ones are always kept")
 
 
 def _run(args: argparse.Namespace, ctx_factory: CtxFactory) -> dict:
