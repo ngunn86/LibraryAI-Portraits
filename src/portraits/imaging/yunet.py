@@ -58,6 +58,7 @@ def run_yunet(rgb: np.ndarray, model_path: Path | None = None) -> list[YunetFace
         img = (np.clip(img, 0, 1) * 255).astype(np.uint8)
     if img.ndim == 2:
         img = np.repeat(img[..., None], 3, -1)
+    img = img[..., :3]  # an RGBA picture: its colour channels only (R2-8)
     h, w = img.shape[:2]
     det = cv2.FaceDetectorYN.create(str(path), "", (w, h), SCORE_THRESHOLD, NMS_THRESHOLD, TOP_K)
     _, faces = det.detect(np.ascontiguousarray(img[..., ::-1]))  # OpenCV expects BGR
