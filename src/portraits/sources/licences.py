@@ -138,6 +138,29 @@ _LOC_POINTER = re.compile(
 )
 _LOC_ALLOWED_REST = re.compile(r"[\s.;,]*")
 
+# Neon R2-1: words that refuse a statement wherever they stand in it, in any clause. A bare
+# "copyright" is refused too (claude: the safe side), except in LoC's "Copyright Office" and in
+# "copyright not renewed" (a reason for US public domain) and "no copyright renewal".
+_REFUSAL_WORDS = re.compile(
+    r"\bcopyrighted\b|\bunder copyright\b|(?<!\bno )\bcopyright\b(?! office\b| not renewed\b)"
+    r"|\bpermissions?\b|\bprohibit\w*|\beditorial\b|\beducational\b|\btrademarks?\b"
+    r"|\bpatents?\b"
+)
+_COPYRIGHT_SIGN = re.compile(r"\u00a9|\(c\)")
+
+# Neon R2-1: free-text public domain passes only in these known clean forms (claude: refusing
+# too much is the safe side). `text` is normalised and each safe PD- template already reads "pd".
+_VERSION = r"(?: \d+(?:\.\d+)?)?"
+_US = r"(?:united states(?: of america)?|u\.? ?s\.?(?: ?a\.?)?)"
+_CLEAN_PUBLIC_DOMAIN = re.compile(
+    r"(?:pd" + _VERSION
+    + r"|public domain(?: mark" + _VERSION + r"(?: universal)?)?"
+    + r"|public domain (?:in the )?" + _US
+    + r"|" + _US + r" public domain"
+    + r"|public domain worldwide"
+    + r")(?:\.? (?:copyright )?not renewed)?\.?"
+)
+
 
 def _negated(lowered: str, pattern: re.Pattern[str]) -> bool:
     """True when a clause negates or hedges what `pattern` finds, or answers it with ": no"."""
@@ -186,6 +209,11 @@ def _refusal(text: str, lowered: str) -> str | None:
     # "No renewal in Copyright office" (an LoC note) is not "in copyright".
     if "all rights reserved" in text or re.search(r"\bin copyright\b(?! office)", text):
         return "in copyright"
+    if _COPYRIGHT_SIGN.search(lowered):
+        return "carries a copyright notice"
+    found = _REFUSAL_WORDS.search(text)
+    if found:
+        return f"names {found.group(0)!r}: a copyright notice, permission or use limit"
     if re.search(r"\bgfdl\b|gnu free documentation", text):
         return "GFDL alone"
     if _negated_public_domain(lowered):
@@ -227,6 +255,11 @@ def _classify_one(statement: str) -> _One:
     if re.search(r"\bcc0\b|\bcc zero\b", text):
         return _One(0, "cc0", None)
     if pd_tokens or re.search(r"\bpublic domain\b", text):
+        if not _CLEAN_PUBLIC_DOMAIN.fullmatch(text):
+            return _refused(
+                "a public domain statement the tool doesn't accept (only plain public domain, "
+                "the public domain mark, in the United States or worldwide)"
+            )
         return _One(0, "public_domain", None)
 
     sa = re.search(r"\bcc by sa(?: (\d+(?:\.\d+)?))?", text)
