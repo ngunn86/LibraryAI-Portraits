@@ -30,7 +30,11 @@ from portraits.models.ledger import (
     record_spend,
     record_time,
 )
-from portraits.net.client import HostNotAllowedError, HttpStatusError
+from portraits.net.client import (
+    HostNotAllowedError,
+    HttpStatusError,
+    NoRecordingError,
+)
 
 __all__ = [
     "CapReached",
@@ -240,6 +244,17 @@ def _maybe_processed(error: Exception) -> bool:
     without JSON all count."""
     return not isinstance(
         error, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, HttpStatusError)
+    )
+
+
+def _before_sending(error: Exception) -> bool:
+    """Whether a failed try failed before any byte left: the body didn't encode (a TypeError,
+    or a ValueError that isn't the answer's JSON or text failing to decode) or the URL can't be
+    sent. Such a try is neither booked nor retried (Neon R2-11)."""
+    if isinstance(error, (httpx.InvalidURL, httpx.UnsupportedProtocol, TypeError)):
+        return True
+    return isinstance(error, ValueError) and not isinstance(
+        error, (json.JSONDecodeError, UnicodeError)
     )
 
 
@@ -579,10 +594,13 @@ class ModelClient:
             refused = False  # refused before sending: nothing to book
             try:
                 answer = ctx.http.post_json(plan.url, body, headers=headers)
-            except HostNotAllowedError:
-                refused = True
+            except (HostNotAllowedError, NoRecordingError):
+                refused = True  # refused, or replay mode: nothing was sent (Neon R2-11)
                 raise
             except Exception as e:  # noqa: BLE001 - any failure to answer is a retry
+                if _before_sending(e):
+                    refused = True
+                    raise
                 error = e
             finally:
                 if not refused:
