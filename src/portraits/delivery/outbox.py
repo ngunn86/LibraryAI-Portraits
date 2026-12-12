@@ -317,7 +317,7 @@ def _apply_decision(tx: _Tx, item: dict) -> None:
             " AND portrait_id != ?", (p["teacher_id"], pid))]
         for other in before:
             tx.set(other, main=0)
-            tx.rewrite.append(other)
+            tx.event(other, "main_unset", f"{iid}; main passed to {pid}")
         tx.set(pid, main=1)
         tx.event(pid, "set_main", iid)
     elif kind == "correct":
@@ -386,17 +386,21 @@ def _existing(db: Any, item_id: str) -> tuple[str, Any] | None:
 
 def _reused(tx: _Tx, item: dict, table: str, row: Any) -> ApplyResult:
     """The same id with different content (IN-08): recorded as `conflict`, applied no further.
-    A decision's row becomes `conflict` and is answered; a request keeps its own course (its
-    answer, given or to come, is the one the library gets)."""
+    A decision's row becomes `conflict` and is answered (one stored invalid stays so, never
+    answered); a request keeps its own course (its answer, given or to come, is the one the
+    library gets)."""
     iid, kind = item["id"], item.get("kind")
     payload = json.loads(row["payload"] or "{}")
     payload.setdefault("reused", []).append(item)
     text = json.dumps(payload, sort_keys=True, default=str)
-    if table == "library_decisions":
+    if table == "library_decisions" and row["status"] != "invalid":
         tx.db.execute("UPDATE library_decisions SET payload = ?, status = 'conflict'"
                       " WHERE decision_id = ?", (text, iid))
         if row["status"] != "conflict":
             tx.answered(iid, row["teacher_id"], row["portrait_id"])
+    elif table == "library_decisions":  # stored invalid: no answer could name it
+        tx.db.execute("UPDATE library_decisions SET payload = ? WHERE decision_id = ?",
+                      (text, iid))
     else:
         tx.db.execute("UPDATE requests SET payload = ?, updated = ? WHERE request_id = ?",
                       (text, tx.now, iid))
