@@ -20,10 +20,10 @@ The shapes are fixed in `test_f58_packages.py`'s docstring. Here also:
     `fetch_authors_csv`, through `ctx.http.get_json`), with a list whose only active row has an
     unreadable date (a row problem) and an excluded row, and the one teacher is off the list,
     so the sync adds nobody and no teacher is due;
-  - `portraits.pipeline.run.run_queue` (F-25's card names it) is wrapped, in that module and in
-    `portraits.pipeline.nightly` if it imported the name, by a spy that records whether any
-    package was finished when the run started, publishes one portrait (as the run would), then
-    calls the real `run_queue`.
+  - `portraits.pipeline.run.RunSession.work` (how F-25's nightly works the queue while holding
+    the lock and the turn; ruling 2026-12-12, was `run_queue`) is wrapped by a spy that records
+    whether any package was finished when the run started, publishes one portrait (as the run
+    would), then calls the real `work`.
   The database copy is found as the SQLite file(s) under `<archive root>/System/`; the newest
   must already hold the packages and the cursor that deliver wrote.
 """
@@ -116,19 +116,19 @@ def _ctx(tmp_path, *, after_nightly: bool):
 
 
 def _wrap_run_queue(monkeypatch, ctx, seen: dict):
-    import portraits.pipeline.nightly as nightly_mod
+    # Ruling 2026-12-12: F-25's nightly() works the queue with RunSession.work (holding the run
+    # lock and the turn itself), not run_queue, so the spy wraps that method.
     import portraits.pipeline.run as run_mod
 
-    real = run_mod.run_queue
+    real = run_mod.RunSession.work
 
-    def spy(c, *args, **kwargs):
+    def spy(session, *args, **kwargs):
         seen["calls"] = seen.get("calls", 0) + 1
         seen["manifests_at_start"] = len(list(H.outgoing(ctx).rglob("manifest.json")))
         seen["published"] = H.publish(ctx)
-        return real(c, *args, **kwargs)
+        return real(session, *args, **kwargs)
 
-    monkeypatch.setattr(run_mod, "run_queue", spy)
-    monkeypatch.setattr(nightly_mod, "run_queue", spy, raising=False)
+    monkeypatch.setattr(run_mod.RunSession, "work", spy)
 
 
 def _copies(root: Path) -> list[Path]:
@@ -185,7 +185,7 @@ def test_f58_nightly_runs_deliver_after_the_run_and_before_the_database_copy(
 
     nightly(ctx)
 
-    assert seen.get("calls") == 1, "nightly() didn't run the queue through run_queue"
+    assert seen.get("calls") == 1, "nightly() didn't work the queue"
     assert seen["manifests_at_start"] == 0  # nothing was delivered before the run
     during_run = seen["published"]
     for pid in (before_run, during_run):
