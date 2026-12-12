@@ -1,6 +1,6 @@
 # Status
 
-**Phases 1–4 are on `main`, and Neon's round 2 audit is fixed** (2026-12-12): 18 findings, 7 batches, all merged into `fixes-round-2`; full suite 2,003 passed. **Pull request #5 (`fixes-round-2` → `main`) is ready for the owner to merge;** Phase 5 follows the owner's go-ahead. Last updated 2026-12-12 by Claude.
+**Phase 5 (pipeline, delivery and the app) is being built** (2026-12-12) on `phase/5-pipeline`, from `main`, which holds Phases 1–4 and both rounds of Neon's fixes (pull request #5 merged by Claude at the owner's request, D-84). Last updated 2026-12-12 by Claude.
 
 **Where planning is:**
 - **New direction, 2026-12-09 (D-74..D-79):** Claude builds the tool card by card with Library-AI Rev1's process; the Coding Harness is no longer involved. The tool runs **locally on the owner's AI workstation**, in **Python**, from a **Portraits section in the nexus-ai app**; portraits go to the library as **delivery packages** through the same intake bucket as the books, and the library's decisions come back by **the tool polling** an outbox. Checks and the enhance step use **local models first** (cloud only as a switched-on fallback).
@@ -42,13 +42,13 @@
 
 ## Waiting on the owner
 
-1. **Merge pull request #5** (round 2 fixes, [triage](reviews/phases-1-4-round2-triage.md)), then say go for Phase 5.
+1. Nothing for Phase 5's build. At its close: the milestone pull request and Neon's audit.
 2. **Relay the two hand-offs** (O-19): `handoffs/library-api.md` to the Library-AI Rev1 chat, `handoffs/workstation.md` to the AI-Workstation chat.
 3. Later, as the build reaches them: the owner inputs in [build plan §3](plan/build-plan.md) and the [release checklist](plan/release-checklist.md).
 
 ## Next steps, in order
 
-1. The owner merges pull request #5 and says go.
+1. Phase 5: F-11 and F-24 (built earlier) merged first; then F-23, F-25, F-48, F-58, F-45, F-05, F-28, F-59, F-22 and the gate F-26.
 2. Phase 5 (pipeline, delivery and the nexus-ai interface), starting with F-11 and F-24.
 3. Phase 6 on the workstation, after its install.
 
