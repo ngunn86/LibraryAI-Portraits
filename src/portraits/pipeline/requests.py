@@ -40,6 +40,7 @@ from portraits.sources.rights_log import NEVER_BLANK, RightsEntry, record_origin
 __all__ = ["RequestOutcome", "handle_request", "requeue_waiting_requests"]
 
 _TIERS = {"tier1": 1, "tier2": 2}
+_REPLACING = ("try_again", "try_link")  # the kinds whose new portrait can replace the named one
 # Stops that leave the request for the next run (IN-06: "waits for the next run; it isn't
 # refused"): the run requeues its job, or the next run's poll step queues it again.
 _WAIT = (TimeBudgetReached, ModelUnavailable, ModelAnswerInvalid)
@@ -128,26 +129,34 @@ def _refuse(ctx: Any, row: Any, code: str, detail: str) -> RequestOutcome:
 
 
 def _done(ctx: Any, row: Any, new_id: str) -> RequestOutcome:
-    """`done` with the new portrait. A remake of a waiting portrait replaces it now (OUT-07);
-    the library's corrections of the old one are carried to the new one (PIP-18)."""
+    """`done` with the new portrait. A remake (`try_again`) or a pasted link (`try_link`) of a
+    waiting portrait replaces it now (OUT-07). A link's portrait is published as a first
+    draft, so its `replaces` or `replaces_waiting` is set here (ruling 2026-12-12); a remake's
+    carries the library's corrections of the old one (PIP-18)."""
     new = _portrait(ctx.db, new_id)
-    old = _portrait(ctx.db, row["portrait_id"]) if row["kind"] == "try_again" else None
+    old = _portrait(ctx.db, row["portrait_id"]) if row["kind"] in _REPLACING else None
+    link = _replace_opts(ctx, row) if row["kind"] == "try_link" else {}
 
     def swap(now: str) -> list[str]:
         if old is None:
             return []
         changed: list[str] = []
         carried = {}
+        if link and not (new["replaces"] or new["replaces_waiting"]):
+            carried = {"replaces": link.get("replaces"),
+                       "replaces_waiting": link.get("replaces_waiting")}
         for column in ("approx_date", "best_known"):
             value = json.loads(old[column] or "null")
-            if isinstance(value, dict) and value.get("from") == "library":
+            if (row["kind"] == "try_again" and isinstance(value, dict)
+                    and value.get("from") == "library"):
                 carried[column] = old[column]
         if carried:
             sets = ", ".join(f"{k} = ?" for k in carried)
             ctx.db.execute(f"UPDATE portraits SET {sets}, updated = ? WHERE portrait_id = ?",
                            (*carried.values(), now, new_id))
             changed.append(new_id)
-        if new["replaces_waiting"] == old["portrait_id"] and old["status"] == "waiting":
+        waiting_one = carried.get("replaces_waiting", new["replaces_waiting"])
+        if waiting_one == old["portrait_id"] and old["status"] == "waiting":
             ctx.db.execute("UPDATE portraits SET status = 'replaced', replaced_by = ?,"
                            " updated = ? WHERE portrait_id = ?",
                            (new_id, now, old["portrait_id"]))
@@ -331,6 +340,9 @@ def _another_original(ctx: Any, row: Any, run_id: int | None) -> RequestOutcome:
         raise _Refused("precheck_failed", "every photograph tried failed its pre-check")
     if "draft_failed" in codes:
         raise _Refused("draft_failed", "no draft of the photographs tried passed")
+    if "precheck_failed" in codes:
+        raise _Refused("no_candidates", "the photographs tried failed their pre-check or"
+                       " couldn't be downloaded")
     raise _Refused("no_candidates", "no photograph could be downloaded")
 
 
@@ -415,8 +427,9 @@ def _try_link(ctx: Any, row: Any, run_id: int | None) -> RequestOutcome:
         file_url=cand.file_url, preview_url=cand.preview_url, preview_sha256=digest,
         image=image,
     )
-    opts = DraftOptions(request_id=row["request_id"], run_id=run_id, **_replace_opts(ctx, row))
-    outcome = _draft(ctx, tid, copy, opts)
+    # a first draft of a new photograph: `replaces` is set when it's done, not here, since
+    # draft_original would treat it as a remake (the old attempt count and the next route)
+    outcome = _draft(ctx, tid, copy, DraftOptions(request_id=row["request_id"], run_id=run_id))
     if not outcome.portrait_id and _code(outcome.reason) != "no_candidates":
         record_failure(ctx, photo, copy.candidate_id, f"{row['request_id']}: {outcome.reason}",
                        run_id=run_id)
