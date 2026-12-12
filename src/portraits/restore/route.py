@@ -348,15 +348,20 @@ class _Run:
             self._prep = _Prepared(region, descreened, cell, box, png)
         return self._prep
 
-    def check_copy(self, data: bytes, route: str, **record) -> CopyOutcome:
-        """Align, drift-check and matte a generative copy (PIP-13, PIP-03, PIP-19)."""
+    def check_copy(
+        self, data: bytes, route: str, *, decoded: np.ndarray | None = None, **record
+    ) -> CopyOutcome:
+        """Align, drift-check and matte a generative copy (PIP-13, PIP-03, PIP-19); `decoded`
+        is `data` already read, when the caller has read it."""
         prep, recipe = self.prepared(), self.settings.recipe
-        try:
-            with self.timer.step("decode"):
-                copy = _decode(data, self.settings)
-        except (OSError, ValueError) as e:
-            reason = f"the {route} copy couldn't be read ({type(e).__name__})"
-            return self.outcome(route, reason=reason, enhanced_png=bytes(data), **record)
+        copy = decoded
+        if copy is None:
+            try:
+                with self.timer.step("decode"):
+                    copy = _decode(data, self.settings)
+            except (OSError, ValueError) as e:
+                reason = f"the {route} copy couldn't be read ({type(e).__name__})"
+                return self.outcome(route, reason=reason, enhanced_png=bytes(data), **record)
         if self.onnx_backend == CARD:
             self.need_card("BiRefNet")
         with self.timer.step("matte", model=self.matte_name, backend=self.onnx_backend):
@@ -437,10 +442,22 @@ class _Run:
             finally:
                 seconds = (self.ctx.clock.now() - start).total_seconds()
                 self.timer.add("edit_fallback", seconds, model=model, backend=CARD)
+        # read before it's stored: a cut-off transfer or an error page is neither used nor
+        # stored, and the outcome isn't either, so the next run asks ComfyUI again (Neon R2-4)
+        try:
+            with self.timer.step("decode"):
+                decoded = _decode(data, self.settings)
+        except (OSError, ValueError) as e:
+            why = f"ComfyUI's copy couldn't be read ({type(e).__name__})"
+            self.tried.append(f"edit_fallback: {why}")
+            self.skipped = True
+            return None
+        if hit is None:
             put_cached(self.ctx.db, key, {"image": base64.b64encode(data).decode("ascii")})
         return self.check_copy(
             data,
             "edit_fallback",
+            decoded=decoded,
             models={"edit": model, "cutout": self.matte_name},
             image_family=s.value("models.families").get(model),
             prompt_version=self.version,
