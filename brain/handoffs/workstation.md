@@ -14,6 +14,7 @@
 - 2026-12-09: first version (D-74..D-79).
 - 2026-12-09, same round: package folders are `<portrait_id>-v<N>`; no `keys-free` command, exit codes added; the shared model service is `vision-model.service`; shipping by the existing `library-ship` account (no `portraits-ship.service`; Q-30); the trial board is JSON and images, no HTML page; the model files are those already on the box, to verify; `/etc/portraits/local.toml` for local settings.
 - 2026-12-09, 23:10: the owner confirmed Python 3.13+ (D-81), shipping by `library-ship` (D-80) and one shared `vision-model.service` (D-82); D-78 and D-79 are fixed.
+- 2026-12-12, Neon's round 2 (R2-17): the host list in §3 drops `query.wikidata.org` (never used, SRC-06b) and adds bare `loc.gov` (LoC's redirects), matching the tool's `SOURCE_HOSTS`.
 - 2026-12-10, after Neon's audit: `thumb.wikimedia.org` joins the tool's host list (§3); model files must have their SHA-256 in the local settings, and the CPU threads setting is `restore.cpu_threads` (§5); YuNet and the example portraits are packaged with the tool.
 
 ## 1. What the tool is, in one paragraph
@@ -52,7 +53,7 @@ The tool holds **no** R2 key: shipping is yours (§7).
 | Rule | Mark |
 |---|---|
 | Add `portraits` to `SERVICE_USERS` in `scripts/system/nftables.conf`, so the home network, Tailscale, link-local and mail ports stay blocked | **Confirmed** pattern |
-| Out: `meta skuid "portraits" tcp dport 443 accept` (HTTPS only). The hosts change addresses (Wikimedia, loc.gov, GitHub), so, as for `library` and `library-sync`, the limit on hosts is the tool's own allowlist in code (SRC-01): `www.wikidata.org`, `query.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`, `www.loc.gov`, `tile.loc.gov`, `id.loc.gov`, `api.wellcomecollection.org`, `iiif.wellcomecollection.org`, `api.github.com`, the library's API host, and `openrouter.ai` only when the cloud fallback is on | **Confirmed** pattern (`library`'s line); the exact host list is the tool's (to verify against `brain/spec/sources.md` at install) |
+| Out: `meta skuid "portraits" tcp dport 443 accept` (HTTPS only). The hosts change addresses (Wikimedia, loc.gov, GitHub), so, as for `library` and `library-sync`, the limit on hosts is the tool's own allowlist in code (SRC-01): `www.wikidata.org`, `commons.wikimedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`, `www.loc.gov`, `loc.gov`, `tile.loc.gov`, `id.loc.gov`, `api.wellcomecollection.org`, `iiif.wellcomecollection.org`, `api.github.com`, the library's API host, and `openrouter.ai` only when the cloud fallback is on | **Confirmed** pattern (`library`'s line); the exact host list is the tool's (to verify against `brain/spec/sources.md` at install) |
 | Loopback: add `portraits` to the `service_loopback` jump, with `meta skuid "portraits" tcp dport { <vision model port>, <ComfyUI port> } accept`; name lookups as the other non-Hermes accounts | **Proposed**; ports **to verify** (§5) |
 | The shared vision model's port reachable only by `library`, `portraits` and `root` (`oif "lo" tcp dport <port> meta skuid != { "library", "portraits", "root" } drop`), as the memory models' ports are | **Proposed** |
 | On the metered backup internet: nothing (the backup chain's allow-list already refuses service accounts) | **Confirmed** |
