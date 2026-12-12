@@ -9,9 +9,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from portraits.db.store import utc_iso
+from portraits.db.store import utc_iso, write_transaction
 from portraits.sources.wikidata import IdCheck, check_id, normalise_name
 from portraits.teachers.authors import AuthorRow, parse_authors
+from portraits.teachers.enrich import ENRICH_ERRORS, enrich_teacher, needs_enrichment
+
+# `ids_from` for a teacher whose list Wikidata id SRC-06a refused (Neon 2.6, *claude*): it isn't
+# stored, and the survey and pipeline skip the teacher until the owner fixes the list.
+REFUSED = "refused"
 
 # The list fields a sync writes; a change in any of them (the name aside) is an update.
 _LIST_FIELDS = ("aliases", "born", "died", "wikidata_qid", "lcnaf_id", "ids_from", "dates_from",
@@ -32,6 +37,8 @@ class SyncReport:
     refused_ids: list[dict] = field(default_factory=list)
     slug_clashes: list[dict] = field(default_factory=list)
     eligibility: dict[str, str] = field(default_factory=dict)
+    # F-35: teachers whose enrichment failed (a source didn't answer): `teacher_id`, `error`.
+    enrich_failures: list[dict] = field(default_factory=list)
 
 
 def slugify(name: str) -> str:
@@ -50,13 +57,23 @@ def slugify(name: str) -> str:
 
 
 def sync_teachers(
-    conn: sqlite3.Connection, csv_text: str | bytes, *, client: Any, commit: str, now: datetime
+    conn: sqlite3.Connection,
+    csv_text: str | bytes,
+    *,
+    client: Any,
+    commit: str,
+    now: datetime,
+    enrich: bool = False,
 ) -> SyncReport:
     """Read the list and bring the teachers table in line with it, in one transaction.
 
     A broken file raises F-02's `AuthorsFileError` before any request or write (IN-03). The
     list's Wikidata ids are checked (SRC-06a) before anything is written, so a failed request
     also leaves the table as it was.
+
+    With `enrich` (F-35, IN-13), each synced teacher still lacking a Wikidata id or a year is
+    then enriched, one teacher per commit, and its eligibility worked out again. A teacher whose
+    list id was refused isn't: the owner's id may be wrong (SRC-06a), so it stays skipped.
     """
     read = parse_authors(csv_text, current_year=now.year)
     report = SyncReport(commit=commit)
@@ -68,14 +85,18 @@ def sync_teachers(
         if row.wikidata_qid:
             checks[row.row] = check_id(client, row.wikidata_qid, row)
 
-    teachers = [dict(r) for r in conn.execute(
-        "SELECT * FROM teachers ORDER BY on_list DESC, teacher_id"
-    ).fetchall()]
-    matches = _match(read.rows, teachers, checks)
-    ids = {t["teacher_id"] for t in teachers}
-    stamp = utc_iso(now)
+    # The read of the table and the writes in one write transaction (Neon R2-12): a second
+    # sync can't add the same teacher between them. The id checks above stay outside it, so no
+    # request is made while the write lock is held.
+    with write_transaction(conn):
+        teachers = [dict(r) for r in conn.execute(
+            "SELECT * FROM teachers ORDER BY on_list DESC, teacher_id"
+        ).fetchall()]
+        matches = _match(read.rows, teachers, checks)
+        ids = {t["teacher_id"] for t in teachers}
+        stamp = utc_iso(now)
+        synced: list[str] = []
 
-    with conn:
         for row in read.rows:
             check = checks.get(row.row)
             refused = check is not None and not check.accepted
@@ -113,24 +134,54 @@ def sync_teachers(
                 else:
                     report.unchanged.append(teacher_id)
 
+            if not needs_enrichment(values) or refused:
+                # Neon 2.6: the list now gives what a suggestion offered; it's no longer waiting.
+                # Neon R2-16: a refused list id isn't enriched again, so an earlier suggestion
+                # would go stale; it's cleared until the owner fixes the list.
+                conn.execute("UPDATE teachers SET suggestion = NULL WHERE teacher_id = ?",
+                             (teacher_id,))
             if refused:
                 report.refused_ids.append({
                     "row": row.row, "teacher_id": teacher_id, "name": row.name,
                     "field": "wikidata_qid", "value": row.wikidata_qid, "reason": check.reason,
                 })
             report.eligibility[teacher_id] = _eligibility(values, refused)
+            if not refused:
+                synced.append(teacher_id)
 
         matched = {t["teacher_id"] for t in matches.values()}
         held = _held_by_problems(read.problems, teachers, matched)
         for t in teachers:
             if t["on_list"] == 1 and t["teacher_id"] in held:
                 # Still active, but its row has a problem: it stays on the list as it was.
-                report.eligibility[t["teacher_id"]] = _eligibility(t, False)
+                report.eligibility[t["teacher_id"]] = _eligibility(t, t["ids_from"] == REFUSED)
             elif t["on_list"] == 1 and t["teacher_id"] not in matched:
                 conn.execute("UPDATE teachers SET on_list = 0 WHERE teacher_id = ?",
                              (t["teacher_id"],))
                 report.left_list.append(t["teacher_id"])
+
+    if enrich:
+        _enrich(conn, client, synced, report)
     return report
+
+
+def _enrich(conn: sqlite3.Connection, client: Any, teacher_ids: list[str],
+            report: SyncReport) -> None:
+    for teacher_id in teacher_ids:
+        row = dict(conn.execute("SELECT * FROM teachers WHERE teacher_id = ?",
+                                (teacher_id,)).fetchone())
+        if not needs_enrichment(row):
+            continue
+        try:
+            enrich_teacher(conn, client, teacher_id)
+        except ENRICH_ERRORS as e:
+            # enrich_teacher writes only at its end, so the row is as it was.
+            report.enrich_failures.append({"teacher_id": teacher_id,
+                                           "error": f"{type(e).__name__}: {e}"})
+            continue
+        row = dict(conn.execute("SELECT * FROM teachers WHERE teacher_id = ?",
+                                (teacher_id,)).fetchone())
+        report.eligibility[teacher_id] = _eligibility(row, False)
 
 
 def _match(rows: list[AuthorRow], teachers: list[dict], checks: dict[int, IdCheck]
@@ -200,7 +251,7 @@ def _years_compatible(row: AuthorRow, t: dict) -> bool:
 
 def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
     """The list fields to store for a row. Ids or years the tool found itself (IN-13) are kept
-    when the list gives none of its own."""
+    while the list gives nothing that contradicts them."""
     qid = row.wikidata_qid if check is not None and check.accepted else None
     values = {
         "aliases": json.dumps(row.aliases, ensure_ascii=False),
@@ -208,17 +259,29 @@ def _values(row: AuthorRow, check: IdCheck | None, old: dict | None) -> dict:
         "died": row.died,
         "wikidata_qid": qid,
         "lcnaf_id": row.lcnaf_id,
-        "ids_from": "list" if qid or row.lcnaf_id else "none",
+        "ids_from": (REFUSED if check is not None and not check.accepted
+                     else "list" if qid or row.lcnaf_id else "none"),
         "dates_from": "list" if row.born is not None or row.died is not None else "none",
         "key_works": json.dumps(row.key_works, ensure_ascii=False),
         "notes": row.notes,  # owner-only (IN-05): stored, never read for matching
     }
     if old is not None:
-        if (not row.wikidata_qid and not row.lcnaf_id
-                and old["ids_from"] not in (None, "list", "none")):
+        # The list gives nothing that contradicts what the tool found (it may give part of
+        # it, such as one year): the tool's values stay, so the teacher isn't searched again.
+        # Ids the tool found agreed with the years it had then; years the list now gives
+        # differently drop them (IN-13: both agree), and the teacher is searched again.
+        # A list that gives both ids gives its own; one it gives must be the stored one (a
+        # Q-id also accepted by SRC-06a).
+        years_hold = row.born in (None, old["born"]) and row.died in (None, old["died"])
+        qid_holds = not row.wikidata_qid or (qid is not None and qid == old["wikidata_qid"])
+        if (qid_holds and row.lcnaf_id in (None, old["lcnaf_id"])
+                and not (row.wikidata_qid and row.lcnaf_id) and years_hold
+                and old["ids_from"] not in (None, "list", "none", REFUSED)):
             for f in ("wikidata_qid", "lcnaf_id", "ids_from"):
                 values[f] = old[f]
-        if values["dates_from"] == "none" and old["dates_from"] not in (None, "list", "none"):
+        # A list giving both years gives its own (Neon 2.6), even the ones the tool found.
+        if (years_hold and not (row.born is not None and row.died is not None)
+                and old["dates_from"] not in (None, "list", "none")):
             for f in ("born", "died", "dates_from"):
                 values[f] = old[f]
     return values

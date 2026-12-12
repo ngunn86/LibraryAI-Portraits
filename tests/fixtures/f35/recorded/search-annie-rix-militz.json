@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Annie+Rix+Militz&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Annie Rix Militz"
+  },
+  "search": [
+   {
+    "id": "Q9900003501",
+    "title": "Q9900003501",
+    "pageid": 880501,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003501",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003501",
+    "display": {
+     "label": {
+      "value": "Annie Rix Militz",
+      "language": "en"
+     },
+     "description": {
+      "value": "American New Thought teacher (1856-1924)",
+      "language": "en"
+     }
+    },
+    "label": "Annie Rix Militz",
+    "description": "American New Thought teacher (1856-1924)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Annie Rix Militz"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

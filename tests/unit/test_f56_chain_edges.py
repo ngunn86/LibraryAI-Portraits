@@ -58,6 +58,7 @@ def test_f56_odd_tilings_equal_the_untiled_result(h, w, tile, overlap, monkeypat
             "restore.upscaler.file": str(model),
             "restore.upscaler.tile_px": tile,
             "restore.upscaler.tile_overlap_px": overlap,
+            "restore.allow_unchecked_models": True,  # a stand-in with no SHA-256 (Neon 3.3)
         },
     )
     out = Upscaler(str(model), s).upscale(rgb)
@@ -70,7 +71,11 @@ def test_f56_a_model_whose_scale_differs_from_the_settings_is_refused_by_name(
     from portraits.restore.upscale import Upscaler
 
     model = H.make_upscaler_onnx(tmp_path / "x2.onnx", scale=2)
-    s = H.settings(monkeypatch, tmp_path, {"restore.upscaler.file": str(model)})  # scale 4
+    s = H.settings(  # scale 4; a stand-in with no SHA-256 (Neon 3.3)
+        monkeypatch,
+        tmp_path,
+        {"restore.upscaler.file": str(model), "restore.allow_unchecked_models": True},
+    )
     with pytest.raises(ValueError, match="restore.upscaler.scale"):
         Upscaler(str(model), s).upscale(np.zeros((20, 30, 3), np.float32))
 
@@ -104,6 +109,7 @@ def test_f56_a_copy_with_no_figure_to_align_is_refused_and_matted_from_the_origi
     )
     assert result.used is False
     assert "figure" in result.reason
+    assert result.enhanced is None and result.copy is not None  # kept for the record (Neon 3.4)
     assert result.drift_cells is None and "drift" not in result.steps
     assert matter.calls == 2
     assert H.iou(result.mask, cut) >= 0.99

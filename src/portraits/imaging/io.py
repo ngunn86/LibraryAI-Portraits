@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import io
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
-from PIL import Image, ImageCms
+from PIL import Image, ImageCms, ImageOps
 
 from portraits.config import SETTINGS
 
@@ -14,6 +15,9 @@ VIEWING_MAX_PX = 1600  # OUT-05
 MODEL_MAX_BYTES = 5_000_000  # PIP-22: every image sent to a model server is under 5 MB
 _GREY_WEIGHTS = np.array([0.299, 0.587, 0.114], np.float32)
 _SRGB = ImageCms.createProfile("sRGB")
+# Raster formats only: no other Pillow plugin (EPS would start Ghostscript) ever reads our input.
+# GIF and JPEG 2000 are here because the LoC and Commons adapters can pick them (R2-3).
+FORMATS = ("JPEG", "PNG", "TIFF", "WEBP", "GIF", "JPEG2000")
 
 
 class ImageTooLargeError(ValueError):
@@ -59,25 +63,44 @@ def _is_srgb(profile: ImageCms.ImageCmsProfile) -> bool:
         return False
 
 
+def _open_and_load(data: bytes, limit: float) -> Image.Image:
+    """Open (header only), refuse a zero or over-limit size, then decode the pixels.
+
+    Pillow's own bomb guard is set to our limit while this runs, so it neither warns about a
+    picture we accept nor stops one under the limit; our own check below gives the error. The
+    module-wide value is put back afterwards (decoding isn't run from several threads at once).
+    """
+    saved = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = max(1, int(limit * 1e6))
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            # Image.open reads only the header; the pixels are decoded by load() below.
+            im = Image.open(io.BytesIO(data), formats=FORMATS)
+            width, height = im.size
+            if width <= 0 or height <= 0:
+                raise ValueError(f"the picture has no pixels ({width} x {height})")
+            if width * height > limit * 1e6:
+                raise _too_large(width, height, limit)
+            im.load()
+    except Image.DecompressionBombError as e:
+        # Pillow's guard fires at open for a picture over twice the limit.
+        raise ImageTooLargeError(f"the picture is too large to decode ({e})") from None
+    finally:
+        Image.MAX_IMAGE_PIXELS = saved
+    return im
+
+
 def decode_image(data: bytes, max_megapixels: float | None = None) -> Picture:
-    """Decode a JPEG, PNG, TIFF or WebP to 8-bit sRGB, refusing one over the size limit first."""
+    """Decode a JPEG, PNG, TIFF, WebP, GIF or JPEG 2000 to 8-bit sRGB, upright, refusing one over
+    the size limit first."""
     if max_megapixels is None:
         max_megapixels = SETTINGS.value("max_decode_megapixels")
     limit = float(max_megapixels)
-    try:
-        # Image.open reads only the header; the pixels are decoded by load() below.
-        im = Image.open(io.BytesIO(data))
-    except Image.DecompressionBombError as e:
-        # Pillow's own guard fires (at open) for pictures far beyond any sensible limit.
-        raise ImageTooLargeError(f"the picture is too large to decode ({e})") from None
-    width, height = im.size
-    if width * height > limit * 1e6:
-        raise _too_large(width, height, limit)
+    im = _open_and_load(data, limit)
     icc = im.info.get("icc_profile")
-    try:
-        im.load()
-    except Image.DecompressionBombError as e:
-        raise ImageTooLargeError(f"the picture is too large to decode ({e})") from None
+    # Turn the picture the way its EXIF orientation says, before the alpha channel is split off.
+    ImageOps.exif_transpose(im, in_place=True)
 
     # Bring every mode to L, LA, RGB, RGBA or CMYK, 8 bits a sample.
     mode = im.mode
@@ -119,10 +142,15 @@ def encode_png(rgba: np.ndarray) -> bytes:
 
 
 def grey(rgb: np.ndarray) -> np.ndarray:
-    """L = 0.299 R + 0.587 G + 0.114 B as float32 0-1 (uint8 is divided by 255 first)."""
+    """L = 0.299 R + 0.587 G + 0.114 B as float32 0-1 (uint8 is divided by 255 first).
+
+    A 2-D picture is already grey; an RGBA one is greyed from its first three channels.
+    """
     a = np.asarray(rgb)
     a = a.astype(np.float32) / 255 if a.dtype == np.uint8 else a.astype(np.float32)
-    return (a @ _GREY_WEIGHTS).astype(np.float32)
+    if a.ndim == 2:
+        return a
+    return (a[..., :3] @ _GREY_WEIGHTS).astype(np.float32)
 
 
 def _fit(im: Image.Image, max_px: int) -> Image.Image:
@@ -146,9 +174,22 @@ def viewing_copy(data: bytes) -> bytes:
     return _png(_fit(decode_image(data).to_pil(), VIEWING_MAX_PX))
 
 
+def _on_white(picture: Picture) -> np.ndarray:
+    """The picture's RGB composited onto white by its alpha (a new array; the picture is kept)."""
+    if picture.alpha is None:
+        return picture.rgb
+    a = picture.alpha.astype(np.float32)[..., None] / 255
+    out = picture.rgb.astype(np.float32) * a + 255 * (1 - a)
+    return np.clip(np.round(out), 0, 255).astype(np.uint8)
+
+
 def model_image(picture: Picture, max_px: int) -> bytes:
-    """An 8-bit sRGB PNG for a model (PIP-22): at most max_px on its long side and under 5 MB."""
-    im = picture.to_pil()
+    """An opaque 8-bit sRGB PNG for a model (PIP-22): at most max_px on its long side and under
+    5 MB. A picture with alpha is composited onto white first (R2-9), so hidden pixels don't
+    show."""
+    if max_px < 1:
+        raise ValueError(f"max_px must be at least 1, got {max_px}")
+    im = Picture(rgb=_on_white(picture)).to_pil()
     side = min(max_px, max(im.size))
     while True:
         data = _png(_fit(im, side))

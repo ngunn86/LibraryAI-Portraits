@@ -750,3 +750,8 @@ The owner: "Yes to all your recommendations. Please proceed."
 → `handoffs/workstation.md`, Q-32, F-17
 
 The owner also agreed with Q-29's proposal (Rev1 adopts the receiving side as written); it stays open until Rev1's chat adopts it.
+
+**D-83 · 2026-12-11 · Claude merges milestones 1–4; another review before Phase 5** · owner ("Please merge the pull requests yourself. I am going to do another round of review before proceeding.")
+- For this milestone only, Claude merged the four milestone pull requests into `main`, in order (#1–#4), after Neon's fixes. Each phase branch first took `main` in, so each pull request had one merge base (the phase branches had been merged into each other, which GitHub reads as a conflict); no code changed in those merges. The standing rule, that the owner merges milestones, is otherwise unchanged.
+- Phase 5 waits for the owner's next review round of `main`.
+→ `status.md`, `reference/build-process.md`

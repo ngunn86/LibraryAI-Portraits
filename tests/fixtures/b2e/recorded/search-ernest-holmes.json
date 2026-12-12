@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Ernest+Holmes&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Ernest Holmes"
+  },
+  "search": [
+   {
+    "id": "Q9900002699",
+    "title": "Q9900002699",
+    "pageid": 990000,
+    "concepturi": "http://www.wikidata.org/entity/Q9900002699",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900002699",
+    "display": {
+     "label": {
+      "value": "Ernest Holmes",
+      "language": "en"
+     },
+     "description": {
+      "value": "English cricketer (1900-1970)",
+      "language": "en"
+     }
+    },
+    "label": "Ernest Holmes",
+    "description": "English cricketer (1900-1970)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Ernest Holmes"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

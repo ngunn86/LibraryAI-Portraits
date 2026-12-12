@@ -1,0 +1,49 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore (f54).jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99054001": {
+     "pageid": 99054001,
+     "ns": 6,
+     "title": "File:Charles Fillmore (f54).jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 812000,
+       "width": 1200,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Charles_Fillmore_(f54).jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_(f54).jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99054001",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Fred Hartsook",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "c. 1910",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Horatio+W.+Dresser&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Horatio W. Dresser"
+  },
+  "search": [
+   {
+    "id": "Q9900003502",
+    "title": "Q9900003502",
+    "pageid": 880502,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003502",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003502",
+    "display": {
+     "label": {
+      "value": "Horatio W. Dresser",
+      "language": "en"
+     },
+     "description": {
+      "value": "American New Thought writer (1866-1954)",
+      "language": "en"
+     }
+    },
+    "label": "Horatio W. Dresser",
+    "description": "American New Thought writer (1866-1954)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Horatio W. Dresser"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

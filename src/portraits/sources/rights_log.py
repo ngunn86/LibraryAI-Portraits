@@ -10,17 +10,19 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any
 
-from portraits.db.store import utc_iso
+from portraits.db.store import utc_iso, write_transaction
 
 SOURCES = ("commons", "loc", "wellcome")
 VERDICTS = ("tier1", "tier2", "held", "refused")
 
-# SRC-08: a candidate without these is refused (the source and its id are checked as the key).
+# SRC-08: a candidate without these is refused (the source and its id are checked as the key);
+# a held one may lack its credit, since it is not used until the owner allows it (F-61).
 NEVER_BLANK = ("item_url", "licence", "credit")
 
 # The latest record's judgement replaces the earlier one as a whole, even where it gives None,
-# so a refusal never keeps an earlier licence.
-_JUDGEMENT = ("verdict", "verdict_reason", "licence", "licence_kind", "licence_url", "licence_tier")
+# so a refusal never keeps an earlier licence or credit (Neon R2-10).
+_LICENCE = ("licence", "licence_kind", "licence_url", "licence_tier", "credit")
+_JUDGEMENT = ("verdict", "verdict_reason", *_LICENCE)
 
 # The CSV's columns: the ids, SRC-08's fields, then the rest of the row, then SRC-12's.
 CSV_COLUMNS = (
@@ -161,9 +163,13 @@ def _facts(entry: RightsEntry) -> dict[str, Any]:
     facts = {name: getattr(entry, name) for name in _FACTS}
     facts = {k: (None if _blank(v) else v) for k, v in facts.items()}
     missing = [name for name in NEVER_BLANK if facts[name] is None]
+    if entry.verdict == "held":
+        # A credit is needed only to use an original; a held one keeps its verdict (F-61).
+        missing = [name for name in missing if name != "credit"]
     if missing and entry.verdict != "refused":
         facts["verdict"] = "refused"
-        facts["licence_tier"] = None
+        # A refused original keeps no licence or credit (Neon R2-10).
+        facts.update(dict.fromkeys(_LICENCE))
         facts["verdict_reason"] = f"missing {', '.join(missing)} (SRC-08)"
     if facts["raw_record"] is not None:
         facts["raw_record"] = json.dumps(facts["raw_record"], ensure_ascii=False, sort_keys=True)
@@ -188,7 +194,9 @@ def record_original(conn: sqlite3.Connection, entry: RightsEntry) -> RightsRow:
     facts = _facts(entry)
     seen = utc_iso(entry.seen_at)
     cid = candidate_id_for(facts["source"], facts["source_id"])
-    with conn:
+    # The read and the write in one write transaction (Neon R2-12): another connection can't
+    # insert the same original between them.
+    with write_transaction(conn):
         existing = _get(conn, cid)
         if existing is None:
             values = {"candidate_id": cid, **facts, "first_seen": seen, "last_checked": seen}
@@ -199,6 +207,11 @@ def record_original(conn: sqlite3.Connection, entry: RightsEntry) -> RightsRow:
             # A fact the later record leaves None is kept (a SHA-256 from the download stays).
             values = {k: v for k, v in facts.items() if v is not None or k in _JUDGEMENT}
             values.pop("teacher_id")  # the row stays with the teacher it was first found for
+            if facts.get("teacher_id") != existing["teacher_id"]:
+                # Found again for another teacher (a shared photograph): the first teacher's
+                # match provenance stays with its row (SRC-08); only the file's facts move on.
+                for k in ("matched_by", "matched_to", "match_evidence"):
+                    values.pop(k, None)
             values["last_checked"] = max(seen, existing["last_checked"] or seen)
             sets = ", ".join(f"{k} = ?" for k in values)
             conn.execute(
@@ -212,9 +225,10 @@ def record_original(conn: sqlite3.Connection, entry: RightsEntry) -> RightsRow:
 
 def find_refusal(conn: sqlite3.Connection, source: str, source_id: str) -> RightsRow | None:
     """The original's row when it was refused, so a later run doesn't research it; else None."""
+    # By the primary key, not a scan of the table (Neon R2-18).
     stored = conn.execute(
-        "SELECT * FROM candidates WHERE source = ? AND source_id = ? AND verdict = 'refused'",
-        (source, source_id),
+        "SELECT * FROM candidates WHERE candidate_id = ? AND verdict = 'refused'",
+        (candidate_id_for(source, source_id),),
     ).fetchone()
     return None if stored is None else _row(stored)
 

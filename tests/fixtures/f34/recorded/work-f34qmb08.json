@@ -1,0 +1,53 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works/f34qmb08?include=identifiers,images,subjects,contributors,production",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "f34qmb08",
+  "title": "Portrait of P. P. Quimby",
+  "alternativeTitles": [],
+  "workType": {
+   "id": "k",
+   "label": "Pictures",
+   "type": "Format"
+  },
+  "identifiers": [
+   {
+    "identifierType": {
+     "id": "sierra-system-number",
+     "label": "Sierra system number",
+     "type": "IdentifierType"
+    },
+    "value": "b9934b08",
+    "type": "Identifier"
+   }
+  ],
+  "contributors": [],
+  "subjects": [
+   {
+    "id": null,
+    "identifiers": [],
+    "label": "Quimby, Phineas Parkhurst, 1802-1866",
+    "concepts": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Quimby, Phineas Parkhurst, 1802-1866",
+      "type": "Person"
+     }
+    ],
+    "type": "Subject"
+   }
+  ],
+  "production": [],
+  "images": [
+   {
+    "id": "f34im008",
+    "type": "Image"
+   }
+  ],
+  "type": "Work"
+ }
+}

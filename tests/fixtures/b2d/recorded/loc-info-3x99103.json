@@ -1,0 +1,17 @@
+{
+ "url": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99100:3x99103/info.json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "@context": "http://iiif.io/api/image/2/context.json",
+  "@id": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99100:3x99103",
+  "protocol": "http://iiif.io/api/image",
+  "width": 3000,
+  "height": 2000,
+  "profile": [
+   "http://iiif.io/api/image/2/level2.json"
+  ]
+ }
+}

@@ -391,7 +391,7 @@ def test_f31_ids_from_the_optional_columns_are_stored_with_ids_from_list_and_che
         )
         # Refused for that row only: the teacher is synced, without the id.
         assert rows[tid]["wikidata_qid"] is None
-        assert rows[tid]["ids_from"] == "none"
+        assert rows[tid]["ids_from"] == "refused"
         assert rows[tid]["on_list"] == 1
 
     # The ids were checked on Wikidata, through the client, and only there.

@@ -1,0 +1,14 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works/f34gone1?include=identifiers,images,subjects,contributors,production",
+ "status": 404,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "errorType": "http",
+  "httpStatus": 404,
+  "label": "Not Found",
+  "description": "Work not found for identifier f34gone1",
+  "type": "Error"
+ }
+}

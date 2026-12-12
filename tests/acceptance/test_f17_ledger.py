@@ -18,8 +18,8 @@ plainest choice, fixed here):
   `.spent_usd` and `.limit_usd`. A call fits a cap when the dollars already counted against it
   plus `estimate_usd` are at most its limit. The caps (limits from F-51's `budgets.*`):
     - `first_pass` (`budgets.first_pass`, $100): every `first_pass` dollar ever booked;
-    - `night` (`budgets.night`, $10): the `regular` dollars of the run `run_id` (the night is
-      the run);
+    - `night` (`budgets.night`, $10): the `regular` dollars booked in the night window of the
+      run `run_id`, whichever run booked them (ruling 2026-12-10, Neon 4.3);
     - `month` (`budgets.month`, $30): the `regular` dollars booked (`at`) in the UTC calendar
       month of the run `run_id`'s `started` time (from F-04's `runs`);
     - `teacher_run` (`budgets.teacher_run`, $2): the `regular` and `first_pass` dollars of
@@ -32,8 +32,10 @@ plainest choice, fixed here):
   only their own cap (their spend counts toward no other cap).
 - `CapReached(Exception)`: `.cap` (the name above), its message naming the cap.
 - `check_time(db, settings, *, run_id) -> TimeVerdict`, with `.over` (bool), `.used_s` and
-  `.limit_s`: the run's worker-card seconds are the `worker_time` seconds of the run whose
-  `backend` isn't `cloud`; `.over` once they pass `worker_card.max_minutes_per_night` * 60.
+  `.limit_s`: the run's worker-card seconds are the `worker_time` seconds whose `backend`
+  isn't `cloud` (or `cpu`, B4b), booked in the run's night window (ruling 2026-12-10, Neon 4.3:
+  the 24 hours from the latest `schedule.hour`:00 UTC at or before the run's start), whichever
+  run booked them; `.over` once they reach `worker_card.max_minutes_per_night` * 60.
 - `TimeBudgetReached(Exception)`.
 - The migration `src/portraits/db/schema/0100_f17_worker_time.sql` adds the table
   `worker_time`: `time_id` (integer primary key), `run_id`, `teacher_id`, `step`, `backend`,
@@ -169,9 +171,11 @@ def test_f17_check_time_answers_over_once_the_runs_local_seconds_pass_the_nights
     limit_s = settings.value("worker_card.max_minutes_per_night") * 60
     assert limit_s == 240 * 60
     h.add_teacher(db, "charles-fillmore")
-    run_id, other_run = h.add_run(db), h.add_run(db)
+    run_id = h.add_run(db)
+    # a run whose start falls in another night window (ruling 2026-12-10, Neon 4.3)
+    other_run = h.add_run(db, _day(12, 10))
 
-    def add(run, backend, seconds):
+    def add(run, backend, seconds, at=h.T0):
         record_time(
             db,
             run_id=run,
@@ -180,13 +184,13 @@ def test_f17_check_time_answers_over_once_the_runs_local_seconds_pass_the_nights
             backend=backend,
             model="m",
             seconds=seconds,
-            at=h.T0,
+            at=at,
         )
 
     add(run_id, "local", limit_s - 600)
     add(run_id, "onnx", 590)  # the enhance chain's time counts (F-19)
     add(run_id, "cloud", 5000)  # cloud seconds are no worker-card time
-    add(other_run, "local", 5000)  # another run's time is its own
+    add(other_run, "local", 5000, _day(12, 10))  # another night's time is its own
     verdict = check_time(db, settings, run_id=run_id)
     assert verdict.over is False
     assert verdict.used_s == pytest.approx(limit_s - 10)
@@ -195,6 +199,9 @@ def test_f17_check_time_answers_over_once_the_runs_local_seconds_pass_the_nights
     add(run_id, "local", 20)
     assert check_time(db, settings, run_id=run_id).over is True
     assert check_time(db, settings, run_id=other_run).over is False
+    # another run in the same night window shares the night's budget
+    same_night = h.add_run(db, h.T0)
+    assert check_time(db, settings, run_id=same_night).over is True
 
 
 # --- the caps ------------------------------------------------------------------------------
@@ -311,5 +318,10 @@ def test_f17_the_sub_budgets_trial_27_trial_examples_3_and_side_by_side_10(budge
     # the regular caps don't stop a sub-budget's call, nor do sub-budgets stop regular calls
     _book(db, second, 10.0, "regular", h.T0)
     assert _caps(db, settings, budget=budget, estimate=0.3, run_id=second).ok
-    other = h.add_run(db, h.T0)
+    # another run in the same night window shares the night's $10 (ruling 2026-12-10, Neon 4.3)
+    same_night = h.add_run(db, h.T0)
+    verdict = _caps(db, settings, budget="regular", estimate=0.3, run_id=same_night)
+    assert verdict.ok is False and verdict.cap == "night"
+    # a run in another night window has its own
+    other = h.add_run(db, _day(12, 10))
     assert _caps(db, settings, budget="regular", estimate=0.3, run_id=other).ok

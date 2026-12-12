@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import ipaddress
 import json
 import os
 import re
@@ -15,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
-from urllib.parse import urlsplit
 
 from portraits import __version__
 
@@ -102,6 +100,7 @@ SOURCE_HOSTS = frozenset(
         "www.wikidata.org",
         "commons.wikimedia.org",
         "upload.wikimedia.org",
+        "thumb.wikimedia.org",
         "www.loc.gov",
         "loc.gov",
         "tile.loc.gov",
@@ -202,6 +201,10 @@ _COMMITTED: dict[str, Any] = {
             "output_is_logits": True,
         },
         "providers": ["CPUExecutionProvider"],
+        # onnxruntime's CPU threads per session (proposed default), not every core (RUN-15)
+        "cpu_threads": 4,
+        # stand-in models in tests may load with no SHA-256; never in the local file (Neon 3.3)
+        "allow_unchecked_models": False,
         # photo scratches: thin lines at most this wide and at least this long (F-56's clean_up)
         "cleanup": {"scratch_max_width_px": 3, "scratch_min_length_px": 15},
         "edit_fallback": {
@@ -368,13 +371,17 @@ def read_env(path: Path | None = None, environ: Mapping | None = None) -> Env:
         return Env()
     except OSError as e:
         raise ConfigError(f"the secrets file {path} can't be read ({e.strerror})") from None
-    if stat.S_IMODE(mode) & 0o007:
+    # RUN-13: owner read-write, group read, nothing else (no execute, no special bits)
+    if stat.S_IMODE(mode) & ~0o640:
         raise ConfigError(
-            f"the secrets file {path} is open to other users (mode {stat.S_IMODE(mode):o}); "
+            f"the secrets file {path} has mode {stat.S_IMODE(mode):o}; "
             "it must be 640 or tighter"
         )
     try:
         text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        # the error's text would quote bytes of the file; say only where
+        raise ConfigError(f"the secrets file {path} is not valid UTF-8") from None
     except OSError as e:
         raise ConfigError(f"the secrets file {path} can't be read ({e.strerror})") from None
     values: dict[str, str] = {}
@@ -460,6 +467,8 @@ def _apply_local(data: dict, file: Path) -> None:
         table = tomllib.loads(file.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return
+    except UnicodeDecodeError:
+        raise ConfigError(f"the local settings file {file} is not valid UTF-8") from None
     except (OSError, tomllib.TOMLDecodeError) as e:
         raise ConfigError(f"the local settings file {file} can't be read: {e}") from None
     for name, value in _flatten(table).items():
@@ -511,27 +520,39 @@ def _need(ok: bool, message: str) -> None:
         raise ConfigError(message)
 
 
-def _is_loopback_url(url: str) -> bool:
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https"):
-        return False
-    host = parts.hostname or ""
-    if host == "localhost":
-        return True
+def _check_endpoint(url: str, name: str, *, loopback: bool, host: str | None = None) -> None:
+    """SRC-01, IN-10: an endpoint setting passes net/client.py's own URL check (loopback for a
+    local model server; else https on port 443, never loopback), and is on `host` when given.
+
+    The message names the setting and shows only a host and port, never credentials or a path."""
+    # imported here: net/client.py imports this module
+    from portraits.net.client import HostNotAllowedError, check_endpoint_url
+
     try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
+        parsed = check_endpoint_url(url, loopback=loopback)
+    except HostNotAllowedError as e:
+        shown = _origin(url)
+        raise ConfigError(f"{name} is refused{f' ({shown})' if shown else ''}: {e}") from None
+    if host is not None:
+        _need(parsed.host.lower() == host, f"{name} must be on {host}, not {_origin(url)}")
 
 
 def _origin(url: str) -> str:
-    """scheme://host:port only, so an error never shows credentials or a path."""
-    parts = urlsplit(url)
+    """scheme://host:port only (never credentials or a path), or "" when it can't be read."""
+    import httpx
+
+    if "\\" in url or any(c < " " or c == "\x7f" for c in url):
+        return ""
     try:
-        port = f":{parts.port}" if parts.port else ""
-    except ValueError:
-        port = ""
-    return f"{parts.scheme}://{parts.hostname or ''}{port}"
+        parsed = httpx.URL(url)
+    except (httpx.InvalidURL, ValueError, TypeError):
+        return ""
+    host = parsed.host
+    if not parsed.scheme or not host:
+        return ""
+    host = f"[{host}]" if ":" in host else host
+    port = f":{parsed.port}" if parsed.port is not None else ""
+    return f"{parsed.scheme}://{host}{port}"
 
 
 def _check_values(data: dict, env: Env) -> None:
@@ -546,12 +567,16 @@ def _check_values(data: dict, env: Env) -> None:
         _need(v(f"{name}.min_interval_s") >= 0, f"{name}.min_interval_s must be 0 or more")
         _need(pace["max_in_flight"] >= 1, f"{name}.max_in_flight must be 1 or more")
 
-    _need(v("library.api_base").startswith("https://"), "library.api_base must be https://")
+    api_name = "library.api_base"
+    if env.get("LIBRARY_API_URL") == v(api_name):
+        api_name += " (LIBRARY_API_URL in the secrets file)"
+    _check_endpoint(v("library.api_base"), api_name, loopback=False)
     _need(v("library.poll_page_size") > 0, "library.poll_page_size must be above 0")
 
     for name in ("models.local.endpoint", "models.comfyui.endpoint"):
-        _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {_origin(v(name))}")
-    _need(v("models.cloud.endpoint").startswith("https://"), "models.cloud.endpoint must be https://")
+        _check_endpoint(v(name), name, loopback=True)
+    _check_endpoint(v("models.cloud.endpoint"), "models.cloud.endpoint", loopback=False,
+                    host="openrouter.ai")
     _need(v("models.retries") >= 0, "models.retries must be 0 or more")
     for step, block in v("models.steps").items():
         _need(
@@ -611,6 +636,7 @@ def _check_values(data: dict, env: Env) -> None:
         len(providers) > 0 and all(isinstance(p, str) and p for p in providers),
         "restore.providers must name at least one provider",
     )
+    _need(v("restore.cpu_threads") >= 1, "restore.cpu_threads must be 1 or more")
     for name in ("restore.cleanup.scratch_max_width_px", "restore.cleanup.scratch_min_length_px"):
         _need(v(name) > 0, f"{name} must be above 0")
     _need(v("restore.edit_fallback.time_limit_s") > 0, "restore.edit_fallback.time_limit_s > 0")
@@ -665,11 +691,29 @@ def _check_family_rule(s: Settings) -> None:
     cloud_on = s.value("models.cloud.enabled")
     image_model = s.value("models.cloud.image_model")
 
+    edit_on = s.value("restore.edit_fallback.enabled")
+    edit = s.value("restore.edit_fallback.model")
+
     pairs: list[tuple[str, str, str, str]] = []
-    if s.value("restore.edit_fallback.enabled"):
-        edit = s.value("restore.edit_fallback.model")
+    if edit_on:
         pairs.append(("models.steps.draft_check.alternate", alternate,
                       "restore.edit_fallback.model", edit))
+    if cloud_on and edit_on:
+        # the draft check's cloud model checks edit-model drafts: as the check itself when routed
+        # to the cloud, and as a local check's fallback (Neon 1.5, 4.4)
+        pairs.append(("models.steps.draft_check.cloud_model",
+                      s.value("models.steps.draft_check.cloud_model"),
+                      "restore.edit_fallback.model", edit))
+    if cloud_on and s.value("models.steps.draft_check.route") == "local":
+        # a local check model of the image model's family hands cloud-made drafts to the
+        # alternate, so the alternate must rescue it (Neon 1.5)
+        local = s.value("models.local.model")
+        _need(
+            families[local] != families[image_model] or families[alternate] != families[local],
+            f"family rule (PIP-09): models.local.model {local} and "
+            f"models.steps.draft_check.alternate {alternate} are both of the same family "
+            f"({families[image_model]}) as models.cloud.image_model {image_model}",
+        )
     if cloud_on:
         pairs.append(("models.steps.draft_check.alternate", alternate,
                       "models.cloud.image_model", image_model))
@@ -689,7 +733,10 @@ def load_settings(overrides: dict | None = None, local_file: Path | None = None)
     """Committed settings, then the local file, LIBRARY_API_URL and overrides; then the checks."""
     data = copy.deepcopy(_COMMITTED)
     _apply_local(data, _local_file(local_file))
-    env = read_env()
+    # IN-11: $PORTRAITS_ENV_FILE, else paths.env_file as the local settings file left it
+    env_file = os.environ.get("PORTRAITS_ENV_FILE") or data["paths"]["env_file"]
+    _need(isinstance(env_file, str) and env_file != "", "paths.env_file must be a file path")
+    env = read_env(Path(env_file))
     if env.has("LIBRARY_API_URL"):
         data["library"]["api_base"] = env.get("LIBRARY_API_URL")
     for name, value in (overrides or {}).items():

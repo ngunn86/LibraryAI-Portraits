@@ -5,19 +5,21 @@ from __future__ import annotations
 import base64
 import binascii
 import io
-import ipaddress
 import json
+import math
 import struct
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
 
+import httpx
 import jsonschema
+import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 from portraits.config import ConfigError
 from portraits.db.cache import cache_key, get_cached, put_cached
+from portraits.imaging.io import decode_image
 from portraits.models.ledger import (
     CapReached,
     TimeBudgetReached,
@@ -26,7 +28,12 @@ from portraits.models.ledger import (
     record_spend,
     record_time,
 )
-from portraits.net.client import HostNotAllowedError
+from portraits.net.client import (
+    HostNotAllowedError,
+    HttpStatusError,
+    NoRecordingError,
+    check_endpoint_url,
+)
 
 __all__ = [
     "CapReached",
@@ -46,6 +53,23 @@ CLOUD_HOST = "openrouter.ai"  # the only host the OpenRouter key is ever sent to
 KEY_NAME = "OPENROUTER_API_KEY"
 RETRY_WAIT_S = 2.0  # proposed: the wait before the n-th retry is n times this
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# keywords Anthropic's strict structured outputs refuse with HTTP 400 (with `minItems` above 1);
+# left off the cloud's wire copy, and still checked locally against the full schema (Neon 4.5)
+_STRICT_REFUSED = frozenset(
+    {
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minLength",
+        "maxLength",
+        "maxItems",
+    }
+)
+_NAME_MAPS = frozenset({"properties", "patternProperties", "$defs", "definitions"})
+_VALUES = frozenset({"enum", "const", "default", "examples"})  # data, never schemas
+_RETRYABLE_4XX = frozenset({408, 429})
 
 
 class ModelRequestRefused(Exception):
@@ -80,6 +104,7 @@ class ModelRequest:
     note: str | None = None
     image_family: str | None = None
     model: str | None = None
+    route: str | None = None  # None: the step's own route; "local": the local server (PIP-09)
 
 
 @dataclass(frozen=True)
@@ -116,17 +141,18 @@ class _Plan:
 # --- checks before sending ------------------------------------------------------------------
 
 
-def _is_loopback_url(url: str) -> bool:
-    parts = urlsplit(str(url))
-    if parts.scheme not in ("http", "https"):
-        return False
-    host = parts.hostname or ""
-    if host == "localhost":
-        return True
+def _check_endpoint(url: Any, name: str, *, loopback: bool) -> str:
+    """The endpoint setting `name`, checked by net/client.py's own URL rules (SRC-01, IN-10):
+    loopback for the local server; https on port 443 for the cloud, whose host must be
+    openrouter.ai. Returns the URL; raises ConfigError naming the setting, never the URL's
+    credentials or path (Neon R2-13)."""
     try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
+        parsed = check_endpoint_url(str(url), loopback=loopback)
+    except HostNotAllowedError as e:
+        raise ConfigError(f"{name} is refused: {e}") from None
+    if not loopback and parsed.host.lower() != CLOUD_HOST:
+        raise ConfigError(f"{name} must be https://{CLOUD_HOST}/..., not {parsed.host}")
+    return str(url)
 
 
 def _check_image(index: int, data: Any, max_px: int) -> None:
@@ -157,6 +183,16 @@ def _check_image(index: int, data: Any, max_px: int) -> None:
         raise ModelRequestRefused(f"{where} is not a readable PNG ({type(e).__name__})") from None
 
 
+def _check_run(request: Any) -> None:
+    """A `regular` or `first_pass` cloud call needs its run: the night and per-teacher caps
+    count by run (RUN-04), and without one only the month cap would apply."""
+    if request.budget in ("regular", "first_pass") and request.run_id is None:
+        raise ModelRequestRefused(
+            f"step {request.step}: a {request.budget} cloud call needs its run_id, "
+            "so the night and per-teacher caps can be checked"
+        )
+
+
 def _content_text(answer: Any) -> str:
     try:
         content = answer["choices"][0]["message"].get("content")
@@ -168,17 +204,95 @@ def _content_text(answer: Any) -> str:
 
 
 def _reported_cost(answer: Any) -> float | None:
+    """`usage.cost` when it's a finite number at least 0; anything else counts as missing, so
+    the call is booked at the estimate (Neon 4.3)."""
     try:
         cost = answer["usage"]["cost"]
     except (KeyError, TypeError):
         return None
     if isinstance(cost, bool) or not isinstance(cost, (int, float)):
         return None
-    return float(cost)
+    cost = float(cost)
+    return cost if math.isfinite(cost) and cost >= 0 else None
 
 
-def _answer_image(answer: Any) -> bytes | None:
-    """The first image of an image model's answer, as PNG bytes, or None."""
+def _wire_schema(schema: Any) -> Any:
+    """A copy of `schema` without the keywords strict providers refuse; never changes it."""
+    if isinstance(schema, list):
+        return [_wire_schema(s) for s in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key in _STRICT_REFUSED:
+            continue
+        if key == "minItems" and isinstance(value, int) and value > 1:
+            continue
+        if key in _VALUES:
+            out[key] = value
+        elif key in _NAME_MAPS and isinstance(value, dict):  # names, not keywords
+            out[key] = {name: _wire_schema(sub) for name, sub in value.items()}
+        else:
+            out[key] = _wire_schema(value)
+    return out
+
+
+def _maybe_processed(error: Exception) -> bool:
+    """Whether a failed try may still have been done (and billed) by the server: anything but
+    a request that never left (a refused connection, a connect or pool timeout) or an HTTP
+    error status (Neon 4.3). A dropped connection after sending, a read timeout or a 2xx
+    without JSON all count."""
+    return not isinstance(
+        error, (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, HttpStatusError)
+    )
+
+
+def _before_sending(error: Exception) -> bool:
+    """Whether a failed try failed before any byte left: the body or a header didn't encode (a
+    TypeError, a UnicodeEncodeError, or a ValueError that isn't the answer's JSON or text
+    failing to decode) or the URL can't be sent. Such a try is neither booked nor retried
+    (Neon R2-11)."""
+    if isinstance(error, (httpx.InvalidURL, httpx.UnsupportedProtocol, TypeError)):
+        return True
+    return isinstance(error, ValueError) and not isinstance(
+        error, (json.JSONDecodeError, UnicodeDecodeError)
+    )
+
+
+@dataclass
+class _Tally:
+    """The seconds and cost of every try one call booked (Neon 4.3)."""
+
+    seconds: float = 0.0
+    cost: float = 0.0
+    estimated: bool = False
+
+    def add(self, seconds: float, cost: float, estimated: bool) -> None:
+        self.seconds += seconds
+        self.cost += cost
+        self.estimated = self.estimated or estimated
+
+
+def _clean_png(data: bytes, max_megapixels: float) -> bytes | None:
+    """`data` decoded as every image the tool reads is (`decode_image`: its formats, the size
+    limit, upright by its EXIF), any alpha composited onto white, as an opaque 8-bit RGB PNG;
+    None when it doesn't decode (Neon R2-4)."""
+    try:
+        picture = decode_image(data, max_megapixels)
+    except (OSError, ValueError, SyntaxError, EOFError, struct.error):
+        return None  # truncated, not an image, or over the limit (ImageTooLargeError)
+    rgb = picture.rgb
+    if picture.alpha is not None:
+        a = picture.alpha.astype(np.float32)[..., None] / 255
+        rgb = np.round(rgb.astype(np.float32) * a + 255 * (1 - a)).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(rgb), "RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _answer_image(answer: Any, max_megapixels: float) -> bytes | None:
+    """The first image of an image model's answer, as a clean opaque 8-bit PNG, or None when
+    there is none or it doesn't decode."""
     try:
         part = answer["choices"][0]["message"]["images"][0]
         url = part["image_url"]["url"] if isinstance(part["image_url"], dict) else part["image_url"]
@@ -190,15 +304,7 @@ def _answer_image(answer: Any) -> bytes | None:
         data = base64.b64decode(url.split(",", 1)[1], validate=True)
     except (binascii.Error, ValueError):
         return None
-    if data.startswith(_PNG_SIGNATURE):
-        return data
-    try:  # another format comes back as PNG, as later steps expect
-        with Image.open(io.BytesIO(data)) as img:
-            buf = io.BytesIO()
-            img.save(buf, format="PNG")
-            return buf.getvalue()
-    except (UnidentifiedImageError, OSError, ValueError):
-        return None
+    return _clean_png(data, max_megapixels)
 
 
 # --- the client -----------------------------------------------------------------------------
@@ -210,17 +316,16 @@ class ModelClient:
     def __init__(self, ctx: Any) -> None:
         self._ctx = ctx
         s = ctx.settings
-        endpoint = s.value("models.local.endpoint")
-        if not _is_loopback_url(endpoint):
-            raise ConfigError(f"models.local.endpoint must be on loopback, not {endpoint}")
-        self._local_url = str(endpoint).rstrip("/") + "/chat/completions"
+        endpoint = _check_endpoint(
+            s.value("models.local.endpoint"), "models.local.endpoint", loopback=True
+        )
+        self._local_url = endpoint.rstrip("/") + "/chat/completions"
         self._cloud_on = s.value("models.cloud.enabled") is True
         self._cloud_url: str | None = None
         if self._cloud_on:
-            cloud = str(s.value("models.cloud.endpoint"))
-            parts = urlsplit(cloud)
-            if parts.scheme != "https" or parts.hostname != CLOUD_HOST:
-                raise ConfigError(f"models.cloud.endpoint must be https://{CLOUD_HOST}/...")
+            cloud = _check_endpoint(
+                s.value("models.cloud.endpoint"), "models.cloud.endpoint", loopback=False
+            )
             ctx.env.require(KEY_NAME)  # ConfigError naming the variable, never its value
             self._cloud_url = cloud.rstrip("/") + "/chat/completions"
 
@@ -253,12 +358,14 @@ class ModelClient:
                 cache_hit=True,
             )
 
+        # llama-server's grammar takes the bounds; the cloud's strict models refuse them
+        wire = request.schema if plan.backend == "local" else _wire_schema(request.schema)
         body: dict[str, Any] = {
             "model": plan.model,
             "messages": self._messages(request),
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": request.step, "strict": True, "schema": request.schema},
+                "json_schema": {"name": request.step, "strict": True, "schema": wire},
             },
             "stream": False,
         }
@@ -266,15 +373,24 @@ class ModelClient:
             body["chat_template_kwargs"] = {"enable_thinking": False}
 
         raw = ""
+        tally = _Tally()
         for tries in (1, 2):  # a bad answer is asked again once (PIP-24)
-            answer, seconds, cost, estimated = self._send(request, plan, body)
+            answer = self._send(request, plan, body, tally)
             raw = _content_text(answer)
             problem = self._invalid(raw, request.schema)
             if problem is None:
                 parsed = json.loads(raw)
                 kept = {"parsed": parsed, "raw_text": raw, "backend": plan.backend}
                 put_cached(self._ctx.db, key, {**kept, "model": plan.model})
-                return ModelAnswer(parsed, raw, plan.backend, plan.model, seconds, cost, estimated)
+                return ModelAnswer(
+                    parsed,
+                    raw,
+                    plan.backend,
+                    plan.model,
+                    tally.seconds,
+                    tally.cost,
+                    tally.estimated,
+                )
             self._ctx.log.warning(
                 "model answer for %s from %s was invalid (try %d): %s",
                 request.step,
@@ -297,6 +413,7 @@ class ModelClient:
             )
         model = s.value("models.cloud.image_model")
         self._check_known(model, cloud=True)
+        _check_run(request)
         plan = _Plan("cloud", model, self._cloud_url)
         self._check_images(request)
 
@@ -311,9 +428,11 @@ class ModelClient:
             "modalities": ["image", "text"],
             "stream": False,
         }
+        tally = _Tally()
         for tries in (1, 2):
-            answer, seconds, cost, estimated = self._send(request, plan, body)
-            image = _answer_image(answer)
+            # an image call that may already be billed is never sent again blindly
+            answer = self._send(request, plan, body, tally, resend_unclear=False)
+            image = _answer_image(answer, float(s.value("max_decode_megapixels")))
             if image is not None:
                 put_cached(
                     self._ctx.db,
@@ -324,10 +443,14 @@ class ModelClient:
                         "model": model,
                     },
                 )
-                return ImageAnswer(image, "cloud", model, seconds, cost, estimated)
-            self._ctx.log.warning("image answer for %s had no image (try %d)", request.step, tries)
+                return ImageAnswer(
+                    image, "cloud", model, tally.seconds, tally.cost, tally.estimated
+                )
+            self._ctx.log.warning(
+                "image answer for %s had no readable image (try %d)", request.step, tries
+            )
         raise ModelAnswerInvalid(
-            f"step {request.step}: {model} gave two answers without an image",
+            f"step {request.step}: {model} gave two answers without a readable image",
             _content_text(answer),
         )
 
@@ -339,7 +462,7 @@ class ModelClient:
         if request.step not in steps:
             raise ModelRequestRefused(f"step {request.step} has no models.steps.{request.step}")
         block = steps[request.step]
-        route = block.get("route", "local")
+        route = "local" if request.route == "local" else block.get("route", "local")
         if route == "cloud":
             if not self._cloud_on or self._cloud_url is None:
                 raise ModelRequestRefused(
@@ -352,6 +475,7 @@ class ModelClient:
                     f"step {request.step} has no models.steps.{request.step}.cloud_model"
                 )
             self._check_known(model, cloud=True)
+            _check_run(request)
             return _Plan("cloud", model, self._cloud_url)
         model = request.model or s.value("models.local.model")
         self._check_known(model, cloud=False)
@@ -408,7 +532,9 @@ class ModelClient:
         ctx = self._ctx
         if plan.backend == "local":
             if request.run_id is not None:
-                verdict = check_time(ctx.db, ctx.settings, run_id=request.run_id)
+                verdict = check_time(
+                    ctx.db, ctx.settings, run_id=request.run_id, now=ctx.clock.now()
+                )
                 if verdict.over:
                     msg = (
                         f"run {request.run_id} has used {verdict.used_s:.0f} s of its "
@@ -426,6 +552,7 @@ class ModelClient:
             budget=request.budget,
             teacher_id=request.teacher_id,
             run_id=request.run_id,
+            now=ctx.clock.now(),
         )
         if not verdict.ok:
             msg = (
@@ -436,11 +563,20 @@ class ModelClient:
             raise CapReached(verdict.cap or "", msg)
         return estimate
 
-    def _send(self, request: ModelRequest, plan: _Plan, body: dict):
-        """One answer from the server, with the settings' retries; books its time and cost.
-        Returns (answer, seconds, cost_usd, cost_estimated)."""
+    def _send(
+        self,
+        request: ModelRequest,
+        plan: _Plan,
+        body: dict,
+        tally: _Tally,
+        *,
+        resend_unclear: bool = True,
+    ) -> Any:
+        """One answer from the server, with the settings' retries. Every try books its time
+        (even a failed one) and, in the cloud, its cost, into the ledgers and `tally`. The
+        budget is checked before every try; a 4xx (but 408 and 429) is not retried, nor, with
+        `resend_unclear` off, a try the server may have done (Neon 4.3)."""
         ctx = self._ctx
-        estimate = self._budget_check(request, plan)
         if plan.backend == "cloud":
             body = {**body, "usage": {"include": True}}
             headers = {"Authorization": f"Bearer {ctx.env.require(KEY_NAME)}"}
@@ -451,24 +587,69 @@ class ModelClient:
         for attempt in range(retries + 1):
             if attempt:
                 ctx.clock.sleep(RETRY_WAIT_S * attempt)
-            started = ctx.clock.now()
+            estimate = self._budget_check(request, plan)
+            started = ctx.clock.monotonic()
+            answer: Any = None
+            error: Exception | None = None
+            refused = False  # refused before sending: nothing to book
             try:
                 answer = ctx.http.post_json(plan.url, body, headers=headers)
-            except HostNotAllowedError:
+            except (HostNotAllowedError, NoRecordingError):
+                refused = True  # refused, or replay mode: nothing was sent (Neon R2-11)
                 raise
             except Exception as e:  # noqa: BLE001 - any failure to answer is a retry
-                last = self._scrub(f"{type(e).__name__}: {e}")
-                ctx.log.warning(
-                    "%s at %s did not answer (try %d of %d): %s",
-                    plan.model,
-                    plan.backend,
-                    attempt + 1,
-                    retries + 1,
-                    last,
+                if _before_sending(e):
+                    refused = True
+                    raise
+                error = e
+            finally:
+                if not refused:
+                    seconds = max(0.0, ctx.clock.monotonic() - started)
+                    self._book(request, plan, seconds, answer, error, estimate, tally)
+            if error is None:
+                return answer
+            last = self._scrub(f"{type(error).__name__}: {error}")
+            ctx.log.warning(
+                "%s at %s did not answer (try %d of %d): %s",
+                plan.model,
+                plan.backend,
+                attempt + 1,
+                retries + 1,
+                last,
+            )
+            status = getattr(error, "status", None) if isinstance(error, HttpStatusError) else None
+            if status is not None and 400 <= status < 500 and status not in _RETRYABLE_4XX:
+                raise ModelUnavailable(
+                    f"{plan.model} ({plan.backend}) refused {request.step} with HTTP {status}; "
+                    "not retried"
                 )
-                continue
-            seconds = max(0.0, (ctx.clock.now() - started).total_seconds())
-            at = ctx.clock.now()
+            if not resend_unclear and _maybe_processed(error):
+                raise ModelUnavailable(
+                    f"{plan.model} ({plan.backend}) failed on {request.step} after it may have "
+                    f"been made; an image call is not sent again: {last}"
+                )
+        raise ModelUnavailable(
+            f"{plan.model} ({plan.backend}) did not answer {request.step} after "
+            f"{retries + 1} tries (models.retries {retries}): {last}"
+        )
+
+    def _book(
+        self,
+        request: ModelRequest,
+        plan: _Plan,
+        seconds: float,
+        answer: Any,
+        error: Exception | None,
+        estimate: float,
+        tally: _Tally,
+    ) -> None:
+        """Book one try: its time (a failed try's only when it took any, so a connection
+        dropped at once books nothing, F-55); in the cloud, the reported cost of an answer, or
+        the estimate for an answer without a usable cost or a timeout that may have been
+        billed."""
+        ctx = self._ctx
+        at = ctx.clock.now()
+        if error is None or seconds > 0:
             record_time(
                 ctx.db,
                 run_id=request.run_id,
@@ -479,27 +660,23 @@ class ModelClient:
                 seconds=seconds,
                 at=at,
             )
-            cost, estimated = 0.0, False
-            if plan.backend == "cloud":
-                reported = _reported_cost(answer)
-                cost, estimated = (estimate, True) if reported is None else (reported, False)
-                record_spend(
-                    ctx.db,
-                    run_id=request.run_id,
-                    teacher_id=request.teacher_id,
-                    step=request.step,
-                    model=plan.model,
-                    dollars=cost,
-                    estimated=estimated,
-                    budget=request.budget,
-                    at=at,
-                    seconds=seconds,
-                )
-            return answer, seconds, cost, estimated
-        raise ModelUnavailable(
-            f"{plan.model} ({plan.backend}) did not answer {request.step} after "
-            f"{retries + 1} tries (models.retries {retries}): {last}"
-        )
+        cost, estimated = 0.0, False
+        if plan.backend == "cloud" and (error is None or _maybe_processed(error)):
+            reported = _reported_cost(answer) if error is None else None
+            cost, estimated = (estimate, True) if reported is None else (reported, False)
+            record_spend(
+                ctx.db,
+                run_id=request.run_id,
+                teacher_id=request.teacher_id,
+                step=request.step,
+                model=plan.model,
+                dollars=cost,
+                estimated=estimated,
+                budget=request.budget,
+                at=at,
+                seconds=seconds,
+            )
+        tally.add(seconds, cost, estimated)
 
     def _scrub(self, text: str) -> str:
         key = self._ctx.env.get(KEY_NAME)
@@ -509,4 +686,3 @@ class ModelClient:
 def make_model_client(ctx: Any) -> ModelClient:
     """The model client for `ctx`; refuses a local endpoint off loopback (ConfigError)."""
     return ModelClient(ctx)
-

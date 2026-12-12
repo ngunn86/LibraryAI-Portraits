@@ -137,13 +137,16 @@ class _Client:
 
 
 def test_f09_fetch_by_id_of_an_allowed_file_without_a_title_has_no_credit():
+    # Neon R2-10: a file that can't be credited (no title, no teacher's name) is refused
     title = "File:Untitled portrait.jpg"
     client = _Client(_info_answer(title, 800, 1000, {"LicenseShortName": "Public domain"}))
     c = commons.fetch_by_id(client, title)
     assert c is not None
-    assert c.verdict == "tier1"
+    assert c.verdict == "refused"
+    assert "credit" in (c.verdict_reason or "")
     assert c.title is None
     assert c.credit is None
+    assert c.preview_url is None
 
 
 def test_f09_a_file_no_standard_width_fits_gets_no_preview():

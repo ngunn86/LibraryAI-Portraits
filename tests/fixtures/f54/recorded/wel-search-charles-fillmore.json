@@ -1,0 +1,248 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works?query=Charles Fillmore&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "type": "ResultList",
+  "pageSize": 100,
+  "totalPages": 1,
+  "totalResults": 3,
+  "results": [
+   {
+    "id": "f54wel01",
+    "title": "Charles Fillmore, portrait",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "bf54wel01",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [
+     {
+      "agent": {
+       "id": null,
+       "identifiers": [],
+       "label": "Unknown photographer",
+       "type": "Person"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [
+       {
+        "identifierType": {
+         "id": "lc-names",
+         "label": "Library of Congress Name authority records",
+         "type": "IdentifierType"
+        },
+        "value": "n80005401",
+        "type": "Identifier"
+       }
+      ],
+      "label": "Fillmore, Charles",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [
+         {
+          "identifierType": {
+           "id": "lc-names",
+           "label": "Library of Congress Name authority records",
+           "type": "IdentifierType"
+          },
+          "value": "n80005401",
+          "type": "Identifier"
+         }
+        ],
+        "label": "Fillmore, Charles",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [
+     {
+      "label": "ca. 1915",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "ca. 1915",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f54im001",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   },
+   {
+    "id": "f54wel02",
+    "title": "Charles Fillmore lecturing",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "bf54wel02",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [
+     {
+      "agent": {
+       "id": null,
+       "identifiers": [],
+       "label": "Unknown photographer",
+       "type": "Person"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Fillmore, Charles, 1854-1948",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Fillmore, Charles, 1854-1948",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [
+     {
+      "label": "1928",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "1928",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f54im002",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   },
+   {
+    "id": "f54wel03",
+    "title": "A mental healing chart",
+    "alternativeTitles": [],
+    "workType": {
+     "id": "k",
+     "label": "Pictures",
+     "type": "Format"
+    },
+    "identifiers": [
+     {
+      "identifierType": {
+       "id": "sierra-system-number",
+       "label": "Sierra system number",
+       "type": "IdentifierType"
+      },
+      "value": "bf54wel03",
+      "type": "Identifier"
+     }
+    ],
+    "contributors": [
+     {
+      "agent": {
+       "id": null,
+       "identifiers": [],
+       "label": "Unknown photographer",
+       "type": "Person"
+      },
+      "roles": [],
+      "primary": true,
+      "type": "Contributor"
+     }
+    ],
+    "subjects": [
+     {
+      "id": null,
+      "identifiers": [],
+      "label": "Mental healing",
+      "concepts": [
+       {
+        "id": null,
+        "identifiers": [],
+        "label": "Mental healing",
+        "type": "Person"
+       }
+      ],
+      "type": "Subject"
+     }
+    ],
+    "production": [
+     {
+      "label": "1890",
+      "places": [],
+      "agents": [],
+      "dates": [
+       {
+        "label": "1890",
+        "type": "Period"
+       }
+      ],
+      "type": "ProductionEvent"
+     }
+    ],
+    "images": [
+     {
+      "id": "f54im003",
+      "type": "Image"
+     }
+    ],
+    "type": "Work"
+   }
+  ]
+ }
+}

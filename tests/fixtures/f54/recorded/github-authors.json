@@ -1,0 +1,25 @@
+{
+ "url": "https://api.github.com/repos/f54-owner/library-pipeline/contents/collection/authors.csv",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "name": "authors.csv",
+  "path": "collection/authors.csv",
+  "sha": "552603f31ed58f141935fe8284be6f7c47e70f2f",
+  "size": 347,
+  "url": "https://api.github.com/repos/f54-owner/library-pipeline/contents/collection/authors.csv?ref=main",
+  "html_url": "https://github.com/f54-owner/library-pipeline/blob/main/collection/authors.csv",
+  "git_url": "https://api.github.com/repos/f54-owner/library-pipeline/git/blobs/552603f31ed58f141935fe8284be6f7c47e70f2f",
+  "download_url": "https://raw.githubusercontent.com/f54-owner/library-pipeline/main/collection/authors.csv",
+  "type": "file",
+  "content": "bmFtZSxhbGlhc2VzLGRhdGVzLGNvdW50cnksc3RyZWFtLHRpZXIsc3RhdHVz\nLHNjb3JlLGNpdGVkX2luLGtleV93b3Jrcyxub3Rlcyx3aWtpZGF0YV9xaWQs\nbGNuYWZfaWQKQ2hhcmxlcyBGaWxsbW9yZSwsMTg1NC0xOTQ4LFVTLFVuaXR5\nLDEsYWN0aXZlLDI1LEJyYWRlbjpIaWdoLENocmlzdGlhbiBIZWFsaW5nICgx\nOTA5KSxDby1mb3VuZGVyIG9mIFVuaXR5LixROTkwMDAwNTQwMSxuODAwMDU0\nMDEKRW1hbnVlbCBTd2VkZW5ib3JnLCwxNjg4LTE3NzIsU3dlZGVuLEFudGVj\nZWRlbnRzLDEsZXhjbHVkZWQsMjgsSGFsbGVyOkhpZ2gsSGVhdmVuIGFuZCBI\nZWxsLEFudGVjZWRlbnQ7IG91dCBvZiBzY29wZS4sLAo=\n",
+  "encoding": "base64",
+  "_links": {
+   "self": "https://api.github.com/repos/f54-owner/library-pipeline/contents/collection/authors.csv?ref=main",
+   "git": "https://api.github.com/repos/f54-owner/library-pipeline/git/blobs/552603f31ed58f141935fe8284be6f7c47e70f2f",
+   "html": "https://github.com/f54-owner/library-pipeline/blob/main/collection/authors.csv"
+  }
+ }
+}

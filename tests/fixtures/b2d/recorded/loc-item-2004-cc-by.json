@@ -1,0 +1,45 @@
+{
+ "url": "https://www.loc.gov/item/9990002004/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990002004/",
+   "title": "Charles Fillmore at his desk",
+   "date": "1900",
+   "subject_headings": [
+    "Fillmore, Charles, 1854-1948"
+   ],
+   "rights_advisory": [
+    "This image is licensed under CC BY 4.0."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "contributor_names": [
+    "Hartsook, Fred, photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.9990002004/",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99100/3x99104/3x99104v.jpg",
+       "width": 1024,
+       "height": 1280,
+       "size": 150000
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

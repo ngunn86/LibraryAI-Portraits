@@ -1,0 +1,17 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Zebulon+Q.+Nonesuch&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "q": "Zebulon Q. Nonesuch",
+  "count": 0,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": []
+ }
+}

@@ -52,10 +52,11 @@ def original_credit(record: Mapping[str, Any]) -> str:
 
     if record.get("licence_kind") in ("cc_by", "cc_by_sa"):
         item_url, licence_url = _text(record, "item_url"), _text(record, "licence_url")
-        if item_url:
-            parts.append(f"Source: {item_url}")
-        if licence_url:
-            parts.append(f"Licence: {licence_url}")
+        if not (item_url and licence_url):
+            # Neon 2.4: an attribution without its links isn't one; the caller leaves the credit
+            # None, and the rights log refuses the original.
+            raise ValueError("a CC BY / CC BY-SA credit needs both item_url and licence_url")
+        parts += [f"Source: {item_url}", f"Licence: {licence_url}"]
     return " ".join(parts)
 
 

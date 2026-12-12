@@ -1,0 +1,75 @@
+{
+ "url": "https://www.loc.gov/item/9990054001/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990054001/",
+   "title": "Charles Fillmore, half-length portrait",
+   "date": "1905",
+   "subject_headings": [
+    {
+     "title": "Fillmore, Charles",
+     "link": "http://id.loc.gov/authorities/names/n80005401"
+    },
+    "Portrait photographs--1900-1910."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "medium": [
+    "1 photographic print."
+   ],
+   "repository": [
+    "Library of Congress Prints and Photographs Division Washington, D.C. 20540 USA"
+   ],
+   "contributor_names": [
+    "Hartsook, Fred, photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.3x99541/",
+    "image": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99541/3x99541r.jpg",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99541/3x99541_150px.jpg",
+       "width": 120,
+       "height": 150,
+       "size": 5219
+      },
+      {
+       "mimetype": "image/tiff",
+       "url": "https://tile.loc.gov/storage-services/master/pnp/cph/3x99000/3x99541/3x99541u.tif",
+       "size": 33750000,
+       "width": 3000,
+       "height": 3750
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99000/3x99541/3x99541v.jpg",
+       "width": 1024,
+       "height": 1280,
+       "size": 160000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "info": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99541/info.json",
+       "url": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99000:3x99541/full/pct:100/0/default.jpg"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

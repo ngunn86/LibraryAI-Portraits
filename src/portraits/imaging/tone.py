@@ -33,6 +33,8 @@ def tone_to_coverage(
     face_tones = blurred[sel & inner]
     if face_tones.size < 100:  # too little face left inside the figure: use the whole figure
         face_tones = blurred[mask > 0.5]
+    if face_tones.size == 0:  # an empty cut-out: the whole picture, so the limits can report it
+        face_tones = blurred
     p5, p98 = np.percentile(face_tones, [5, 98])
     white = p98 + settings["white_from_face_p98"]
     black = p5 - settings["black_k"] * (p98 - p5)

@@ -1,0 +1,62 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900003801&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 5
+   },
+   "search": [
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore 1910.jpg",
+     "pageid": 98001,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore at his desk.jpg",
+     "pageid": 98002,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles and Myrtle Fillmore 1890s.jpg",
+     "pageid": 98003,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore NC.jpg",
+     "pageid": 98004,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore Christian Healing.pdf",
+     "pageid": 98005,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    }
+   ]
+  }
+ }
+}

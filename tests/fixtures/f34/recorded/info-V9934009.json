@@ -1,0 +1,46 @@
+{
+ "url": "https://iiif.wellcomecollection.org/image/V9934009/info.json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "@context": "http://iiif.io/api/image/2/context.json",
+  "@id": "https://iiif.wellcomecollection.org/image/V9934009",
+  "protocol": "http://iiif.io/api/image",
+  "width": 4000,
+  "height": 3000,
+  "tiles": [
+   {
+    "width": 1024,
+    "scaleFactors": [
+     1,
+     2,
+     4,
+     8,
+     16
+    ]
+   }
+  ],
+  "sizes": [
+   {
+    "width": 250,
+    "height": 187
+   }
+  ],
+  "profile": [
+   "http://iiif.io/api/image/2/level1.json",
+   {
+    "formats": [
+     "jpg"
+    ],
+    "qualities": [
+     "default"
+    ],
+    "supports": [
+     "sizeByWhListed"
+    ]
+   }
+  ]
+ }
+}

@@ -105,7 +105,7 @@ def test_f08_unit_work_titles_are_fetched_fifty_at_a_time_in_numeric_order():
     entities = {"Q1": {"id": "Q1", "claims": {"P31": [_item("Q5")], "P800": [_item("Q9")]}}}
     entities.update({q: {"labels": {"en": {"value": f"Book {q}"}}} for q in works})
     client = FakeClient(entities, p50={"Q1": works})
-    person = wikidata.fetch_person(client, "Q1")
+    person = wikidata.fetch_person(client, "Q1", include_works=True)
     assert [w.qid for w in person.works] == ["Q9", *works]
     assert person.works[0].title is None  # Q9 has no label
     assert person.works[1].title == "Book Q100"

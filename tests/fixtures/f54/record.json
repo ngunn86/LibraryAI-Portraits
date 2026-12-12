@@ -1,0 +1,20 @@
+{
+ "card": "F-54",
+ "made": "by hand (2026-12-10): the sources' hosts and api.github.com are not reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900005401&props=labels|aliases|claims&languages=en|mul",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900005401&srnamespace=6&srlimit=50",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore (f54).jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore CC BY (f54).jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore NC (f54).jpg&redirects=1",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Charles Fillmore BY-SA 1.0 (f54).jpg&redirects=1",
+  "https://www.loc.gov/photos/?q=Charles Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+  "https://www.loc.gov/item/9990054001/?fo=json",
+  "https://www.loc.gov/item/9990054002/?fo=json",
+  "https://www.loc.gov/item/9990054003/?fo=json",
+  "https://api.wellcomecollection.org/catalogue/v2/works?query=Charles Fillmore&workType=k,q&include=identifiers,images,subjects,contributors,production&pageSize=100",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f54im001",
+  "https://api.wellcomecollection.org/catalogue/v2/images/f54im002",
+  "https://iiif.wellcomecollection.org/image/V9954001/info.json"
+ ]
+}

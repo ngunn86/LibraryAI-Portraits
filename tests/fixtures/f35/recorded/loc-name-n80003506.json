@@ -1,0 +1,68 @@
+{
+ "url": "https://id.loc.gov/authorities/names/n80003506.json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": [
+  {
+   "@id": "http://id.loc.gov/authorities/names/n80003506",
+   "@type": [
+    "http://www.loc.gov/mads/rdf/v1#PersonalName",
+    "http://www.loc.gov/mads/rdf/v1#Authority"
+   ],
+   "http://www.loc.gov/mads/rdf/v1#authoritativeLabel": [
+    {
+     "@value": "Towne, Elizabeth, 1865-1960"
+    }
+   ],
+   "http://www.w3.org/2004/02/skos/core#prefLabel": [
+    {
+     "@value": "Towne, Elizabeth, 1865-1960"
+    }
+   ],
+   "http://www.loc.gov/mads/rdf/v1#isMemberOfMADSScheme": [
+    {
+     "@id": "http://id.loc.gov/authorities/names"
+    }
+   ],
+   "http://www.loc.gov/mads/rdf/v1#identifiesRWO": [
+    {
+     "@id": "http://id.loc.gov/rwo/agents/n80003506"
+    }
+   ]
+  },
+  {
+   "@id": "http://id.loc.gov/rwo/agents/n80003506",
+   "@type": [
+    "http://www.loc.gov/mads/rdf/v1#RWO"
+   ],
+   "http://www.loc.gov/mads/rdf/v1#birthDate": [
+    {
+     "@id": "_:bn80003506b"
+    }
+   ],
+   "http://www.loc.gov/mads/rdf/v1#deathDate": [
+    {
+     "@id": "_:bn80003506d"
+    }
+   ]
+  },
+  {
+   "@id": "_:bn80003506b",
+   "http://www.w3.org/2000/01/rdf-schema#label": [
+    {
+     "@value": "1865"
+    }
+   ]
+  },
+  {
+   "@id": "_:bn80003506d",
+   "http://www.w3.org/2000/01/rdf-schema#label": [
+    {
+     "@value": "1960"
+    }
+   ]
+  }
+ ]
+}

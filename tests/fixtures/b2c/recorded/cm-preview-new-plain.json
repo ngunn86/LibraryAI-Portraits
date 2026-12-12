@@ -1,0 +1,29 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:Charles Fillmore 1920.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99201": {
+     "pageid": 99201,
+     "ns": 6,
+     "title": "File:Charles Fillmore 1920.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/3/3c/Charles_Fillmore_1920.jpg/1280px-Charles_Fillmore_1920.jpg",
+       "thumbwidth": 1280,
+       "thumbheight": 1600,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Charles_Fillmore_1920.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Charles_Fillmore_1920.jpg"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
