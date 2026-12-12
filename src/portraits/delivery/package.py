@@ -75,7 +75,10 @@ def make_packages(ctx: Any) -> DeliverReport:
     """Every `changes` entry after the cursor that needs the library: a portrait published
     becomes a package, an item answered its answer file. The cursor passes each entry done or
     skipped, and stops before the first one the validator refused (later entries are still
-    done; done again next time, they make nothing). Then every sealed package is checked."""
+    done; done again next time, they make nothing). Then every sealed package is checked.
+
+    An `answered` entry whose item isn't settled yet (F-45 writes the entry only after settling
+    it) is skipped and the cursor passes it: it's never answered by a later deliver."""
     report = DeliverReport()
     held = False
     entries = ctx.db.execute(
@@ -277,16 +280,24 @@ def _settled(db: Any, item_id: str) -> dict:
     if req is not None:
         if req["status"] not in OUTCOMES:
             raise ValueError(f"request {item_id} isn't settled (status {req['status']})")
-        return {"item_kind": req["kind"], "teacher_id": req["teacher_id"],
+        extra = {}
+        if req["status"] == "conflict":
+            extra["message"] = (f"The {req['kind']} couldn't apply in the portrait's present"
+                                " state as the tool has it; nothing changed.")
+        return {**extra, "item_kind": req["kind"], "teacher_id": req["teacher_id"],
                 "portrait_id": req["portrait_id"], "outcome": req["status"],
                 "result_portrait_id": req["result_portrait_id"],
                 "refused_reason": req["refused_reason"]}
     dec = db.execute("SELECT * FROM library_decisions WHERE decision_id = ?",
                      (item_id,)).fetchone()
     if dec is not None and dec["status"] == "conflict":
+        what = f"portrait {dec['portrait_id']}" if dec["portrait_id"] else "this item"
         return {"item_kind": dec["kind"], "teacher_id": dec["teacher_id"],
                 "portrait_id": dec["portrait_id"], "outcome": "conflict",
-                "result_portrait_id": None, "refused_reason": None}
+                "result_portrait_id": None, "refused_reason": None,
+                "message": f"The {dec['kind']} couldn't apply to {what} in its present state"
+                           " as the tool has it (unknown, or not in a state that allows it);"
+                           " nothing changed."}
     raise ValueError(f"no settled request or conflicting decision {item_id}")
 
 
@@ -294,9 +305,9 @@ def _answer(ctx: Any, item_id: str) -> tuple[Path, bool]:
     rel = answer_path(item_id)
     path = ctx.store.path(rel)
     if ctx.store.exists(rel):
+        # in case a stop came before its row
+        _record_answer(ctx, json.loads(ctx.store.get(rel).decode("utf-8")))
         return path, False
-    is_request = ctx.db.execute("SELECT 1 FROM requests WHERE request_id = ?",
-                                (item_id,)).fetchone() is not None
     doc = {"contract": ANSWER_CONTRACT, "item_id": item_id, **_settled(ctx.db, item_id),
            "at": utc_iso(ctx.clock.now())}
     problems = check_against_contract("answer", doc)
@@ -304,11 +315,19 @@ def _answer(ctx: Any, item_id: str) -> tuple[Path, bool]:
         where, _, problem = problems[0].partition(": ")
         raise DeliveryRefused(where, "; ".join([problem, *problems[1:]]))
     ctx.store.put(rel, (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+    _record_answer(ctx, doc)
+    return path, True
+
+
+def _record_answer(ctx: Any, doc: dict) -> None:
+    """The answer's `packages` row, once."""
+    item_id = doc["item_id"]
+    is_request = ctx.db.execute("SELECT 1 FROM requests WHERE request_id = ?",
+                                (item_id,)).fetchone() is not None
     with write_transaction(ctx.db):
         ctx.db.execute(
             "INSERT OR IGNORE INTO packages (package, kind, teacher_id, portrait_id, item_id,"
             " request_id, made) VALUES (?, 'answer', ?, ?, ?, ?, ?)",
-            (f"{ANSWERS}/{item_id}", doc["teacher_id"], doc["portrait_id"], item_id,
-             item_id if is_request else None, doc["at"]),
+            (f"{ANSWERS}/{item_id}", doc.get("teacher_id"), doc.get("portrait_id"), item_id,
+             item_id if is_request else None, doc.get("at")),
         )
-    return path, True
