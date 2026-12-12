@@ -1,0 +1,1155 @@
+{
+ "run_id": 1,
+ "sources": [
+  "commons",
+  "loc",
+  "wellcome"
+ ],
+ "teachers": [
+  {
+   "teacher_id": "anna-alpha",
+   "name": "Anna Alpha",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-anna-alpha-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002800",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 anna-alpha b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002800",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-anna-alpha-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002800",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-anna-alpha-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002800",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "boris-beta",
+   "name": "Boris Beta",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-boris-beta-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002801",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 boris-beta b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002801",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-boris-beta-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002801",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-boris-beta-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002801",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "clara-gamma",
+   "name": "Clara Gamma",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-clara-gamma-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002802",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 clara-gamma b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002802",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-clara-gamma-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002802",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-clara-gamma-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002802",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "dora-delta",
+   "name": "Dora Delta",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-dora-delta-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002803",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 180,
+     "height": 240,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 dora-delta b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002803",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-dora-delta-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002803",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-dora-delta-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002803",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "emil-epsilon",
+   "name": "Emil Epsilon",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-emil-epsilon-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002804",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 emil-epsilon b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002804",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-emil-epsilon-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002804",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-emil-epsilon-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002804",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "fay-zeta",
+   "name": "Fay Zeta",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-fay-zeta-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002805",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 fay-zeta b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002805",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-fay-zeta-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002805",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-fay-zeta-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002805",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "gus-eta",
+   "name": "Gus Eta",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-gus-eta-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002806",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 gus-eta b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002806",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-gus-eta-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002806",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-gus-eta-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002806",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "hana-theta",
+   "name": "Hana Theta",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-hana-theta-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002807",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 hana-theta b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002807",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-hana-theta-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002807",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-hana-theta-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002807",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "ivo-iota",
+   "name": "Ivo Iota",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-ivo-iota-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002808",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 ivo-iota b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002808",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-ivo-iota-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002808",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-ivo-iota-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002808",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "jun-kappa",
+   "name": "Jun Kappa",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-jun-kappa-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002809",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 jun-kappa b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002809",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-jun-kappa-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002809",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-jun-kappa-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002809",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "kai-lambda",
+   "name": "Kai Lambda",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-kai-lambda-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002810",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 kai-lambda b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002810",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-kai-lambda-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002810",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-kai-lambda-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002810",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "lea-mu",
+   "name": "Lea Mu",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-lea-mu-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002811",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 lea-mu b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002811",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-lea-mu-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002811",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-lea-mu-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002811",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "max-nu",
+   "name": "Max Nu",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-max-nu-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002812",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 max-nu b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002812",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-max-nu-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002812",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-max-nu-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002812",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "nia-xi",
+   "name": "Nia Xi",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-nia-xi-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002813",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 nia-xi b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002813",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-nia-xi-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002813",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-nia-xi-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002813",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "otto-omicron",
+   "name": "Otto Omicron",
+   "found": [
+    {
+     "source": "loc",
+     "source_id": "f28-otto-omicron-a",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002814",
+     "verdict": "tier1",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "Public domain",
+     "licence_tier": 1,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 otto-omicron b.jpg",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002814",
+     "verdict": "tier2",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY 4.0",
+     "licence_tier": 2,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "wellcome",
+     "source_id": "f28w-otto-omicron-c",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002814",
+     "verdict": "held",
+     "verdict_reason": "F-28 hand-made",
+     "licence": "CC BY-SA 1.0",
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    },
+    {
+     "source": "loc",
+     "source_id": "f28-otto-omicron-d",
+     "matched_by": "name_dates",
+     "matched_to": "Q9900002814",
+     "verdict": "refused",
+     "verdict_reason": "F-28 hand-made",
+     "licence": null,
+     "licence_tier": null,
+     "width": 1800,
+     "height": 2400,
+     "bytes": 1080000
+    }
+   ]
+  },
+  {
+   "teacher_id": "pia-pi",
+   "name": "Pia Pi",
+   "found": []
+  }
+ ],
+ "counts": {
+  "teachers": 16,
+  "teachers_with_candidates": 15,
+  "candidates": 30,
+  "by_rule": {
+   "name_dates": 30
+  },
+  "by_tier": {
+   "tier1": 15,
+   "tier2": 15,
+   "held": 15,
+   "refused": 15
+  }
+ },
+ "by_source": {},
+ "no_candidate": [
+  "pia-pi"
+ ],
+ "pairs": {
+  "anna-alpha": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-anna-alpha-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 anna-alpha b.jpg"
+    }
+   ]
+  ],
+  "boris-beta": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-boris-beta-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 boris-beta b.jpg"
+    }
+   ]
+  ],
+  "clara-gamma": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-clara-gamma-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 clara-gamma b.jpg"
+    }
+   ]
+  ],
+  "dora-delta": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-dora-delta-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 dora-delta b.jpg"
+    }
+   ]
+  ],
+  "emil-epsilon": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-emil-epsilon-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 emil-epsilon b.jpg"
+    }
+   ]
+  ],
+  "fay-zeta": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-fay-zeta-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 fay-zeta b.jpg"
+    }
+   ]
+  ],
+  "gus-eta": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-gus-eta-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 gus-eta b.jpg"
+    }
+   ]
+  ],
+  "hana-theta": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-hana-theta-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 hana-theta b.jpg"
+    }
+   ]
+  ],
+  "ivo-iota": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-ivo-iota-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 ivo-iota b.jpg"
+    }
+   ]
+  ],
+  "jun-kappa": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-jun-kappa-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 jun-kappa b.jpg"
+    }
+   ]
+  ],
+  "kai-lambda": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-kai-lambda-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 kai-lambda b.jpg"
+    }
+   ]
+  ],
+  "lea-mu": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-lea-mu-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 lea-mu b.jpg"
+    }
+   ]
+  ],
+  "max-nu": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-max-nu-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 max-nu b.jpg"
+    }
+   ]
+  ],
+  "nia-xi": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-nia-xi-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 nia-xi b.jpg"
+    }
+   ]
+  ],
+  "otto-omicron": [
+   [
+    {
+     "source": "loc",
+     "source_id": "f28-otto-omicron-a"
+    },
+    {
+     "source": "commons",
+     "source_id": "File:F28 otto-omicron b.jpg"
+    }
+   ]
+  ]
+ },
+ "curation": {
+  "items": [
+   {
+    "source": "loc",
+    "source_id": "f28-anna-alpha-a",
+    "case": "screened",
+    "expected": "drafted: the dot screen removed"
+   },
+   {
+    "source": "loc",
+    "source_id": "f28-dora-delta-a",
+    "case": "tiny",
+    "expected": "drafted from a small original"
+   },
+   {
+    "source": "loc",
+    "source_id": "f28-boris-beta-a",
+    "case": "group",
+    "expected": "refused at pre-check"
+   },
+   {
+    "source": "loc",
+    "source_id": "f28-clara-gamma-a",
+    "case": "engraving",
+    "expected": "drafted: for the engraving verdict"
+   },
+   {
+    "source": "loc",
+    "source_id": "f28-emil-epsilon-a",
+    "case": "damaged",
+    "expected": "drafted by the edit fallback first"
+   },
+   {
+    "source": "wellcome",
+    "source_id": "f28w-fay-zeta-c",
+    "case": "engraving",
+    "expected": "never picked: held"
+   },
+   {
+    "source": "loc",
+    "source_id": "f28-not-found",
+    "case": "damaged",
+    "expected": "never picked: not in the report"
+   }
+  ],
+  "pairs": [
+   {
+    "a": {
+     "source": "loc",
+     "source_id": "f28-gus-eta-a"
+    },
+    "b": {
+     "source": "commons",
+     "source_id": "File:F28 gus-eta b.jpg"
+    },
+    "expected": "same"
+   },
+   {
+    "a": {
+     "source": "loc",
+     "source_id": "f28-hana-theta-a"
+    },
+    "b": {
+     "source": "commons",
+     "source_id": "File:F28 hana-theta b.jpg"
+    },
+    "expected": "different"
+   }
+  ]
+ }
+}
