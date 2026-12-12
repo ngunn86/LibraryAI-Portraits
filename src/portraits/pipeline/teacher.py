@@ -1,4 +1,5 @@
-"""One teacher end to end (PIP-21): pre-check, choose, download, draft, publish, set aside."""
+"""One teacher end to end (PIP-21): pre-check, choose, download, draft, publish, set aside; on
+later runs, the offers of F-48 (PIP-17): better copies, comebacks and full slots."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import httpx
 import numpy as np
 from PIL import Image
 
+from portraits.db.store import utc_iso
 from portraits.files import ArchiveStore, make_folders
 from portraits.imaging.crop import crop_transform, working_region
 from portraits.imaging.face import NoFaceError, find_face
@@ -35,7 +37,20 @@ from portraits.net.client import (
 )
 from portraits.pipeline.choose import pick_next
 from portraits.pipeline.failures import record_failure
-from portraits.pipeline.portrait import Draft, RecordRefused, portrait_record, publish_portrait
+from portraits.pipeline.offers import (
+    Offer,
+    better_copy_offers,
+    full_slots_offer,
+    join_set_aside_matches,
+    slots_taken,
+)
+from portraits.pipeline.portrait import (
+    Draft,
+    RecordRefused,
+    portrait_record,
+    publish_portrait,
+    write_record_json,
+)
 from portraits.restore.route import ROUTES, CopyOptions, CopyOutcome, make_copy
 from portraits.sources.candidates import (
     Copy,
@@ -144,7 +159,10 @@ class DraftOutcome:
 
 @dataclass(eq=False)
 class _Choice:
-    """A photograph that passed its pre-check, as `choose` reads it, with what drafting needs."""
+    """A photograph that passed its pre-check, as `choose` reads it, with what drafting needs.
+    `pre` is the pre-check (`PrecheckVerdict.as_dict()`). An offer (F-48) sets `replaces` or
+    `replaces_waiting`, the library's corrected `best_known_record`, and `keep_photograph`: a
+    failed draft then marks only its copy, never the photograph, which keeps its portraits."""
 
     photograph_id: str
     best_known: bool
@@ -153,7 +171,11 @@ class _Choice:
     pixels: int
     approx_date: dict
     copy: Copy
-    verdict: PrecheckVerdict
+    pre: dict
+    replaces: str | None = None
+    replaces_waiting: str | None = None
+    best_known_record: dict | None = None
+    keep_photograph: bool = False
 
 
 # --- the approximate date (PIP-18) ---------------------------------------------------------
@@ -314,7 +336,8 @@ def _draft(ctx: Any, original: Any, opts: DraftOptions, picture: Picture) -> Dra
         check_notes=verdict.notes,
         attempt=opts.attempt + 1,
         approx_date=original.approx_date,
-        best_known={"value": bool(original.best_known), "from": "tool"},
+        best_known=getattr(original, "best_known_record", None)
+        or {"value": bool(original.best_known), "from": "tool"},
         replaces=opts.replaces,
         replaces_waiting=opts.replaces_waiting,
         request_id=opts.request_id,
@@ -351,6 +374,16 @@ class _TeacherRun:
         record_failure(self.ctx, photograph_id, candidate_id, reason, run_id=self.run_id)
         self.result.set_aside.append(photograph_id)
 
+    def fail(self, choice: _Choice, reason: str) -> None:
+        """A failed draft: the photograph set aside, or for a better copy only the copy."""
+        if not choice.keep_photograph:
+            self.set_aside(choice.photograph_id, choice.copy.candidate_id, reason)
+            return
+        with self.ctx.db:
+            self.ctx.db.execute(
+                "UPDATE candidates SET outcome = 'set_aside', outcome_reason = ?"
+                " WHERE candidate_id = ?", (reason, choice.copy.candidate_id))
+
     # -- the pre-check ------------------------------------------------------------------------
 
     def precheck(self, copy: Copy) -> PrecheckVerdict:
@@ -365,6 +398,12 @@ class _TeacherRun:
                 (json.dumps(verdict.as_dict()), verdict.medium, copy.candidate_id),
             )
         return verdict
+
+    def offer_precheck(self, copy: Copy) -> dict | None:
+        """An offer's pre-check (F-48), counted toward MAX_PRECHECKED_PER_RUN; None past it."""
+        if self.result.prechecked >= MAX_PRECHECKED_PER_RUN:
+            return None
+        return self.precheck(copy).as_dict()
 
     def passed(self, photos: list) -> list[_Choice]:
         """Pre-check each photograph's best copy, the next copy after heavy damage (PIP-21,
@@ -405,7 +444,31 @@ class _TeacherRun:
             approx_date=approx_date(row[0] if row else None, verdict.estimated_age,
                                     self.teacher.born),
             copy=copy,
-            verdict=verdict,
+            pre=verdict.as_dict(),
+        )
+
+    def offer_choice(self, offer: Offer) -> _Choice:
+        """An offer as a choice: its date the library's correction, else the copy's own."""
+        pre = offer.precheck or {}
+        row = self.ctx.db.execute(
+            "SELECT date FROM candidates WHERE candidate_id = ?", (offer.copy.candidate_id,)
+        ).fetchone()
+        date = offer.approx_date or approx_date(row[0] if row else None,
+                                                pre.get("estimated_age"), self.teacher.born)
+        copy = offer.copy
+        return _Choice(
+            photograph_id=offer.photograph_id,
+            best_known=bool(copy.best_known) or copy.matched_by == "wikidata_p18",
+            licence_tier=copy.licence_tier,
+            damage=pre.get("damage") or "light",
+            pixels=(copy.width or 0) * (copy.height or 0),
+            approx_date=date,
+            copy=copy,
+            pre=pre,
+            replaces=offer.replaces,
+            replaces_waiting=offer.replaces_waiting,
+            best_known_record=offer.best_known,
+            keep_photograph=offer.kind != "full_slots",
         )
 
     # -- drafting -----------------------------------------------------------------------------
@@ -424,57 +487,82 @@ class _TeacherRun:
             self.ctx.log.warning("original of %s not stored: %s", copy.candidate_id, e)
             return None
         self.result.drafted += 1
-        pid, cid = choice.photograph_id, copy.candidate_id
+        cid = copy.candidate_id
         try:
             picture = _decode(self.ctx, data)
             original = SimpleNamespace(
                 data=data, teacher_id=copy.teacher_id, candidate_id=cid,
-                face_box=_face_box_px(choice.verdict.as_dict(), picture),
+                face_box=_face_box_px(choice.pre, picture),
                 damage=choice.damage, run_id=self.run_id, approx_date=choice.approx_date,
-                best_known=choice.best_known,
+                best_known=choice.best_known, best_known_record=choice.best_known_record,
             )
+            marks = {"replaces": choice.replaces, "replaces_waiting": choice.replaces_waiting}
             try:
-                draft = _draft(self.ctx, original, DraftOptions(), picture)
+                draft = _draft(self.ctx, original, DraftOptions(**marks), picture)
             except DraftFailed as first:
                 if _sets_aside_at_once(first):
-                    self.set_aside(pid, cid, f"draft failed ({first.kind}): {first.reason}")
+                    self.fail(choice, f"draft failed ({first.kind}): {first.reason}")
                     return None
                 previous = first.copy.route if first.copy and first.copy.route in ROUTES else None
                 try:
-                    draft = _draft(self.ctx, original,
-                                   DraftOptions(attempt=1, previous_route=previous), picture)
+                    draft = _draft(self.ctx, original, DraftOptions(
+                        attempt=1, previous_route=previous, **marks), picture)
                 except DraftFailed as second:
-                    self.set_aside(pid, cid, f"two failed drafts: {first.reason}; "
-                                   f"remake ({second.kind}): {second.reason}")
+                    self.fail(choice, f"two failed drafts: {first.reason}; "
+                              f"remake ({second.kind}): {second.reason}")
                     return None
         except UnusablePhoto as e:
-            self.set_aside(pid, cid, f"unusable photograph: {e}")
+            self.fail(choice, f"unusable photograph: {e}")
             return None
         try:
             published = publish_portrait(self.ctx, draft)
         except RecordRefused as e:
-            self.set_aside(pid, cid, str(e))
+            self.fail(choice, str(e))
             return None
         self.result.published.append(published.portrait_id)
+        if choice.replaces_waiting is not None:
+            _mark_replaced(self.ctx, choice.replaces_waiting, published.portrait_id)
         return published.portrait_id
 
     # -- the whole -----------------------------------------------------------------------------
 
     def go(self) -> None:
-        db, tid = self.ctx.db, self.teacher.teacher_id
+        ctx, db, tid = self.ctx, self.ctx.db, self.teacher.teacher_id
+        _finish_replacements(ctx, tid)
+        since = utc_iso(ctx.clock.now())
+        gathered = gather_photographs(ctx, self.teacher)
+        gathered = join_set_aside_matches(ctx, self.teacher, gathered, since=since,
+                                          run_id=self.run_id)
+
+        # F-48: better copies of live portraits first (they take no new slot), then comebacks
+        offers = better_copy_offers(ctx, self.teacher, gathered, run_id=self.run_id,
+                                    precheck_copy=self.offer_precheck)
+        for offer in offers:
+            if offer.replaces is None and offer.replaces_waiting is None:
+                continue
+            if self.result.drafted >= MAX_DRAFTED_PER_RUN:
+                return
+            self.draft(self.offer_choice(offer))
+        comebacks = [self.offer_choice(o) for o in offers
+                     if o.replaces is None and o.replaces_waiting is None]
+
+        open_slots = MAX_PORTRAITS_PER_TEACHER - slots_taken(db, tid)
+        if open_slots <= 0:
+            if self.result.drafted < MAX_DRAFTED_PER_RUN:  # a full teacher, queued (PIP-17)
+                offer = full_slots_offer(ctx, self.teacher, gathered, run_id=self.run_id,
+                                         precheck_copy=self.offer_precheck)
+                if offer is not None:
+                    self.draft(self.offer_choice(offer))
+            return
         live = db.execute(
             "SELECT photograph_id, approx_date FROM portraits WHERE teacher_id = ?"
             f" AND status IN ({', '.join('?' * len(_LIVE))})", (tid, *_LIVE),
         ).fetchall()
-        open_slots = MAX_PORTRAITS_PER_TEACHER - len(live)
-        if open_slots <= 0:
-            return
         taken = {r[0] for r in live}
         chosen = [SimpleNamespace(approx_date=json.loads(r[1] or "null") or {}) for r in live]
 
-        photos = [p for p in gather_photographs(self.ctx, self.teacher)
-                  if p.photograph_id not in taken]
-        remaining = self.passed(photos)
+        photos = [p for p in gathered if p.photograph_id not in taken]
+        remaining = self.passed(photos) + comebacks
         spread = int(self.ctx.settings.value("min_spread_years"))
         while open_slots > 0 and remaining and self.result.drafted < MAX_DRAFTED_PER_RUN:
             choice = pick_next(remaining, chosen, spread)
@@ -482,6 +570,34 @@ class _TeacherRun:
             if self.draft(choice) is not None:
                 chosen.append(choice)
                 open_slots -= 1
+
+
+def _mark_replaced(ctx: Any, old: str, new: str) -> None:
+    """OUT-07: the waiting portrait `old` becomes `replaced` by `new`, keeping its files; its
+    history and `record.json` say so."""
+    now = utc_iso(ctx.clock.now())
+    with ctx.db:
+        done = ctx.db.execute(
+            "UPDATE portraits SET status = 'replaced', replaced_by = ?, updated = ?"
+            " WHERE portrait_id = ? AND status = 'waiting'", (new, now, old)).rowcount
+        if done:
+            ctx.db.execute(
+                "INSERT INTO portrait_events (portrait_id, event, detail, actor, at)"
+                " VALUES (?, 'replaced', ?, 'tool', ?)",
+                (old, f"replaced by {new}, a newer draft of the same photograph", now))
+    if done:
+        write_record_json(ctx, old)
+
+
+def _finish_replacements(ctx: Any, teacher_id: str) -> None:
+    """A stop between publishing a replacement and marking the waiting one it replaces is
+    finished on the next run."""
+    for new, old in ctx.db.execute(
+        "SELECT portrait_id, replaces_waiting FROM portraits WHERE teacher_id = ?"
+        " AND replaces_waiting IS NOT NULL AND status IN ('waiting', 'approved')",
+        (teacher_id,),
+    ).fetchall():
+        _mark_replaced(ctx, old, new)
 
 
 def process_teacher(ctx: Any, teacher_id: str, *, run_id: int | None = None) -> TeacherRunResult:
