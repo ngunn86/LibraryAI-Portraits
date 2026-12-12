@@ -536,7 +536,10 @@ def test_f26_a_scan_of_every_file_package_log_line_and_json_output_the_run_produ
     assert any(s["route"] == "standin" for s in sc.transport.seen)
     commands = {o["argv"][0] for o in sc.outputs}
     assert {"sync", "run", "poll", "deliver", "status"} <= commands
-    assert sc.log.lines, "no log line was kept"
+    # both logs are scanned: the stdlib `portraits` logger's lines and the world's SilentLog
+    # records (ruling 2026-12-12); at least one line between them
+    records = getattr(sc.ctx.log, "records", [])
+    assert sc.log.lines or records, "no log line was kept"
 
     found = H.scan_texts(sc)
     assert any(k.startswith("file:archive/Outgoing/") for k in found)
