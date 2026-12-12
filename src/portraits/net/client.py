@@ -410,10 +410,10 @@ class HttpClient:
             if cached is not None:
                 return cached
         resp = self._get_following(url, headers)
+        secrets = self._secrets + self._header_secrets(headers)
         if lifetime > 0 and resp.ok and not _is_captcha(resp):
-            self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, fetched=True)
+            self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, secrets)
         if self.mode == "record" and not is_failed_answer(resp):
-            secrets = self._secrets + self._header_secrets(headers)
             assert self.record_dir is not None
             _write_json(self.record_dir / _record_name(url), _to_doc(url, resp, secrets))
         return resp
@@ -574,7 +574,9 @@ class HttpClient:
         for name, value in (headers or {}).items():
             if name.lower() in _DROPPED_HEADERS and value:
                 out.append(value)
-                out.extend(p for p in value.split() if len(p) >= 8)
+                # "Bearer <token>", "a=1; session=<token>": each long piece, and a cookie's value
+                for piece in re.split(r"[\s;,]+", value):
+                    out.extend(p for p in (piece, piece.partition("=")[2]) if len(p) >= 8)
         return out
 
     def _cached(self, url: str, lifetime: float) -> Response | None:
@@ -589,10 +591,11 @@ class HttpClient:
             return None
         return _from_doc(doc)
 
-    def _store(self, path: Path, url: str, resp: Response, *, fetched: bool) -> None:
-        doc = _to_doc(url, resp, self._secrets)
-        if fetched:
-            doc["fetched_at"] = self.clock.time()
+    def _store(self, path: Path, url: str, resp: Response, secrets: list[str]) -> None:
+        """A cache entry: the answer with the secrets file's and the caller's header secrets
+        masked, as record mode masks them (R2-14)."""
+        doc = _to_doc(url, resp, secrets)
+        doc["fetched_at"] = self.clock.time()
         _write_json(path, doc)
 
     def _replayed(self, url: str) -> Response:
