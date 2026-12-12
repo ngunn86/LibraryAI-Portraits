@@ -1,0 +1,25 @@
+{
+ "url": "https://api.github.com/repos/ngunn86/library-pipeline/contents/collection/authors.csv",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "name": "authors.csv",
+  "path": "collection/authors.csv",
+  "sha": "2db2e8878da89e9e6247af163c2dcbd72652eaf0",
+  "size": 454,
+  "url": "https://api.github.com/repos/ngunn86/library-pipeline/contents/collection/authors.csv?ref=main",
+  "html_url": "https://github.com/ngunn86/library-pipeline/blob/main/collection/authors.csv",
+  "git_url": "https://api.github.com/repos/ngunn86/library-pipeline/git/blobs/2db2e8878da89e9e6247af163c2dcbd72652eaf0",
+  "download_url": "https://raw.githubusercontent.com/ngunn86/library-pipeline/main/collection/authors.csv",
+  "type": "file",
+  "content": "bmFtZSxhbGlhc2VzLGRhdGVzLGNvdW50cnksc3RyZWFtLHRpZXIsc3RhdHVz\nLHNjb3JlLGNpdGVkX2luLGtleV93b3Jrcyxub3Rlcyx3aWtpZGF0YV9xaWQs\nbGNuYWZfaWQKQWxpY2UgVGVhY2hlciwsMTg1MC0xOTIwLFVTLE5ldyBUaG91\nZ2h0LDEsYWN0aXZlLDEwLCwsRi0yNSBzdGFuZC1pbiB0ZWFjaGVyLixROTkw\nMDAwMjUwMSwKQmVydHJhbSBUZWFjaGVyLCwxODYwLTE5MzAsVVMsTmV3IFRo\nb3VnaHQsMSxhY3RpdmUsMTAsLCxGLTI1IHN0YW5kLWluIHRlYWNoZXIuLFE5\nOTAwMDAyNTAyLApDb3JhIFRlYWNoZXIsLDE4NzAtMTk0MCxVUyxOZXcgVGhv\ndWdodCwxLGFjdGl2ZSwxMCwsLEYtMjUgc3RhbmQtaW4gdGVhY2hlci4sUTk5\nMDAwMDI1MDMsCkJhZCBSb3csLGMuIDE4NTAsVVMsTmV3IFRob3VnaHQsMyxh\nY3RpdmUsNCwsLEFuIHVucmVhZGFibGUgZGF0ZSBvbiBhbiBhY3RpdmUgcm93\nLiwsCg==\n",
+  "encoding": "base64",
+  "_links": {
+   "self": "https://api.github.com/repos/ngunn86/library-pipeline/contents/collection/authors.csv?ref=main",
+   "git": "https://api.github.com/repos/ngunn86/library-pipeline/git/blobs/2db2e8878da89e9e6247af163c2dcbd72652eaf0",
+   "html": "https://github.com/ngunn86/library-pipeline/blob/main/collection/authors.csv"
+  }
+ }
+}
