@@ -6,7 +6,9 @@ import base64
 import hashlib
 import ipaddress
 import json
+import os
 import re
+import tempfile
 import threading
 import time
 from collections.abc import Mapping
@@ -336,10 +338,18 @@ def _from_doc(doc: Mapping) -> Response:
 
 
 def _write_json(path: Path, doc: Mapping) -> None:
+    """Write whole or not at all: a temp file of its own (two fetches of one URL may write at
+    once, R2-14), renamed into place."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    text = json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def _record_name(url: str) -> str:
