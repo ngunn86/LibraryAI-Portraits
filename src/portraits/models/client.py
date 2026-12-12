@@ -248,13 +248,14 @@ def _maybe_processed(error: Exception) -> bool:
 
 
 def _before_sending(error: Exception) -> bool:
-    """Whether a failed try failed before any byte left: the body didn't encode (a TypeError,
-    or a ValueError that isn't the answer's JSON or text failing to decode) or the URL can't be
-    sent. Such a try is neither booked nor retried (Neon R2-11)."""
+    """Whether a failed try failed before any byte left: the body or a header didn't encode (a
+    TypeError, a UnicodeEncodeError, or a ValueError that isn't the answer's JSON or text
+    failing to decode) or the URL can't be sent. Such a try is neither booked nor retried
+    (Neon R2-11)."""
     if isinstance(error, (httpx.InvalidURL, httpx.UnsupportedProtocol, TypeError)):
         return True
     return isinstance(error, ValueError) and not isinstance(
-        error, (json.JSONDecodeError, UnicodeError)
+        error, (json.JSONDecodeError, UnicodeDecodeError)
     )
 
 
