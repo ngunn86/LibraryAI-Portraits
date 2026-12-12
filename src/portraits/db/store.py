@@ -7,6 +7,8 @@ import re
 import sqlite3
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -66,6 +68,27 @@ def _switch_to_wal(conn: sqlite3.Connection) -> None:
                 raise
         time.sleep(pause)
         pause = min(pause * 2, 0.1)
+
+
+@contextmanager
+def write_transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """A write transaction for a read-then-write: `BEGIN IMMEDIATE` on entering, so no other
+    connection writes between the reads and the writes; commit on a clean exit, rollback and
+    re-raise on an error.
+
+    Inside a transaction the caller already holds, it begins nothing and neither commits nor
+    rolls back: the block's writes join the caller's transaction, which the caller ends.
+    """
+    if conn.in_transaction:
+        yield conn
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+    except BaseException:
+        conn.rollback()
+        raise
+    conn.commit()
 
 
 def migration_files() -> list[Path]:

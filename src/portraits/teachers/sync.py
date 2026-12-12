@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from portraits.db.store import utc_iso
+from portraits.db.store import utc_iso, write_transaction
 from portraits.sources.wikidata import IdCheck, check_id, normalise_name
 from portraits.teachers.authors import AuthorRow, parse_authors
 from portraits.teachers.enrich import ENRICH_ERRORS, enrich_teacher, needs_enrichment
@@ -85,15 +85,18 @@ def sync_teachers(
         if row.wikidata_qid:
             checks[row.row] = check_id(client, row.wikidata_qid, row)
 
-    teachers = [dict(r) for r in conn.execute(
-        "SELECT * FROM teachers ORDER BY on_list DESC, teacher_id"
-    ).fetchall()]
-    matches = _match(read.rows, teachers, checks)
-    ids = {t["teacher_id"] for t in teachers}
-    stamp = utc_iso(now)
-    synced: list[str] = []
+    # The read of the table and the writes in one write transaction (Neon R2-12): a second
+    # sync can't add the same teacher between them. The id checks above stay outside it, so no
+    # request is made while the write lock is held.
+    with write_transaction(conn):
+        teachers = [dict(r) for r in conn.execute(
+            "SELECT * FROM teachers ORDER BY on_list DESC, teacher_id"
+        ).fetchall()]
+        matches = _match(read.rows, teachers, checks)
+        ids = {t["teacher_id"] for t in teachers}
+        stamp = utc_iso(now)
+        synced: list[str] = []
 
-    with conn:
         for row in read.rows:
             check = checks.get(row.row)
             refused = check is not None and not check.accepted

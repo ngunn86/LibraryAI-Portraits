@@ -10,7 +10,7 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any
 
-from portraits.db.store import utc_iso
+from portraits.db.store import utc_iso, write_transaction
 
 SOURCES = ("commons", "loc", "wellcome")
 VERDICTS = ("tier1", "tier2", "held", "refused")
@@ -192,7 +192,9 @@ def record_original(conn: sqlite3.Connection, entry: RightsEntry) -> RightsRow:
     facts = _facts(entry)
     seen = utc_iso(entry.seen_at)
     cid = candidate_id_for(facts["source"], facts["source_id"])
-    with conn:
+    # The read and the write in one write transaction (Neon R2-12): another connection can't
+    # insert the same original between them.
+    with write_transaction(conn):
         existing = _get(conn, cid)
         if existing is None:
             values = {"candidate_id": cid, **facts, "first_seen": seen, "last_checked": seen}
