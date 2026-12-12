@@ -102,7 +102,7 @@ def test_c4_a_suggestion_fills_whichever_year_is_missing(tmp_path, conn, born, d
     # No id and one year: the teacher is skipped (IN-04), with a suggestion for the owner.
     assert (result.outcome, result.reason) == ("skipped", "wikidata_only")
     assert result.suggestion["dates"] == "1886-1951"
-    assert h.suggestion(conn, "emmet-fox")["dates"] == "1886-1951"
+    assert h.f35.suggestion(conn, "emmet-fox")["dates"] == "1886-1951"
     assert _exported(conn)["Emmet Fox"]["dates"] == "1886-1951"
     # Nothing is stored on the teacher: the list's one year stays as it was.
     row = h.teacher(conn, "emmet-fox")
