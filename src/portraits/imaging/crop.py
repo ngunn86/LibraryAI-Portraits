@@ -32,7 +32,10 @@ def crop_transform(face: FaceResult, settings: Settings | None = None) -> np.nda
     k = np.asarray(face.landmarks, np.float64)
     eye = (k[0] + k[1]) / 2
     mouth = (k[3] + k[4]) / 2
-    scale = r["eye_mouth_frac"] * n / np.linalg.norm(mouth - eye)
+    distance = float(np.linalg.norm(mouth - eye))
+    if not math.isfinite(distance) or distance <= 0:
+        raise ValueError(f"the eyes and the mouth are {distance} px apart: no crop can be made")
+    scale = r["eye_mouth_frac"] * n / distance
     cx = (face.box[0] + face.box[2]) / 2
     tx = r["face_centre_x_frac"] * n - scale * cx
     ty = r["eye_y_frac"] * n - scale * eye[1]
@@ -68,6 +71,8 @@ def working_region(
     y0 = max(0, math.floor(lo[1] - margin))
     x1 = min(w, math.ceil(hi[0] + margin))
     y1 = min(h, math.ceil(hi[1] + margin))
+    if x1 <= x0 or y1 <= y0:
+        raise ValueError("the crop's square lies wholly outside the picture: no region to cut")
     cut = img[y0:y1, x0:x1]
     ch, cw = cut.shape[:2]
     long_side = max(ch, cw)

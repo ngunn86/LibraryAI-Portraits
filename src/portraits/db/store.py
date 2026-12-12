@@ -7,8 +7,12 @@ import re
 import sqlite3
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+
+from portraits.files import FILE_MODE, make_folders
 
 SCHEMA_DIR = Path(__file__).parent / "schema"
 _MIGRATION_NAME = re.compile(r"[0-9]{4}_[a-z0-9_]+\.sql")
@@ -66,6 +70,27 @@ def _switch_to_wal(conn: sqlite3.Connection) -> None:
         pause = min(pause * 2, 0.1)
 
 
+@contextmanager
+def write_transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """A write transaction for a read-then-write: `BEGIN IMMEDIATE` on entering, so no other
+    connection writes between the reads and the writes; commit on a clean exit, rollback and
+    re-raise on an error.
+
+    Inside a transaction the caller already holds, it begins nothing and neither commits nor
+    rolls back: the block's writes join the caller's transaction, which the caller ends.
+    """
+    if conn.in_transaction:
+        yield conn
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+    except BaseException:
+        conn.rollback()
+        raise
+    conn.commit()
+
+
 def migration_files() -> list[Path]:
     """The migration files, in the order they're applied."""
     return sorted(p for p in SCHEMA_DIR.glob("*.sql") if _MIGRATION_NAME.fullmatch(p.name))
@@ -121,13 +146,14 @@ def open_test_db(path: str | os.PathLike | None = None) -> sqlite3.Connection:
 def backup_db(conn: sqlite3.Connection, dest: str | os.PathLike) -> Path:
     """A consistent copy of the database at `dest` (SQLite's backup API), made while others write.
 
-    `dest`'s folder is made when missing. The copy is written to a temporary file of its own
-    beside `dest` (a unique name, so overlapping backups never touch each other's) and renamed
-    into place, so a copy cut short never replaces a good one. The copy is a single
+    `dest`'s folder is made when missing (`0750`, like the archive's other folders). The copy
+    is written to a temporary file of its own beside `dest` (a unique name, so overlapping
+    backups never touch each other's), set to `0640` and renamed into place, so a copy cut
+    short never replaces a good one and no `0600` copy ever lands. The copy is a single
     self-contained file (rollback journal, not WAL).
     """
     dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    make_folders(dest.parent)
     fd, name = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
     os.close(fd)
     tmp = Path(name)
@@ -138,6 +164,8 @@ def backup_db(conn: sqlite3.Connection, dest: str | os.PathLike) -> Path:
             copy.execute("PRAGMA journal_mode = DELETE")
         finally:
             copy.close()
+        # mkstemp makes 0600; the group reads the copy (Neon R2-5)
+        os.chmod(tmp, FILE_MODE)
         os.replace(tmp, dest)
     finally:
         tmp.unlink(missing_ok=True)
