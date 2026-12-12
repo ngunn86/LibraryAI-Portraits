@@ -447,16 +447,18 @@ class RunSession:
     def poll(self) -> dict:
         """Ask the library's outbox first (OUT-16), and queue again any library request whose
         job a model stop failed. Never stops the run: a library that doesn't answer is
-        reported in `errors` and the run goes on."""
+        reported in `errors` and the run goes on; with no portraits key the poll is skipped."""
         from portraits.delivery.outbox import poll_outbox
         from portraits.pipeline.requests import requeue_waiting_requests
 
         report = poll_outbox(self.ctx)
         self.outbox_applied += report.settled
         self.requests_refused += [s for s in report.settled if s["outcome"] == "refused"]
+        requeued = requeue_waiting_requests(self.ctx)
+        if report.error == "no_key":  # not set up for the library: skipped, not an error (ruled)
+            return {"skipped": "no key", "requeued": requeued}
         if report.error is not None:
             self.errors.append({"step": "poll", "error": report.error})
-        requeued = requeue_waiting_requests(self.ctx)
         return {**dataclasses.asdict(report), "requeued": requeued}
 
     def queue_named(self) -> list[str]:
