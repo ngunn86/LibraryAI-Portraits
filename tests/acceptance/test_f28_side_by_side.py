@@ -82,7 +82,7 @@ def _teachers():
         h.teacher("gia-sbs", ("gi-1900", {"date": "1900"}), ("gi-1930", {"date": "1930"})),
         h.teacher("hal-sbs", W.PhotoSpec("ha-one", [
             W.CopySpec("ha-one"),
-            W.CopySpec("ha-copy", source="commons", licence="public_domain", scale=0.7),
+            W.CopySpec("ha-copy", source="commons", licence="public_domain", scale=0.75),
         ])),
         h.teacher("ivo-sbs", ("iv-plain", {})),  # left out by --count 4
     ]
