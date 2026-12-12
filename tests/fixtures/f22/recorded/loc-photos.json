@@ -1,0 +1,23 @@
+{
+ "url": "https://www.loc.gov/photos/?c=1&fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "pagination": {
+   "current": 1,
+   "perpage": 1,
+   "total": 1
+  },
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/2299000001/",
+    "title": "Portrait of an unnamed man (made-up item)",
+    "online_format": [
+     "image"
+    ]
+   }
+  ]
+ }
+}

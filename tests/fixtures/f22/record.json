@@ -1,0 +1,13 @@
+{
+ "card": "F-22",
+ "made": "by hand (2026-12-12): the sources' hosts, GitHub, the library and openrouter.ai are not reachable from the workspace; see README.md",
+ "urls": [
+  "https://www.wikidata.org/w/api.php?action=query&format=json&meta=siteinfo",
+  "https://commons.wikimedia.org/w/api.php?action=query&format=json&meta=siteinfo",
+  "https://www.loc.gov/photos/?c=1&fo=json",
+  "https://api.wellcomecollection.org/catalogue/v2/images?pageSize=1",
+  "https://api.github.com/repos/ngunn86/library-pipeline/contents/collection/authors.csv",
+  "https://library.f22.test/api/v2/portraits/outbox?after=000042&limit=1",
+  "https://openrouter.ai/api/v1/models"
+ ]
+}

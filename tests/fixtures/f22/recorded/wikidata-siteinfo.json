@@ -1,0 +1,17 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=query&format=json&meta=siteinfo",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "general": {
+    "sitename": "Wikidata",
+    "base": "https://www.wikidata.org/wiki/Wikidata:Main_Page",
+    "generator": "MediaWiki 1.46.0-wmf.5"
+   }
+  }
+ }
+}
