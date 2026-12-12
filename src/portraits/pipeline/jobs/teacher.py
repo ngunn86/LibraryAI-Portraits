@@ -16,7 +16,8 @@ def process_teacher(ctx: Any, teacher_id: str, **kw: Any) -> Any:
     return process(ctx, teacher_id, **kw)
 
 
-def run(ctx: Any, job: Any) -> None:
-    """Process the job's teacher. The run reads what was done from the database; the run's
-    `ctx` carries its `run_id` and its model checks."""
-    process_teacher(ctx, job.params["teacher_id"], run_id=getattr(ctx, "run_id", None))
+def run(ctx: Any, job: Any) -> Any:
+    """Process the job's teacher and return F-23's result (the run reads only its `stopped_by`;
+    what was done it reads from the database). The run's `ctx` carries its `run_id` and its
+    model checks."""
+    return process_teacher(ctx, job.params["teacher_id"], run_id=getattr(ctx, "run_id", None))
