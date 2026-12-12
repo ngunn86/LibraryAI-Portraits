@@ -10,6 +10,8 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from portraits.files import FILE_MODE, make_folders
+
 SCHEMA_DIR = Path(__file__).parent / "schema"
 _MIGRATION_NAME = re.compile(r"[0-9]{4}_[a-z0-9_]+\.sql")
 BUSY_TIMEOUT_S = 30.0
@@ -121,13 +123,14 @@ def open_test_db(path: str | os.PathLike | None = None) -> sqlite3.Connection:
 def backup_db(conn: sqlite3.Connection, dest: str | os.PathLike) -> Path:
     """A consistent copy of the database at `dest` (SQLite's backup API), made while others write.
 
-    `dest`'s folder is made when missing. The copy is written to a temporary file of its own
-    beside `dest` (a unique name, so overlapping backups never touch each other's) and renamed
-    into place, so a copy cut short never replaces a good one. The copy is a single
+    `dest`'s folder is made when missing (`0750`, like the archive's other folders). The copy
+    is written to a temporary file of its own beside `dest` (a unique name, so overlapping
+    backups never touch each other's), set to `0640` and renamed into place, so a copy cut
+    short never replaces a good one and no `0600` copy ever lands. The copy is a single
     self-contained file (rollback journal, not WAL).
     """
     dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    make_folders(dest.parent)
     fd, name = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
     os.close(fd)
     tmp = Path(name)
@@ -138,6 +141,8 @@ def backup_db(conn: sqlite3.Connection, dest: str | os.PathLike) -> Path:
             copy.execute("PRAGMA journal_mode = DELETE")
         finally:
             copy.close()
+        # mkstemp makes 0600; the group reads the copy (Neon R2-5)
+        os.chmod(tmp, FILE_MODE)
         os.replace(tmp, dest)
     finally:
         tmp.unlink(missing_ok=True)
