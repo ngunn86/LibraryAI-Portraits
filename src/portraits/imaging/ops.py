@@ -97,9 +97,22 @@ def component_areas(mask: np.ndarray) -> list[int]:
     return sorted(int(v) for v in stats[1:, cv2.CC_STAT_AREA])
 
 
+def resize_by(src: np.ndarray, f: float, interpolation: int) -> np.ndarray:
+    """cv2.resize by the factor f (fx = fy = f, as the prototype), but at least 1 px a side.
+
+    The explicit size is used only when a side would round to 0 (a thin strip): passing a size
+    otherwise changes OpenCV's scale slightly and with it the SIFT points (R2-8).
+    """
+    h, w = src.shape[:2]
+    if round(h * f) >= 1 and round(w * f) >= 1:
+        return cv2.resize(src, None, fx=f, fy=f, interpolation=interpolation)
+    size = (max(1, round(w * f)), max(1, round(h * f)))
+    return cv2.resize(src, size, interpolation=interpolation)
+
+
 def _sift_features(sift, g: np.ndarray):
     f = 600 / max(g.shape)
-    g = cv2.resize(g, None, fx=f, fy=f, interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
+    g = resize_by(g, f, cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
     return sift.detectAndCompute(g, None)
 
 
