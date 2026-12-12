@@ -1,0 +1,26 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P50=Q9900003508&srnamespace=0&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 1
+   },
+   "search": [
+    {
+     "ns": 0,
+     "title": "Q9900003593",
+     "pageid": 990593,
+     "size": 2048,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2026-11-01T00:00:00Z"
+    }
+   ]
+  }
+ }
+}

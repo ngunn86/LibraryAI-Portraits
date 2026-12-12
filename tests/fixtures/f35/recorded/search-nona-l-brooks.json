@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Nona+L.+Brooks&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Nona L. Brooks"
+  },
+  "search": [
+   {
+    "id": "Q9900003503",
+    "title": "Q9900003503",
+    "pageid": 880503,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003503",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003503",
+    "display": {
+     "label": {
+      "value": "Nona L. Brooks",
+      "language": "en"
+     },
+     "description": {
+      "value": "American Divine Science minister (1861-1945)",
+      "language": "en"
+     }
+    },
+    "label": "Nona L. Brooks",
+    "description": "American Divine Science minister (1861-1945)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Nona L. Brooks"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

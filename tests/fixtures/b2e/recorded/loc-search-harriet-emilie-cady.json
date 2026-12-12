@@ -1,0 +1,27 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Harriet+Emilie+Cady&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "q": "Harriet Emilie Cady",
+  "count": 1,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": [
+   {
+    "suggestLabel": "Cady, Harriet Emilie, 1848-1941",
+    "uri": "http://id.loc.gov/authorities/names/n80002602",
+    "aLabel": "Cady, Harriet Emilie, 1848-1941",
+    "token": "n80002602",
+    "vLabel": "",
+    "code": "",
+    "rank": ""
+   }
+  ]
+ }
+}

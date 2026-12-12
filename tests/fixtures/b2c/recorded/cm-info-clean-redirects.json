@@ -1,0 +1,56 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore clean.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99204": {
+     "pageid": 99204,
+     "ns": 6,
+     "title": "File:Fillmore clean.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 450000,
+       "width": 1200,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Fillmore_clean.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Fillmore_clean.jpg",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown author",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1920",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        },
+        "NonFree": {
+         "value": "false",
+         "source": "commons-desc-page"
+        },
+        "Restrictions": {
+         "value": "",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

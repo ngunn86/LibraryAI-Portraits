@@ -1,0 +1,56 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Fillmore personality.jpg",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99203": {
+     "pageid": 99203,
+     "ns": 6,
+     "title": "File:Fillmore personality.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 450000,
+       "width": 1200,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Fillmore_personality.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Fillmore_personality.jpg",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Charles Fillmore",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown author",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1920",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY 4.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by/4.0",
+         "source": "commons-desc-page"
+        },
+        "Restrictions": {
+         "value": "personality",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

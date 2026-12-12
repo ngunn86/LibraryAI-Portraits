@@ -1,0 +1,27 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Charles+Fillmore&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "q": "Charles Fillmore",
+  "count": 1,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": [
+   {
+    "suggestLabel": "Fillmore, Charles, 1854-1948.",
+    "uri": "https://id.loc.gov/authorities/names/n80009001",
+    "aLabel": "Fillmore, Charles, 1854-1948.",
+    "token": "n80009001",
+    "vLabel": "",
+    "code": "",
+    "rank": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Ernest+Holmes&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "q": "Ernest Holmes",
+  "count": 1,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": [
+   {
+    "suggestLabel": "Holmes, Ernest, 1887-1960",
+    "uri": "http://id.loc.gov/authorities/names/n80002601",
+    "aLabel": "Holmes, Ernest, 1887-1960",
+    "token": "n80002601",
+    "vLabel": "",
+    "code": "",
+    "rank": ""
+   }
+  ]
+ }
+}

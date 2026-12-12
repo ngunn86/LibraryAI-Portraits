@@ -13,7 +13,6 @@ from portraits.imaging import yunet
 
 # YuNet finds faces of about 10-300 px, so a larger original is searched on a reduced copy (PIP-04)
 SEARCH_MAX_PX = 640
-_REPO = Path(__file__).resolve().parents[3]
 
 
 class NoFaceError(LookupError):
@@ -48,10 +47,9 @@ def landmarks_from_box(box, settings: Settings | None = None) -> np.ndarray:
     )
 
 
-def model_path(settings: Settings) -> Path:
-    """The YuNet file named in settings; a relative path is taken from the repo's root."""
-    p = Path(settings.value("paths.yunet_file"))
-    return p if p.is_absolute() else _REPO / p
+def model_path(settings: Settings | None = None) -> Path:
+    """The YuNet file named in settings (see `yunet.default_model_path`)."""
+    return yunet.default_model_path(settings)
 
 
 def _search_copy(rgb: np.ndarray) -> tuple[np.ndarray, float]:
@@ -64,7 +62,7 @@ def _search_copy(rgb: np.ndarray) -> tuple[np.ndarray, float]:
     h, w = img.shape[:2]
     sc = min(1.0, SEARCH_MAX_PX / max(h, w))
     if sc < 1:
-        size = (int(round(w * sc)), int(round(h * sc)))
+        size = (max(1, int(round(w * sc))), max(1, int(round(h * sc))))  # a thin strip: 1 px
         img = cv2.resize(img, size, interpolation=cv2.INTER_AREA)
     return img, sc
 

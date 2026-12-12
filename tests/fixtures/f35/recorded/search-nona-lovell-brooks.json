@@ -1,0 +1,14 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Nona+Lovell+Brooks&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Nona Lovell Brooks"
+  },
+  "search": [],
+  "success": 1
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "url": "https://id.loc.gov/authorities/names/suggest2?q=Elizabeth+Towne&searchtype=keyword&rdftype=PersonalName&count=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "json": {
+  "q": "Elizabeth Towne",
+  "count": 1,
+  "pagesize": 50,
+  "start": 1,
+  "sortmethod": "rank",
+  "searchtype": "keyword",
+  "directory": "/authorities/names/",
+  "hits": [
+   {
+    "suggestLabel": "Towne, Elizabeth, 1865-1960",
+    "uri": "http://id.loc.gov/authorities/names/n80003506",
+    "aLabel": "Towne, Elizabeth, 1865-1960",
+    "token": "n80003506",
+    "vLabel": "",
+    "code": "",
+    "rank": ""
+   }
+  ]
+ }
+}

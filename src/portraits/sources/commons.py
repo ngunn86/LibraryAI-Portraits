@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from portraits.sources.credits import original_credit
-from portraits.sources.licences import RightsEvidence, classify_licence
+from portraits.sources.licences import LicenceVerdict, RightsEvidence, classify_licence
 from portraits.sources.registry import FoundCandidate
 from portraits.sources.wikidata import ItemNotFoundError, fetch_person
 
@@ -150,6 +150,7 @@ def _file_page(client: Any, title: str) -> dict | None:
                 "prop": "imageinfo",
                 "iiprop": "url|size|mime|extmetadata",
                 "titles": title,
+                "redirects": "1",  # a renamed file's old title still finds the file
             },
         )
     )
@@ -166,6 +167,7 @@ def _preview(client: Any, title: str, width: int) -> tuple[str | None, int | Non
                 "iiprop": "url",
                 "iiurlwidth": str(width),
                 "titles": title,
+                "redirects": "1",
             },
         )
     )
@@ -203,18 +205,10 @@ def _candidate(
         licence_url=licence_url,
     )
     verdict = classify_licence(rights)
-    allowed = verdict.status in ("tier1", "tier2")
-
-    width, height = _int(info.get("width")), _int(info.get("height"))
-    file_url = info.get("url")
-    source_id = page.get("title") or title
-    preview: tuple[str | None, int | None, int | None] = (None, None, None)
-    if allowed and width and height:
-        if fits_as_preview(width, height):
-            preview = (file_url, width, height)
-        elif (thumb_width := preview_width(width, height)) is not None:
-            preview = _preview(client, source_id, thumb_width)
-
+    if (restricted := _restriction(meta)) is not None:
+        # Commons' own flags outrank the short name: a non-free or restricted file is refused
+        verdict = LicenceVerdict(status="refused", tier=None, licence=None, licence_kind=None,
+                                 reason=restricted, raw=verdict.raw)
     fields: dict[str, Any] = {
         "title": _text(meta, "ObjectName"),
         "creator": _text(meta, "Artist"),
@@ -222,7 +216,9 @@ def _candidate(
         "item_url": info.get("descriptionurl"),
     }
     credit = None
-    if allowed:
+    if verdict.status in ("tier1", "tier2"):
+        # the credit first (Neon R2-10): a file that can't be credited is refused, and nothing
+        # more (its thumbnail) is asked about it
         record = {
             "source": SOURCE,
             **fields,
@@ -234,8 +230,21 @@ def _candidate(
             record["teacher_name"] = teacher_name
         try:
             credit = original_credit(record)
-        except ValueError:  # no title and no teacher's name (a pasted link): F-32 refuses it
-            credit = None
+        except ValueError as e:  # a CC licence without its link; no title and no teacher's name
+            verdict = LicenceVerdict(status="refused", tier=None, licence=None,
+                                     licence_kind=None, reason=f"no credit line: {e}",
+                                     raw=verdict.raw)
+    allowed = verdict.status in ("tier1", "tier2")
+
+    width, height = _int(info.get("width")), _int(info.get("height"))
+    file_url = info.get("url")
+    source_id = page.get("title") or title
+    preview: tuple[str | None, int | None, int | None] = (None, None, None)
+    if allowed and width and height:
+        if fits_as_preview(width, height):
+            preview = (file_url, width, height)
+        elif (thumb_width := preview_width(width, height)) is not None:
+            preview = _preview(client, source_id, thumb_width)
 
     return FoundCandidate(
         source=SOURCE,
@@ -263,6 +272,16 @@ def _candidate(
         raw_record=page,
         **fields,
     )
+
+
+def _restriction(meta: dict) -> str | None:
+    """Why Commons' metadata refuses the file (`NonFree` true, or any `Restrictions`), else
+    None."""
+    if (_text(meta, "NonFree") or "").lower() == "true":
+        return "Commons marks the file as non-free (NonFree)"
+    if restrictions := _text(meta, "Restrictions"):
+        return f"Commons lists restrictions on the file: {restrictions}"
+    return None
 
 
 def _text(meta: dict, key: str) -> str | None:

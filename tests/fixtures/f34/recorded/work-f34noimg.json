@@ -1,0 +1,68 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/works/f34noimg?include=identifiers,images,subjects,contributors,production",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "f34noimg",
+  "title": "Émile Coué: a letter",
+  "alternativeTitles": [],
+  "workType": {
+   "id": "k",
+   "label": "Pictures",
+   "type": "Format"
+  },
+  "identifiers": [
+   {
+    "identifierType": {
+     "id": "sierra-system-number",
+     "label": "Sierra system number",
+     "type": "IdentifierType"
+    },
+    "value": "b9934img",
+    "type": "Identifier"
+   }
+  ],
+  "contributors": [
+   {
+    "agent": {
+     "id": null,
+     "identifiers": [
+      {
+       "identifierType": {
+        "id": "lc-names",
+        "label": "Library of Congress Name authority records",
+        "type": "IdentifierType"
+       },
+       "value": "n99034002",
+       "type": "Identifier"
+      }
+     ],
+     "label": "Coué, Émile, 1857-1926",
+     "type": "Person"
+    },
+    "roles": [],
+    "primary": true,
+    "type": "Contributor"
+   }
+  ],
+  "subjects": [],
+  "production": [
+   {
+    "label": "1923",
+    "places": [],
+    "agents": [],
+    "dates": [
+     {
+      "label": "1923",
+      "type": "Period"
+     }
+    ],
+    "type": "ProductionEvent"
+   }
+  ],
+  "images": [],
+  "type": "Work"
+ }
+}

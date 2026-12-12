@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins 1888 BY-SA-1.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "98102": {
+     "pageid": 98102,
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins 1888 BY-SA-1.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 500000,
+       "width": 1300,
+       "height": 1600,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Emma_Curtis_Hopkins_1888_BY-SA-1.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Emma_Curtis_Hopkins_1888_BY-SA-1.jpg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=98102",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "Emma Curtis Hopkins, 1888",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown photographer",
+         "source": "commons-desc-page"
+        },
+        "DateTimeOriginal": {
+         "value": "1888",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "CC BY-SA 1.0",
+         "source": "commons-desc-page"
+        },
+        "LicenseUrl": {
+         "value": "https://creativecommons.org/licenses/by-sa/1.0",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

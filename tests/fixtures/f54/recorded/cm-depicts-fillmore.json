@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900005401&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 4
+   },
+   "search": [
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore (f54).jpg",
+     "pageid": 99054001,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore CC BY (f54).jpg",
+     "pageid": 99054002,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore NC (f54).jpg",
+     "pageid": 99054003,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    },
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore BY-SA 1.0 (f54).jpg",
+     "pageid": 99054004,
+     "size": 2000,
+     "wordcount": 40,
+     "snippet": "",
+     "timestamp": "2024-03-01T12:00:00Z"
+    }
+   ]
+  }
+ }
+}

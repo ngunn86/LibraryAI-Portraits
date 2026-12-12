@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import math
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
@@ -125,7 +126,8 @@ class _SystemClock:
 class ChainResult:
     """What the local chain made of one original.
 
-    `enhanced`: the copy and its alignment (kept even when not used, PIP-13), or `None`;
+    `enhanced`: the copy and its alignment when it is used, else `None`; `copy`: the copy that
+    was made, used or not (kept with its alignment and drift for the record, PIP-13);
     `used` and, when not, the `reason`; `mask`: the cut-out in the original's own frame
     (H x W float32 0..1, > 0.5 the figure); `limits`: PIP-19's verdict on it, in the portrait's
     frame; `steps` in order and the `seconds` each took (RUN-15); `drift_cells`: the local drift,
@@ -141,6 +143,7 @@ class ChainResult:
     seconds: dict[str, float] = field(default_factory=dict)
     drift_cells: float | None = None
     screen: object | None = None
+    copy: EnhancedCopy | None = None
 
 
 class _Steps:
@@ -260,7 +263,7 @@ def run_chain(
         with steps.step("drift"):
             drift = local_drift(descreened, _grey(copy), alignment, box, cell, recipe)
         most = recipe["enhance_max_drift_cells"]
-        if drift > most:
+        if not math.isfinite(drift) or drift > most:  # a NaN drift refuses too (Neon 3.4)
             reason = f"local drift {drift:.2f} dot cells is above enhance_max_drift_cells {most}"
     used = reason is None
 
@@ -277,7 +280,7 @@ def run_chain(
         limits = _limits_in_frame(mask, face, settings)
 
     return ChainResult(
-        enhanced=enhanced,
+        enhanced=enhanced if used else None,
         used=used,
         reason=reason,
         mask=mask,
@@ -286,4 +289,5 @@ def run_chain(
         seconds=dict(steps.seconds),
         drift_cells=drift,
         screen=screen,
+        copy=enhanced,
     )

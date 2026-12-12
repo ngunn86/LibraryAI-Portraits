@@ -7,7 +7,12 @@ from portraits.sources.registry import RegisteredSource
 
 SOURCE = RegisteredSource(
     name="commons",
-    hosts=("www.wikidata.org", "commons.wikimedia.org", "upload.wikimedia.org"),
+    hosts=(
+        "www.wikidata.org",
+        "commons.wikimedia.org",
+        "upload.wikimedia.org",
+        "thumb.wikimedia.org",
+    ),
     find=commons.commons_candidates,
     fetch_by_id=commons.fetch_by_id,
 )

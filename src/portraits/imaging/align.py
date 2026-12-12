@@ -129,7 +129,8 @@ def local_drift(
     An image model can move an eye or a mouth without shifting the whole picture; overall
     alignment can't fix that, and the blend would show it as a soft double image. `aligned_grey`
     is the copy's grey at its own size; it is warped onto `grey` here. Returns the 95th percentile
-    of the dense optical flow's magnitude inside the face box shrunk by `drift_box_inset`.
+    of the dense optical flow's magnitude inside the face box shrunk by `drift_box_inset`, or
+    infinity when that box, clamped to the frame, is empty.
     """
     if alignment.matrix is None:
         raise ValueError("local_drift needs an alignment with a matrix")
@@ -143,6 +144,9 @@ def local_drift(
     dx, dy = inset * (bx1 - bx0), inset * (by1 - by0)
     x0, y0, x1, y1 = (int(round(v)) for v in (bx0 + dx, by0 + dy, bx1 - dx, by1 - dy))
     x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
+    if x1 <= x0 or y1 <= y0:
+        # nothing of the face is left to measure: refuse the copy rather than guess (Neon 3.4)
+        return float("inf")
     box = (x0, y0, x1, y1)
     flow = ops.optical_flow(ops.flow_input(grey, box), ops.flow_input(warped, box))
     mag = np.hypot(flow[..., 0], flow[..., 1])[y0:y1, x0:x1]

@@ -1,0 +1,26 @@
+{
+ "url": "https://id.loc.gov/authorities/names/n80009001.json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": [
+  {
+   "@id": "http://id.loc.gov/authorities/names/n80009001",
+   "@type": [
+    "http://www.loc.gov/mads/rdf/v1#PersonalName",
+    "http://www.loc.gov/mads/rdf/v1#Authority"
+   ],
+   "http://www.loc.gov/mads/rdf/v1#authoritativeLabel": [
+    {
+     "@value": "Fillmore, Charles, 1854-1948."
+    }
+   ],
+   "http://www.w3.org/2004/02/skos/core#prefLabel": [
+    {
+     "@value": "Fillmore, Charles, 1854-1948."
+    }
+   ]
+  }
+ ]
+}

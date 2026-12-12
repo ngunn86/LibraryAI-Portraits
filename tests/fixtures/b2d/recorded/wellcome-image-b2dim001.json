@@ -1,0 +1,81 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/images/b2dim001",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "b2dim001",
+  "thumbnail": {
+   "locationType": {
+    "id": "iiif-image",
+    "label": "IIIF Image API",
+    "type": "LocationType"
+   },
+   "url": "https://iiif.wellcomecollection.org/image/V99D0001/info.json",
+   "credit": "Wellcome Collection",
+   "license": {
+    "id": "pdm",
+    "label": "Public Domain Mark",
+    "url": "https://creativecommons.org/share-your-work/public-domain/pdm/",
+    "type": "License"
+   },
+   "accessConditions": [
+    {
+     "method": {
+      "id": "view-online",
+      "label": "View online",
+      "type": "AccessMethod"
+     },
+     "status": {
+      "id": "open",
+      "label": "Open",
+      "type": "AccessStatus"
+     },
+     "type": "AccessCondition"
+    }
+   ],
+   "type": "DigitalLocation"
+  },
+  "locations": [
+   {
+    "locationType": {
+     "id": "iiif-image",
+     "label": "IIIF Image API",
+     "type": "LocationType"
+    },
+    "url": "https://iiif.wellcomecollection.org/image/V99D0001/info.json",
+    "credit": "Wellcome Collection",
+    "license": {
+     "id": "pdm",
+     "label": "Public Domain Mark",
+     "url": "https://creativecommons.org/share-your-work/public-domain/pdm/",
+     "type": "License"
+    },
+    "accessConditions": [
+     {
+      "method": {
+       "id": "view-online",
+       "label": "View online",
+       "type": "AccessMethod"
+      },
+      "status": {
+       "id": "open",
+       "label": "Open",
+       "type": "AccessStatus"
+      },
+      "type": "AccessCondition"
+     }
+    ],
+    "type": "DigitalLocation"
+   }
+  ],
+  "aspectRatio": 0.8,
+  "source": {
+   "id": "b2dwm01",
+   "title": "Phineas Parkhurst Quimby",
+   "type": "Work"
+  },
+  "type": "Image"
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/images/f34im003",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "f34im003",
+  "thumbnail": {
+   "locationType": {
+    "id": "iiif-image",
+    "label": "IIIF Image API",
+    "type": "LocationType"
+   },
+   "url": "https://iiif.wellcomecollection.org/image/V9934003/info.json",
+   "credit": "Wellcome Collection",
+   "license": {
+    "id": "cc-by-nc",
+    "label": "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)",
+    "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "type": "License"
+   },
+   "accessConditions": [],
+   "type": "DigitalLocation"
+  },
+  "locations": [
+   {
+    "locationType": {
+     "id": "iiif-image",
+     "label": "IIIF Image API",
+     "type": "LocationType"
+    },
+    "url": "https://iiif.wellcomecollection.org/image/V9934003/info.json",
+    "credit": "Wellcome Collection",
+    "license": {
+     "id": "cc-by-nc",
+     "label": "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)",
+     "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+     "type": "License"
+    },
+    "accessConditions": [],
+    "type": "DigitalLocation"
+   }
+  ],
+  "aspectRatio": 0.8,
+  "averageColor": "#a09080",
+  "source": {
+   "id": "f34qmb03",
+   "title": "P. Quimby, seated",
+   "type": "Work"
+  },
+  "type": "Image"
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "url": "https://id.loc.gov/authorities/names/n80009002.json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": [
+  {
+   "@id": "https://id.loc.gov/authorities/names/n80009002",
+   "@type": [
+    "http://www.loc.gov/mads/rdf/v1#PersonalName",
+    "http://www.loc.gov/mads/rdf/v1#Authority"
+   ],
+   "http://www.loc.gov/mads/rdf/v1#authoritativeLabel": [
+    {
+     "@value": "Brooks, Nona L., 1861-1945"
+    }
+   ],
+   "http://www.w3.org/2004/02/skos/core#prefLabel": [
+    {
+     "@value": "Brooks, Nona L., 1861-1945"
+    }
+   ]
+  }
+ ]
+}

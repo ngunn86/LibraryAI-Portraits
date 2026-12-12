@@ -1,0 +1,29 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=File:C2 Fillmore CC BY no link.jpg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99301": {
+     "pageid": 99301,
+     "ns": 6,
+     "title": "File:C2 Fillmore CC BY no link.jpg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/C2_Fillmore_CC_BY_no_link.jpg/1280px-C2_Fillmore_CC_BY_no_link.jpg",
+       "thumbwidth": 1280,
+       "thumbheight": 960,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/c/c2/C2_Fillmore_CC_BY_no_link.jpg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:C2_Fillmore_CC_BY_no_link.jpg"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

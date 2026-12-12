@@ -6,7 +6,9 @@ import base64
 import hashlib
 import ipaddress
 import json
+import os
 import re
+import tempfile
 import threading
 import time
 from collections.abc import Mapping
@@ -29,12 +31,17 @@ MAX_RETRIES = 4
 BACKOFF_BASE_S = 2.0
 BACKOFF_MAX_S = 300.0
 TIMEOUT_S = 60.0
+# the model servers (the local ones on loopback, and OpenRouter) get longer: a 31B vision model
+# reading five 1,600 px images, or a 2K cloud image, can take minutes (Neon 4.3)
+MODEL_TIMEOUT_S = 300.0
+MODEL_HOSTS = frozenset({"openrouter.ai"})
 
 # host -> pacing group in settings' sources.pacing (SRC-09)
 SOURCE_GROUPS: dict[str, str] = {
     "www.wikidata.org": "wikimedia",
     "commons.wikimedia.org": "wikimedia",
     "upload.wikimedia.org": "wikimedia",
+    "thumb.wikimedia.org": "wikimedia",
     "www.loc.gov": "loc",
     "loc.gov": "loc",
     "id.loc.gov": "loc",
@@ -136,12 +143,15 @@ def _url_key(url: str) -> str:
 
 
 def _is_loopback(host: str) -> bool:
+    """A loopback address, or one that reaches this machine (`localhost.`, `0.0.0.0`)."""
+    host = host.lower().rstrip(".")
     if host == "localhost":
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
+        address = ipaddress.ip_address(host)
     except ValueError:
         return False
+    return address.is_loopback or address.is_unspecified
 
 
 def _host_port(url: str) -> tuple[str, int, str]:
@@ -154,6 +164,50 @@ def _host_port(url: str) -> tuple[str, int, str]:
     if port is None:
         port = 443 if parts.scheme.lower() == "https" else 80
     return host, port, parts.scheme.lower()
+
+
+def _parse_url(url: str) -> httpx.URL:
+    """httpx's own reading of a URL (the parser that sends it), refusing anything parsers might
+    read differently: a backslash or a control character, a scheme other than http or https, no
+    host, a user name or password, a port outside 1-65535. Raises HostNotAllowedError, whose
+    message never shows the URL's credentials or path."""
+    raw = str(url)
+    if "\\" in raw or any(c < " " or c == "\x7f" for c in raw):
+        raise HostNotAllowedError("a URL with a backslash or a control character is refused")
+    try:
+        parsed = httpx.URL(raw)
+    except (httpx.InvalidURL, ValueError, TypeError):
+        raise HostNotAllowedError("not a valid URL (a malformed host or port?)") from None
+    host = parsed.host.lower()
+    if parsed.scheme.lower() not in ("http", "https") or not host:
+        raise HostNotAllowedError(f"{host or 'a URL'}: only http and https URLs with a host")
+    if parsed.userinfo:
+        raise HostNotAllowedError(f"{host}: a URL carrying credentials is refused")
+    if parsed.port is not None and not 1 <= parsed.port <= 65535:
+        raise HostNotAllowedError(f"{host}: port {parsed.port} is out of range (1-65535)")
+    return parsed
+
+
+def check_endpoint_url(url: str, *, loopback: bool) -> httpx.URL:
+    """The start-up check of an endpoint setting (config.py, models/client.py), by the rules
+    the client applies when it sends (SRC-01, IN-10).
+
+    `loopback=True` (a local model server): the host is a loopback address, http or https, any
+    valid port. `loopback=False` (an outside host): https on port 443, never a loopback
+    address. Returns httpx's reading of the URL; raises HostNotAllowedError otherwise."""
+    parsed = _parse_url(url)
+    host = parsed.host.lower()
+    if loopback:
+        if not _is_loopback(host):
+            raise HostNotAllowedError(f"{host} is not a loopback address")
+        return parsed
+    if _is_loopback(host):
+        raise HostNotAllowedError(f"{host} is a local address, not an outside host")
+    if parsed.scheme.lower() != "https":
+        raise HostNotAllowedError(f"{host} is reached only over https")
+    if parsed.port not in (None, 443):
+        raise HostNotAllowedError(f"{host} is reached only on port 443, not {parsed.port}")
+    return parsed
 
 
 class _Allowlist:
@@ -172,18 +226,31 @@ class _Allowlist:
             self.loopback.add((host, port))
 
     def check(self, url: str) -> str:
-        """Return the URL's host, or raise HostNotAllowedError naming it."""
-        host, port, scheme = _host_port(url)
-        if scheme not in ("http", "https") or not host:
-            raise HostNotAllowedError(f"{host or url}: only http and https URLs are allowed")
+        """Return the URL's host, or raise HostNotAllowedError naming it.
+
+        The URL is read with httpx's own parser, the one that sends it, so the host checked is
+        the host reached; anything parsers might read differently is refused outright."""
+        parsed = _parse_url(url)
+        host = parsed.host.lower()
+        scheme = parsed.scheme.lower()
+        port = parsed.port
         if _is_loopback(host):
+            if port is None:
+                port = 443 if scheme == "https" else 80
             if (host, port) not in self.loopback:
                 raise HostNotAllowedError(f"{host}:{port} is not a local model endpoint")
         elif host not in self.hosts:
             raise HostNotAllowedError(f"{host} is not on the allowlist (SRC-01)")
         elif scheme != "https":
             raise HostNotAllowedError(f"{host} is reached only over https")
+        elif port not in (None, 443):
+            raise HostNotAllowedError(f"{host} is reached only on port 443, not {port}")
         return host
+
+
+def _timeout_for(host: str) -> float:
+    """A model server's timeout (loopback or OpenRouter), or a source's."""
+    return MODEL_TIMEOUT_S if _is_loopback(host) or host in MODEL_HOSTS else TIMEOUT_S
 
 
 # --- pacing ---------------------------------------------------------------------------------
@@ -202,11 +269,15 @@ class _Pacer:
     def acquire(self, clock: Clock) -> None:
         if self.slots is not None:
             self.slots.acquire()
-        with self.lock:
-            wait = self.next_start - clock.monotonic()
-            if wait > 0:
-                clock.sleep(wait)
-            self.next_start = clock.monotonic() + self.interval
+        try:
+            with self.lock:
+                wait = self.next_start - clock.monotonic()
+                if wait > 0:
+                    clock.sleep(wait)
+                self.next_start = clock.monotonic() + self.interval
+        except BaseException:  # an interrupted wait never keeps the slot (R2-13)
+            self.release()
+            raise
 
     def release(self) -> None:
         if self.slots is not None:
@@ -267,10 +338,18 @@ def _from_doc(doc: Mapping) -> Response:
 
 
 def _write_json(path: Path, doc: Mapping) -> None:
+    """Write whole or not at all: a temp file of its own (two fetches of one URL may write at
+    once, R2-14), renamed into place."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    text = json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def _record_name(url: str) -> str:
@@ -318,6 +397,7 @@ class HttpClient:
         self.cache_dir = Path(cache_dir)
         self.record_dir = Path(fixture_dir) / "recorded" if fixture_dir is not None else None
         self._allow = _Allowlist(settings, env)
+        self._comfyui = _host_port(settings.value("models.comfyui.endpoint"))[:2]
         self._agent = user_agent(settings, env)
         self._secrets = [env.get(n) for n in SECRET_NAMES if env.get(n)]
         self._pacing = settings.value("sources.pacing")
@@ -325,25 +405,30 @@ class HttpClient:
         self._pacers_lock = threading.Lock()
         self._replay: dict[str, dict] | None = None
         self._transport = transport
-        self._clients: dict[bool, httpx.Client] = {}
+        self._client: httpx.Client | None = None
         self._clients_lock = threading.Lock()
 
     # -- public ------------------------------------------------------------------------------
 
-    def get(self, url: str, *, headers: Mapping[str, str] | None = None) -> Response:
+    def get(
+        self, url: str, *, headers: Mapping[str, str] | None = None, cache: bool = True
+    ) -> Response:
+        """GET `url`; `cache=False` neither reads nor writes the cache (full originals, F-11)."""
         host = self._allow.check(url)
         if self.mode == "replay":
             return self._replayed(url)
         lifetime = 0.0 if self.mode == "record" else CACHE_SECONDS.get(self._group(host), 0.0)
+        if not cache:
+            lifetime = 0.0
         if lifetime > 0:
             cached = self._cached(url, lifetime)
             if cached is not None:
                 return cached
         resp = self._get_following(url, headers)
+        secrets = self._secrets + self._header_secrets(headers)
         if lifetime > 0 and resp.ok and not _is_captcha(resp):
-            self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, fetched=True)
+            self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, secrets)
         if self.mode == "record" and not is_failed_answer(resp):
-            secrets = self._secrets + self._header_secrets(headers)
             assert self.record_dir is not None
             _write_json(self.record_dir / _record_name(url), _to_doc(url, resp, secrets))
         return resp
@@ -352,7 +437,14 @@ class HttpClient:
         resp = self.get(url, headers=headers)
         if not resp.ok:
             raise HttpStatusError(resp.url, resp.status)
-        return resp.json()
+        if _is_captcha(resp):  # still a CAPTCHA page after the retries (SRC-09)
+            raise HttpStatusError(url, resp.status)
+        try:
+            return resp.json()
+        except ValueError:
+            if "text/html" in resp.headers.get("content-type", "").lower():
+                raise HttpStatusError(url, resp.status) from None  # an HTML page, not an answer
+            raise
 
     def post_json(self, url: str, body: Any, *, headers: Mapping[str, str] | None = None) -> Any:
         """Send once: never cached, never retried, redirects not followed."""
@@ -366,11 +458,33 @@ class HttpClient:
             raise HttpStatusError(url, resp.status)
         return resp.json()
 
+    def post_file(
+        self,
+        url: str,
+        files: Mapping[str, Any],
+        data: Mapping[str, str] | None = None,
+        *,
+        headers: Mapping[str, str] | None = None,
+    ) -> Any:
+        """One multipart/form-data POST (httpx's `files`, `data`), only to ComfyUI's endpoint
+        (F-19's edit fallback); sent once, like `post_json`. Returns the answer's JSON."""
+        host = self._allow.check(url)
+        if _host_port(url)[:2] != self._comfyui:
+            raise HostNotAllowedError(f"{host}: files are uploaded only to models.comfyui.endpoint")
+        if self.mode == "replay":
+            raise NoRecordingError(f"replay mode records no POST: {url}")
+        form = httpx.Request("POST", url, files=dict(files), data=dict(data or {}))
+        sent = {**dict(headers or {}), "content-type": form.headers["content-type"]}
+        resp = self._send("POST", url, host, sent, form.read())
+        if not resp.ok:
+            raise HttpStatusError(url, resp.status)
+        return resp.json()
+
     def close(self) -> None:
         with self._clients_lock:
-            for client in self._clients.values():
-                client.close()
-            self._clients.clear()
+            if self._client is not None:
+                self._client.close()
+                self._client = None
 
     # -- GET with redirects and retries -------------------------------------------------------
 
@@ -389,8 +503,13 @@ class HttpClient:
             redirects += 1
             target = urljoin(current, location)
             target_host = self._allow.check(target)
-            if target_host != host:  # credentials never follow to another host
-                sent = {k: v for k, v in sent.items() if k.lower() != "authorization"}
+            if _is_loopback(target_host) and not _is_loopback(host):
+                # the model servers are on the allowlist for direct calls only
+                raise HostNotAllowedError(
+                    f"{target_host}: a redirect from {host} to a local address is refused"
+                )
+            if target_host != host:  # credentials and cookies never follow to another host
+                sent = {k: v for k, v in sent.items() if k.lower() not in _DROPPED_HEADERS}
             current = target
 
     def _get_retrying(self, url: str, host: str, headers: Mapping[str, str]) -> Response:
@@ -427,7 +546,9 @@ class HttpClient:
         pacer = self._pacer(host)
         pacer.acquire(self.clock)
         try:
-            r = self._http(_is_loopback(host)).request(method, url, headers=sent, content=content)
+            r = self._http().request(
+                method, httpx.URL(url), headers=sent, content=content, timeout=_timeout_for(host)
+            )
         finally:
             pacer.release()
         return Response(url=url, status=r.status_code, headers=r.headers, body=r.content)
@@ -450,27 +571,27 @@ class HttpClient:
                 self._pacers[group] = pacer
             return pacer
 
-    def _http(self, loopback: bool) -> httpx.Client:
-        # the model servers are reached directly, never through a proxy from the environment
-        key = loopback and self._transport is None
+    def _http(self) -> httpx.Client:
+        # never a proxy or credentials from the environment (HTTPS_PROXY, ALL_PROXY, ~/.netrc):
+        # they'd send requests to hosts off the allowlist (SRC-01)
         with self._clients_lock:
-            client = self._clients.get(key)
-            if client is None:
-                client = httpx.Client(
+            if self._client is None:
+                self._client = httpx.Client(
                     transport=self._transport,
                     follow_redirects=False,
                     timeout=TIMEOUT_S,
-                    trust_env=not key,
+                    trust_env=False,
                 )
-                self._clients[key] = client
-            return client
+            return self._client
 
     def _header_secrets(self, headers: Mapping[str, str] | None) -> list[str]:
         out = []
         for name, value in (headers or {}).items():
             if name.lower() in _DROPPED_HEADERS and value:
                 out.append(value)
-                out.extend(p for p in value.split() if len(p) >= 8)
+                # "Bearer <token>", "a=1; session=<token>": each long piece, and a cookie's value
+                for piece in re.split(r"[\s;,]+", value):
+                    out.extend(p for p in (piece, piece.partition("=")[2]) if len(p) >= 8)
         return out
 
     def _cached(self, url: str, lifetime: float) -> Response | None:
@@ -485,10 +606,11 @@ class HttpClient:
             return None
         return _from_doc(doc)
 
-    def _store(self, path: Path, url: str, resp: Response, *, fetched: bool) -> None:
-        doc = _to_doc(url, resp, self._secrets)
-        if fetched:
-            doc["fetched_at"] = self.clock.time()
+    def _store(self, path: Path, url: str, resp: Response, secrets: list[str]) -> None:
+        """A cache entry: the answer with the secrets file's and the caller's header secrets
+        masked, as record mode masks them (R2-14)."""
+        doc = _to_doc(url, resp, secrets)
+        doc["fetched_at"] = self.clock.time()
         _write_json(path, doc)
 
     def _replayed(self, url: str) -> Response:

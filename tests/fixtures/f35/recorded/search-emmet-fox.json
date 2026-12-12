@@ -1,0 +1,40 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&search=Emmet+Fox&language=en&type=item&limit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "searchinfo": {
+   "search": "Emmet Fox"
+  },
+  "search": [
+   {
+    "id": "Q9900003509",
+    "title": "Q9900003509",
+    "pageid": 880509,
+    "concepturi": "http://www.wikidata.org/entity/Q9900003509",
+    "repository": "wikidata",
+    "url": "//www.wikidata.org/wiki/Q9900003509",
+    "display": {
+     "label": {
+      "value": "Emmet Fox",
+      "language": "en"
+     },
+     "description": {
+      "value": "Irish-born New Thought minister (1886-1951)",
+      "language": "en"
+     }
+    },
+    "label": "Emmet Fox",
+    "description": "Irish-born New Thought minister (1886-1951)",
+    "match": {
+     "type": "label",
+     "language": "en",
+     "text": "Emmet Fox"
+    }
+   }
+  ],
+  "success": 1
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Charles Fillmore&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990002001/",
+    "url": "https://www.loc.gov/item/9990002001/",
+    "title": "Charles Fillmore, seated",
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990002002/",
+    "url": "https://www.loc.gov/item/9990002002/",
+    "title": "Charles Fillmore, standing",
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   },
+   {
+    "id": "http://www.loc.gov/item/9990002005/",
+    "url": "https://www.loc.gov/item/9990002005/",
+    "title": "Charles Fillmore, bust",
+    "partof": [
+     "prints and photographs division"
+    ],
+    "image_url": []
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "total": 1
+  }
+ }
+}

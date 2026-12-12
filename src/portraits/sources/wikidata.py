@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 from urllib.parse import urlencode
 
@@ -62,9 +62,13 @@ class IdCheck:
 # --- public ---------------------------------------------------------------------------------
 
 
-def fetch_person(client: Any, qid: str) -> WikidataPerson:
-    """The item with its works (P800 and items whose author, P50, it is)."""
-    return _with_works(client, _fetch_entity(client, qid))
+def fetch_person(client: Any, qid: str, include_works: bool = False) -> WikidataPerson:
+    """The item; with `include_works`, also its works (P800 and items whose author, P50, it
+    is) with their titles. Without it, `works` is empty and no works requests are made."""
+    person = _fetch_entity(client, qid)
+    if include_works:
+        return _with_works(client, person)
+    return replace(person, works=[])
 
 
 def check_id(client: Any, qid: str, teacher: TeacherLike) -> IdCheck:

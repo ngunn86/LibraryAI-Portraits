@@ -34,7 +34,7 @@ version = { attr = "portraits.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-portraits = ["**/*.sql", "**/*.md", "**/*.json"]
+portraits = ["**/*.sql", "**/*.md", "**/*.json", "**/*.onnx", "**/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

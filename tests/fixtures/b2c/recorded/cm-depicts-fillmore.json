@@ -1,0 +1,37 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=search&srsearch=haswbstatement:P180=Q9900002101&srnamespace=6&srlimit=50",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "searchinfo": {
+    "totalhits": 4
+   },
+   "search": [
+    {
+     "ns": 6,
+     "title": "File:Charles Fillmore 1920.jpg",
+     "pageid": 99200
+    },
+    {
+     "ns": 6,
+     "title": "File:Fillmore NonFree.jpg",
+     "pageid": 99201
+    },
+    {
+     "ns": 6,
+     "title": "File:Fillmore personality.jpg",
+     "pageid": 99202
+    },
+    {
+     "ns": 6,
+     "title": "File:Fillmore clean.jpg",
+     "pageid": 99203
+    }
+   ]
+  }
+ }
+}

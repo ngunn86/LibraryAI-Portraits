@@ -1,0 +1,54 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/images/f34im004",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "id": "f34im004",
+  "thumbnail": {
+   "locationType": {
+    "id": "iiif-image",
+    "label": "IIIF Image API",
+    "type": "LocationType"
+   },
+   "url": "https://iiif.wellcomecollection.org/image/V9934004/info.json",
+   "credit": "Wellcome Collection",
+   "license": {
+    "id": "pdm",
+    "label": "Public Domain Mark",
+    "url": "https://creativecommons.org/share-your-work/public-domain/pdm/",
+    "type": "License"
+   },
+   "accessConditions": [],
+   "type": "DigitalLocation"
+  },
+  "locations": [
+   {
+    "locationType": {
+     "id": "iiif-image",
+     "label": "IIIF Image API",
+     "type": "LocationType"
+    },
+    "url": "https://iiif.wellcomecollection.org/image/V9934004/info.json",
+    "credit": "Wellcome Collection",
+    "license": {
+     "id": "pdm",
+     "label": "Public Domain Mark",
+     "url": "https://creativecommons.org/share-your-work/public-domain/pdm/",
+     "type": "License"
+    },
+    "accessConditions": [],
+    "type": "DigitalLocation"
+   }
+  ],
+  "aspectRatio": 0.8,
+  "averageColor": "#a09080",
+  "source": {
+   "id": "f34qmb04",
+   "title": "Phineas Quimby, merchant of Lowell",
+   "type": "Work"
+  },
+  "type": "Image"
+ }
+}

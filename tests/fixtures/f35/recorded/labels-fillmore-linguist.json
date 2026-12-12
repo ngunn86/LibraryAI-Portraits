@@ -1,0 +1,22 @@
+{
+ "url": "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=Q9900003593&props=labels&languages=en|mul",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "entities": {
+   "Q9900003593": {
+    "type": "item",
+    "id": "Q9900003593",
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Frames and the Semantics of Understanding"
+     }
+    }
+   }
+  },
+  "success": 1
+ }
+}
