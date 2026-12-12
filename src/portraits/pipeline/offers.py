@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
@@ -22,6 +23,7 @@ from portraits.sources.candidates import Copy, Photograph
 __all__ = [
     "BETTER_FACE",
     "COMEBACK_REASONS",
+    "NEVER_BACK",
     "Offer",
     "better_copy_offers",
     "carried_corrections",
@@ -36,11 +38,16 @@ __all__ = [
 BETTER_FACE = 1.5
 SAME_FACE = 0.9
 COMEBACK_REASONS = ("quality", "other")  # a turn-down that a clearly better copy may undo, once
+NEVER_BACK = ("not_this_teacher", "do_not_use")
 
 _LIVE = ("waiting", "approved")
 _TIERS = {"tier1": 1, "tier2": 2}  # as F-11 reads a candidate's verdict
 _DAMAGE = {"none": 0, "light": 1, "heavy": 2}
 _BEST_KNOWN_RULE = "wikidata_p18"
+
+
+# `process_teacher`'s pre-check of one copy: its `as_dict()`, or None when the run's are used up
+PrecheckCopy = Callable[[Copy], "dict | None"]
 
 
 @dataclass(frozen=True)
@@ -170,12 +177,17 @@ def _png(image: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
-def _precheck(ctx: Any, copy: Copy, run_id: int | None) -> dict:
-    """The copy's pre-check: the one kept on its rights-log row, else a new one, kept there."""
+def _precheck(ctx: Any, copy: Copy, run_id: int | None,
+              precheck_copy: PrecheckCopy | None = None) -> dict | None:
+    """The copy's pre-check: the one kept on its rights-log row, else a new one, kept there.
+    A new one goes through `precheck_copy` when given (`process_teacher`'s, which counts it
+    toward PIP-11's 12 a run and answers None once they're used)."""
     row = ctx.db.execute("SELECT precheck FROM candidates WHERE candidate_id = ?",
                          (copy.candidate_id,)).fetchone()
     if row is not None and row[0]:
         return json.loads(row[0])
+    if precheck_copy is not None:
+        return precheck_copy(copy)
     verdict = precheck(ctx, SimpleNamespace(
         preview=_png(copy.image), teacher_id=copy.teacher_id, run_id=run_id,
         width=copy.width, height=copy.height,
@@ -223,8 +235,8 @@ def _other_copies(ctx: Any, photograph_id: str, used: set[str],
     return out
 
 
-def _clearly_better(ctx: Any, base: dict, copies: list[Copy],
-                    run_id: int | None) -> tuple[Copy, dict] | None:
+def _clearly_better(ctx: Any, base: dict, copies: list[Copy], run_id: int | None,
+                    precheck_copy: PrecheckCopy | None) -> tuple[Copy, dict] | None:
     """The best of `copies` that is clearly better than the portrait `base`'s own copy."""
     cand = _candidate(ctx.db, base["candidate_id"])
     if cand is None:
@@ -233,13 +245,15 @@ def _clearly_better(ctx: Any, base: dict, copies: list[Copy],
     base_face = _face_px(base_pre, _original_width(ctx.db, base["portrait_id"], cand))
     if not base_face:
         return None
-    base_tier = _TIERS.get(cand.get("verdict") or "", cand.get("licence_tier") or 9)
+    base_tier = _TIERS.get(cand.get("verdict") or "", cand.get("licence_tier") or 1)
     base_damage = _DAMAGE.get((base_pre or {}).get("damage"), 1)
     best: tuple[float, Copy, dict] | None = None
     for copy in copies:
         if copy.licence_tier > base_tier:
             continue
-        pre = _precheck(ctx, copy, run_id)
+        pre = _precheck(ctx, copy, run_id, precheck_copy)
+        if pre is None:
+            break  # the run's pre-checks are used up
         face = _face_px(pre, copy.width)
         if not pre.get("passed") or not face:
             continue
@@ -252,12 +266,18 @@ def _clearly_better(ctx: Any, base: dict, copies: list[Copy],
 
 
 def better_copy_offers(ctx: Any, teacher: Any, photographs: list[Photograph], *,
-                       run_id: int | None = None) -> list[Offer]:
+                       run_id: int | None = None,
+                       precheck_copy: PrecheckCopy | None = None) -> list[Offer]:
     """What a later run offers from clearly better copies (PIP-17): of an approved portrait's
     photograph (offered with `replaces`, unless the teacher has an open offer), of a waiting
     one's (`replaces_waiting`, OUT-07), and of a photograph turned down once for `quality` or
     `other` (a comeback, taking an open slot). Only decides: it may pre-check copies (kept on
-    their rights-log rows) but writes no portrait, file or change, and downloads nothing."""
+    their rights-log rows) but writes no portrait, file or change, and downloads nothing.
+
+    Turn-downs hold on a photograph that still has a live portrait too: once one of its
+    offers was turned down, it's offered again only as a turned-down photograph comes back
+    (one turn-down in all, for `quality` or `other`, and a copy clearly better than the
+    turned-down one); `not_this_teacher` and `do_not_use` end its offers for good."""
     db, tid = ctx.db, teacher.teacher_id
     rows = _portraits(db, tid)
     open_offer = any(_is_open_offer(r) for r in rows)
@@ -270,11 +290,19 @@ def better_copy_offers(ctx: Any, teacher: Any, photographs: list[Photograph], *,
     offers: list[Offer] = []
     for photograph_id, prs in by_photo.items():
         live = [r for r in prs if r["status"] in _LIVE]
+        turned = [r for r in prs if r["status"] == "turned_down"]
+        reasons = [_turn_down_reason(db, r["portrait_id"]) for r in turned]
         replaces = replaces_waiting = None
         if live:
             if len(live) != 1 or _is_open_offer(live[0]):
                 continue  # an offer is open on this photograph: the library decides first
-            base = live[0]
+            if any(why in NEVER_BACK for why in reasons):
+                continue  # not_this_teacher or do_not_use: never offered again
+            base = compare = live[0]
+            if any(r["replaces"] is not None for r in turned):
+                if len(turned) != 1 or reasons[0] not in COMEBACK_REASONS:
+                    continue  # an offer turned down: back once at most, never twice
+                compare = turned[0]  # clearly better than the copy turned down
             if base["status"] == "approved":
                 if open_offer:
                     continue
@@ -282,15 +310,15 @@ def better_copy_offers(ctx: Any, teacher: Any, photographs: list[Photograph], *,
             else:
                 replaces_waiting, kind = base["portrait_id"], "better_copy"
         else:
-            turned = [r for r in prs if r["status"] == "turned_down"]
             if len(turned) != 1 or any(r["status"] == "making" for r in prs):
                 continue  # never turned down, or already back once
-            base, kind = turned[0], "comeback"
-            if _turn_down_reason(db, base["portrait_id"]) not in COMEBACK_REASONS:
+            base = compare = turned[0]
+            kind = "comeback"
+            if reasons[0] not in COMEBACK_REASONS:
                 continue  # not_this_teacher, do_not_use (or no reason on record): never back
         used = {r["candidate_id"] for r in prs if r["candidate_id"]}
-        found = _clearly_better(ctx, base, _other_copies(ctx, photograph_id, used, gathered),
-                                run_id)
+        found = _clearly_better(ctx, compare, _other_copies(ctx, photograph_id, used, gathered),
+                                run_id, precheck_copy)
         if found is None:
             continue
         copy, pre = found
@@ -309,7 +337,8 @@ def better_copy_offers(ctx: Any, teacher: Any, photographs: list[Photograph], *,
 
 
 def full_slots_offer(ctx: Any, teacher: Any, photographs: list[Photograph], *,
-                     run_id: int | None = None) -> Offer | None:
+                     run_id: int | None = None,
+                     precheck_copy: PrecheckCopy | None = None) -> Offer | None:
     """With all slots full and no offer open: the first new photograph (best quality first)
     that PIP-16, re-run over the three and it, would choose, when the one it leaves out is
     approved and not the main portrait; offered with `replaces` set to that one. Else None.
@@ -331,7 +360,7 @@ def full_slots_offer(ctx: Any, teacher: Any, photographs: list[Photograph], *,
         pre = _loads(cand.get("precheck")) or {}
         held.append(SimpleNamespace(
             portrait=r, best_known=bool((_loads(r["best_known"]) or {}).get("value")),
-            licence_tier=_TIERS.get(cand.get("verdict") or "", cand.get("licence_tier") or 9),
+            licence_tier=_TIERS.get(cand.get("verdict") or "", cand.get("licence_tier") or 1),
             damage=pre.get("damage") or "light",
             pixels=(cand.get("width") or 0) * (cand.get("height") or 0),
             approx_date=_loads(r["approx_date"]) or {},
@@ -342,7 +371,9 @@ def full_slots_offer(ctx: Any, teacher: Any, photographs: list[Photograph], *,
         if photo.photograph_id in taken:
             continue
         for copy in photo.copies:  # the best copy; the next only after heavy damage (SRC-07)
-            pre = _precheck(ctx, copy, run_id)
+            pre = _precheck(ctx, copy, run_id, precheck_copy)
+            if pre is None:
+                break  # the run's pre-checks are used up
             if pre.get("passed"):
                 date_row = _candidate(db, copy.candidate_id) or {}
                 newcomers.append(SimpleNamespace(
