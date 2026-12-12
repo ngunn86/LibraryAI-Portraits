@@ -5,14 +5,12 @@ from __future__ import annotations
 import base64
 import binascii
 import io
-import ipaddress
 import json
 import math
 import struct
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 import jsonschema
@@ -34,6 +32,7 @@ from portraits.net.client import (
     HostNotAllowedError,
     HttpStatusError,
     NoRecordingError,
+    check_endpoint_url,
 )
 
 __all__ = [
@@ -142,17 +141,18 @@ class _Plan:
 # --- checks before sending ------------------------------------------------------------------
 
 
-def _is_loopback_url(url: str) -> bool:
-    parts = urlsplit(str(url))
-    if parts.scheme not in ("http", "https"):
-        return False
-    host = parts.hostname or ""
-    if host == "localhost":
-        return True
+def _check_endpoint(url: Any, name: str, *, loopback: bool) -> str:
+    """The endpoint setting `name`, checked by net/client.py's own URL rules (SRC-01, IN-10):
+    loopback for the local server; https on port 443 for the cloud, whose host must be
+    openrouter.ai. Returns the URL; raises ConfigError naming the setting, never the URL's
+    credentials or path (Neon R2-13)."""
     try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
+        parsed = check_endpoint_url(str(url), loopback=loopback)
+    except HostNotAllowedError as e:
+        raise ConfigError(f"{name} is refused: {e}") from None
+    if not loopback and parsed.host.lower() != CLOUD_HOST:
+        raise ConfigError(f"{name} must be https://{CLOUD_HOST}/..., not {parsed.host}")
+    return str(url)
 
 
 def _check_image(index: int, data: Any, max_px: int) -> None:
@@ -315,17 +315,16 @@ class ModelClient:
     def __init__(self, ctx: Any) -> None:
         self._ctx = ctx
         s = ctx.settings
-        endpoint = s.value("models.local.endpoint")
-        if not _is_loopback_url(endpoint):
-            raise ConfigError(f"models.local.endpoint must be on loopback, not {endpoint}")
-        self._local_url = str(endpoint).rstrip("/") + "/chat/completions"
+        endpoint = _check_endpoint(
+            s.value("models.local.endpoint"), "models.local.endpoint", loopback=True
+        )
+        self._local_url = endpoint.rstrip("/") + "/chat/completions"
         self._cloud_on = s.value("models.cloud.enabled") is True
         self._cloud_url: str | None = None
         if self._cloud_on:
-            cloud = str(s.value("models.cloud.endpoint"))
-            parts = urlsplit(cloud)
-            if parts.scheme != "https" or parts.hostname != CLOUD_HOST:
-                raise ConfigError(f"models.cloud.endpoint must be https://{CLOUD_HOST}/...")
+            cloud = _check_endpoint(
+                s.value("models.cloud.endpoint"), "models.cloud.endpoint", loopback=False
+            )
             ctx.env.require(KEY_NAME)  # ConfigError naming the variable, never its value
             self._cloud_url = cloud.rstrip("/") + "/chat/completions"
 
