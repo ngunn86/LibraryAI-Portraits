@@ -1,9 +1,10 @@
 """F-54 (Phase 2 gate), check 2: every request in every Phase 2 recording went to a host on
 SRC-01's list.
 
-"Every Phase 2 recording" is every `tests/fixtures/*/record.json` (its `urls`, and its `traps`
-when it has any) and every `tests/fixtures/*/recorded/*.json` (its `url`, and its `final_url` when
-it has one). Each URL is put to **the client's own allowlist check**: F-06's client in replay mode
+"Every Phase 2 recording" is every `tests/fixtures/<card>/record.json` (its `urls`, and its
+`traps` when it has any) and every `tests/fixtures/<card>/recorded/*.json` (its `url`, and its
+`final_url` when it has one), for the Phase 2 cards in `PHASE_2_CARDS_WITH_RECORDINGS` (ruling
+2026-12-12). Each URL is put to **the client's own allowlist check**: F-06's client in replay mode
 over an empty folder checks the host before it looks for a recording, so an allowed URL raises
 `NoRecordingError` and a refused one `HostNotAllowedError`, and nothing is sent either way. The
 hosts are also compared with SRC-01's list as the spec writes it.
@@ -76,7 +77,10 @@ def check(tmp_path):
 
 
 def test_f54_every_request_in_every_phase_2_recording_went_to_a_host_on_src_01s_list(check):
-    recordings = _recorded_urls()
+    # the Phase 2 cards' recordings only (ruling 2026-12-12): later cards record hosts that are
+    # on the allowlist only when configured (the library's host, openrouter.ai)
+    recordings = {name: urls for name, urls in _recorded_urls().items()
+                  if name.split("/", 1)[0] in PHASE_2_CARDS_WITH_RECORDINGS}
     cards = {name.split("/", 1)[0] for name in recordings}
     assert PHASE_2_CARDS_WITH_RECORDINGS <= cards, "a card's recordings weren't found"
     total = sum(len(urls) for urls in recordings.values())
