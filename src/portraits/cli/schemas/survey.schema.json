@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "survey.schema.json",
+  "title": "portraits survey --json: result",
+  "description": "What every registered source would find for each teacher (F-38, SRC-14); stored as the survey run's report.",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "type": "integer"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "teachers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "teacher_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "found": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "teacher_id",
+          "found"
+        ]
+      }
+    },
+    "counts": {
+      "type": "object"
+    },
+    "by_source": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "no_candidate": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pairs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "run_id",
+    "sources",
+    "teachers",
+    "counts",
+    "by_source",
+    "no_candidate",
+    "pairs"
+  ]
+}

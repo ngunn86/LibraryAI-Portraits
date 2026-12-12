@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sync.schema.json",
+  "title": "portraits sync --json: result",
+  "description": "The teacher list read from authors.csv (F-31, IN-12). row_problems are the list's bad rows (IN-02); eligibility maps each teacher id to qid, lcnaf_or_years or none (IN-04).",
+  "type": "object",
+  "properties": {
+    "commit": {
+      "type": "string"
+    },
+    "added": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "renamed": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "updated": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unchanged": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "left_list": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "row_problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "reason"
+        ]
+      }
+    },
+    "refused_ids": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "slug_clashes": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "enrich_failures": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "commit",
+    "added",
+    "renamed",
+    "updated",
+    "unchanged",
+    "left_list",
+    "row_problems",
+    "refused_ids",
+    "slug_clashes",
+    "eligibility"
+  ]
+}

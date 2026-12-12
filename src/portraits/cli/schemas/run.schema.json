@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "run.schema.json",
+  "title": "portraits run --json: result",
+  "description": "One of three forms (F-25): a run's report (OUT-06); with --dry-run, the plan and its estimates; with --nightly, the night's steps and the run's report (null when the run step didn't report).",
+  "$defs": {
+    "report": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "integer"
+        },
+        "started": {
+          "type": "string"
+        },
+        "ended": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "teachers_done": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "portraits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "spend_usd": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "per_teacher": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "total"
+          ]
+        },
+        "worker_seconds": {
+          "type": "number"
+        },
+        "set_aside": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "outbox_applied": {
+          "type": "array"
+        },
+        "requests_refused": {
+          "type": "array"
+        },
+        "packages": {
+          "type": "array"
+        },
+        "paused": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "row_problems": {
+          "type": "array"
+        },
+        "suggestions": {
+          "type": "array"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": [
+              "object",
+              "string"
+            ]
+          }
+        },
+        "stopped_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "started",
+        "ended",
+        "teachers_done",
+        "portraits",
+        "spend_usd",
+        "worker_seconds",
+        "set_aside",
+        "skipped",
+        "outbox_applied",
+        "requests_refused",
+        "packages",
+        "row_problems",
+        "suggestions",
+        "errors",
+        "stopped_by"
+      ]
+    }
+  },
+  "type": "object",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/report"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "teachers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "estimated_cloud_usd": {
+          "type": "number"
+        },
+        "estimated_worker_minutes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "teachers",
+        "estimated_cloud_usd",
+        "estimated_worker_minutes"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/report"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "steps",
+        "report"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "poll.schema.json",
+  "title": "portraits poll --json: result",
+  "description": "The library's decisions and requests applied (F-45, OUT-16). A poll that stops (no key, key refused, library unreachable) answers ok false with that code instead.",
+  "type": "object",
+  "properties": {
+    "applied": {
+      "type": "integer"
+    },
+    "duplicates": {
+      "type": "integer"
+    },
+    "conflicts": {
+      "type": "integer"
+    },
+    "invalid": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ]
+      }
+    },
+    "cursor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "settled": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "kind",
+          "outcome"
+        ]
+      }
+    }
+  },
+  "required": [
+    "applied",
+    "duplicates",
+    "conflicts",
+    "invalid",
+    "cursor",
+    "error"
+  ]
+}
