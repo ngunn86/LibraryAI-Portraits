@@ -100,9 +100,14 @@ def _enhance_summary(items: list[dict]) -> dict:
             "cloud_only_passes": cloud_only, "verdict": verdict}
 
 
-def _summaries(found: dict[str, list[dict]]) -> dict:
+def _summaries(found: dict[str, list[dict]], *, stopped: bool = False) -> dict:
+    """Every step's summary; a stopped run's verdicts are None, as the trial withholds its
+    winner: partial data decides nothing."""
     out = {step: _check_summary(found.get(step, [])) for step in CHECKS}
     out["enhance"] = _enhance_summary(found.get("enhance", []))
+    if stopped:
+        for summary in out.values():
+            summary["verdict"] = None
     return out
 
 
@@ -287,7 +292,7 @@ def run_side_by_side(ctx: Any, opts: TrialOptions) -> SideBySideResult:
         except STOPS as e:
             stopped = stop_name(e)
             ctx.log.warning("side-by-side %s stopped: %s", trial_run_id, e)
-        steps = _summaries(sbs.found)
+        steps = _summaries(sbs.found, stopped=stopped is not None)
         used = ledger_since(ctx.db, mark)
         result = {"kind": KIND, "trial_run_id": trial_run_id, "stopped_by": stopped,
                   "compared": True, "reason": None, "steps": steps,
