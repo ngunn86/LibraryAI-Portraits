@@ -194,7 +194,8 @@ def test_f48_a_better_copy_of_a_waiting_portraits_original_replaces_it_the_old_o
     gone = h.row(world, old)
     assert gone["status"] == "replaced"
     assert gone["replaced_by"] == fresh["portrait_id"]
-    assert h.portrait_files(world, old) == old_files  # keeps its files, unchanged
+    kept = {k: v for k, v in h.portrait_files(world, old).items() if k != "record.json"}
+    assert kept == {k: v for k, v in old_files.items() if k != "record.json"}  # unchanged
     record = world.record(old)
     assert record["status"] == "replaced"
     assert record["replaced_by"] == fresh["portrait_id"]
