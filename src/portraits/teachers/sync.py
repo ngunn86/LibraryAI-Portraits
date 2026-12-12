@@ -134,8 +134,10 @@ def sync_teachers(
                 else:
                     report.unchanged.append(teacher_id)
 
-            if not needs_enrichment(values):
+            if not needs_enrichment(values) or refused:
                 # Neon 2.6: the list now gives what a suggestion offered; it's no longer waiting.
+                # Neon R2-16: a refused list id isn't enriched again, so an earlier suggestion
+                # would go stale; it's cleared until the owner fixes the list.
                 conn.execute("UPDATE teachers SET suggestion = NULL WHERE teacher_id = ?",
                              (teacher_id,))
             if refused:
