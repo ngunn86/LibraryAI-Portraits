@@ -112,3 +112,95 @@ def test_f25_the_plain_words_report_names_what_stopped_the_run():
     text = report_text(report.to_dict())
     assert "worker card was used up" in text
     assert ALICE in text and "did not answer" in text
+
+
+def _swallowed_budget(ctx, teacher_id):
+    """The chain's own time-budget check (not a model call), caught as F-23 catches it."""
+    from portraits.models.ledger import TimeBudgetReached, record_time
+
+    limit = ctx.settings.value("worker_card.max_minutes_per_night") * 60
+    record_time(ctx.db, run_id=ctx.run_id, teacher_id=teacher_id, step="chain.upscale",
+                backend="local", model="realesrgan", seconds=limit + 1, at=ctx.clock.now())
+    try:
+        raise TimeBudgetReached("the worker card's time is used; the chain was not run")
+    except TimeBudgetReached:
+        return
+
+
+def test_f25_a_time_budget_swallowed_outside_a_model_call_requeues_the_teacher(
+    tmp_path, monkeypatch, capsys
+):
+    world = h.make_world(tmp_path, monkeypatch)
+    h.add_teachers(world.ctx.db)
+    fake = h.install_teacher(monkeypatch, h.FakeTeacher({ALICE: [_swallowed_budget]}))
+
+    code, answer = h.run_cli(world, capsys, "--teachers", f"{ALICE},{BERTRAM}")
+
+    assert code == 0, answer
+    assert answer["result"]["stopped_by"] == "time_budget"
+    assert answer["result"]["teachers_done"] == []
+    assert [c[0] for c in fake.calls] == [ALICE]
+    status = {j["params"]["teacher_id"]: j["status"] for j in h.jobs(world.ctx.db)}
+    assert status == {ALICE: "queued", BERTRAM: "queued"}
+
+
+def test_f25_a_teacher_that_says_it_finished_is_done_even_when_the_budget_is_then_used(
+    tmp_path, monkeypatch, capsys
+):
+    from types import SimpleNamespace
+
+    world = h.make_world(tmp_path, monkeypatch)
+    h.add_teachers(world.ctx.db)
+
+    def finished(ctx, teacher_id, **kw):
+        _swallowed_budget(ctx, teacher_id)
+        return SimpleNamespace(teacher_id=teacher_id, stopped_by=None, stop_detail=None)
+
+    monkeypatch.setattr(sys.modules["portraits.pipeline.jobs.teacher"], "process_teacher",
+                        finished)
+    code, answer = h.run_cli(world, capsys, "--teachers", f"{ALICE},{BERTRAM}")
+
+    assert code == 0, answer
+    assert answer["result"]["stopped_by"] == "time_budget"
+    assert answer["result"]["teachers_done"] == [ALICE]
+    status = {j["params"]["teacher_id"]: j["status"] for j in h.jobs(world.ctx.db)}
+    assert status == {ALICE: "done", BERTRAM: "queued"}
+
+
+def test_f25_a_pause_for_a_call_is_in_the_report(tmp_path, monkeypatch, capsys):
+    world = h.make_world(tmp_path, monkeypatch)
+    h.add_teachers(world.ctx.db)
+    world.call_on.write_text("", encoding="utf-8")
+
+    def call_ends(clock):
+        if clock.slept >= 120:
+            world.call_on.unlink(missing_ok=True)
+
+    world.clock.hooks.append(call_ends)
+    h.install_teacher(monkeypatch, h.FakeTeacher())
+
+    code, answer = h.run_cli(world, capsys, "--teachers", ALICE)
+
+    assert code == 0, answer
+    paused = answer["result"]["paused"]
+    assert len(paused) == 1 and paused[0]["seconds"] >= 120 and "call" in paused[0]["reason"]
+
+
+def test_f25_the_chains_card_check_runs_the_runs_checkpoint_first():
+    from types import SimpleNamespace
+
+    import pytest
+
+    from portraits.pipeline.run import RunStopped
+    from portraits.restore.route import _Run
+
+    class Models:
+        def checkpoint(self):
+            raise RunStopped("stop", "the run stops: stop")
+
+    fake_run = SimpleNamespace(ctx=SimpleNamespace(models=Models()),
+                               original=SimpleNamespace(run_id=None))
+    with pytest.raises(RunStopped):
+        _Run.need_card(fake_run, "the local chain")
+    fake_run.ctx.models = SimpleNamespace()  # no checkpoint: nothing to do without a run
+    _Run.need_card(fake_run, "the local chain")
