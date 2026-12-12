@@ -10,3 +10,4 @@
 - 2026-12-10 · F-56 · The scratch clean-up's tuned constants (`_SCRATCH_CONTRAST`, `_CALM_STD`, `_ALONE_SHARE`) live in `restore/chain.py`, not settings.
 - 2026-12-10 · F-56 · The upscaler and BiRefNet get the descreened grey region as three channels, not colour; check on real colour originals in F-27/F-60.
 - 2026-12-10 · F-21/F-39 · The targets and YuNet are found from the checkout (`parents[3]`), so the workstation install must be editable (`pip install -e`).
+- 2026-12-12 · R2 C3 · `decode_image` reads JPEG, PNG, TIFF, WebP, GIF and JPEG 2000 (LoC's masters are often JP2). `crop_transform` and `working_region` raise `ValueError` for degenerate geometry; Phase 5 treats it as an unusable photograph. Resizes keep `fx`/`fy` and clamp a side to 1 px only when it would round to 0 (an explicit size shifts SIFT points).

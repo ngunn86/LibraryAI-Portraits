@@ -1116,6 +1116,7 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 - Owner input: none
 - Owns: `src/portraits/pipeline/run.py`, `src/portraits/pipeline/nightly.py`, `src/portraits/pipeline/turns.py`, `src/portraits/pipeline/jobs/__init__.py`, `src/portraits/pipeline/jobs/teacher.py`, `src/portraits/cli/commands/run.py`
 - Reads: `brain/spec/requirements.md` RUN-02, RUN-03, RUN-04, RUN-08, RUN-13, RUN-15, RUN-16, OUT-06; `AI-Workstation/plan/library-pipeline-in-hermes.md` (rules it keeps); `brain/decisions.md` D-53, D-59, D-75
+- Rulings: 2026-12-12 (Neon's round 2): `make_copy` lets `CapReached` out, as it does `TimeBudgetReached`: the run stops cleanly at a `night`, `month` or `first_pass` cap and skips only the teacher at `teacher_run`, never setting the photograph aside for it. A photograph that can't be used raises `ValueError` from `crop_transform` or `working_region`, `ImageTooLargeError`, or Pillow's `OSError`: the teacher job treats those as an unusable photograph and goes on, without a broad `except ValueError` that would hide bugs (a small `UnusablePhoto(ValueError)` subclass is the clean way). The run sets `runs.started` when it inserts the run (the night caps find their window from it).
 - Checks:
   - blocking: F-25 on a fake clock, a teacher searched 10 days ago isn't queued, and one searched 35 days ago is
   - blocking: F-25 a full teacher is queued monthly, and only new candidates are looked at; with `research_full_teachers` off, it isn't queued
