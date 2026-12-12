@@ -96,8 +96,10 @@ def _get(entry: Any, name: str) -> Any:
 
 
 def choose_winner(scores: Sequence[Any]) -> Winner | None:
-    """The best total; within 5% of it, the cheaper (local routes free), then less worker-card
-    time, then the higher total. None when no total is above 0."""
+    """The best total; within 5% of it, the cheaper (local routes free), a local route before a
+    cloud one at equal cost (D-79: a resumed trial's cached cloud calls book nothing), then less
+    worker-card time, then the higher total. Between one route's blended and no-blend results
+    (the same copy, so the same cost), the higher total. None when no total is above 0."""
     entries = [
         Winner(str(_get(s, "route")), float(_get(s, "blend")), float(_get(s, "total_score")),
                float(_get(s, "cost_usd")), float(_get(s, "worker_seconds")))
@@ -112,7 +114,13 @@ def choose_winner(scores: Sequence[Any]) -> Winner | None:
     def cost(e: Winner) -> float:
         return 0.0 if e.route in LOCAL_ROUTES else e.cost_usd
 
-    return min(close, key=lambda e: (cost(e), e.worker_seconds, -e.total_score))
+    per_route: dict[str, Winner] = {}
+    for e in close:  # each route's best: cheaper, then the higher total
+        kept = per_route.get(e.route)
+        if kept is None or (cost(e), -e.total_score) < (cost(kept), -kept.total_score):
+            per_route[e.route] = e
+    return min(per_route.values(), key=lambda e: (
+        e.route not in LOCAL_ROUTES, cost(e), e.worker_seconds, -e.total_score))
 
 
 # --- shared with the side-by-side -----------------------------------------------------------
