@@ -14,6 +14,7 @@
 - 2026-12-09: first version (D-74..D-79).
 - 2026-12-09, same round: package folders are `<portrait_id>-v<N>`; no `keys-free` command, exit codes added; the shared model service is `vision-model.service`; shipping by the existing `library-ship` account (no `portraits-ship.service`; Q-30); the trial board is JSON and images, no HTML page; the model files are those already on the box, to verify; `/etc/portraits/local.toml` for local settings.
 - 2026-12-09, 23:10: the owner confirmed Python 3.13+ (D-81), shipping by `library-ship` (D-80) and one shared `vision-model.service` (D-82); D-78 and D-79 are fixed.
+- 2026-12-12, Phase 5 (F-59): §6's request list now points at the tool's `app-calls.json` (three stops, poll as a unit, `ship`, read-only `run --dry-run`, the options of run, survey and trial; the schedule switch is on/off only), and the status fields at `status.schema.json`; the timer state and the shipped record are read by the app, not the tool. **To settle with you:** where `library-ship` records what it shipped — §7 says `/var/log/library-ship/portraits.log`, the tool's notes say `Shipping/` under the archive.
 - 2026-12-12, Neon's round 2 (R2-17): the host list in §3 drops `query.wikidata.org` (never used, SRC-06b) and adds bare `loc.gov` (LoC's redirects), matching the tool's `SOURCE_HOSTS`.
 - 2026-12-10, after Neon's audit: `thumb.wikimedia.org` joins the tool's host list (§3); model files must have their SHA-256 in the local settings, and the CPU threads setting is `restore.cpu_threads` (§5); YuNet and the example portraits are packaged with the tool.
 
@@ -112,15 +113,18 @@ These units are written by your planning, never by one of our cards; our cards o
 
 **It copies the library section's design** (`plan/library-pipeline-in-hermes.md`). **Confirmed** pattern.
 - **The connection:** the app's account (`hermes-app`) asks a small root-owned helper over a socket only it can open (the `ws-control` pattern). Hermes can't reach it. The helper accepts a fixed list of requests and nothing else:
-  - `portraits start run [teachers|count] [until]`, `portraits start survey`, `portraits start trial`, `portraits stop`;
-  - `portraits sync`, `portraits deliver`, `portraits poll`, `portraits status`, `portraits doctor` (short: run as `portraits` with `--json`);
-  - `portraits schedule on|off|<time>`.
+  - **The exact list is the tool's own `src/portraits/cli/schemas/app-calls.json`** (built in Phase 5, F-59), with each call's argv, unit, account, whether it's an owner tap, and the JSON schema of its answer; `docs/nexus-ai-interface.md` explains it in plain words. In short:
+    - start a unit: `run` (`--teachers`, `--limit`, `--max-usd`, `--until`), `survey` (`--teacher`), `trial` (`--side-by-side`, `--examples`, `--count`) and `poll` (`portraits-poll.service`);
+    - stop a unit: one stop each for the run, the trial and the survey;
+    - run directly as `portraits` with `--json`: `sync`, `deliver`, `status`, `doctor` (`--network` optional) and the read-only `run --dry-run`;
+    - `ship` (runs `library-ship`, D-80) and the schedule switch, on or off (no call changes its time);
+  - Exit codes: 0 ok, 1 error, 2 usage, 75 busy (another run holds the lock, or no turn on the worker card).
   Extending the library's helper with these, or a twin helper: your choice.
 - **Reading:** the app's account gets read-only access to `/archive/portraits/` through a group or an ACL, to show previews and the trial board. Public-domain material, so not private content.
 - **Hermes reads, never acts:** Hermes may see the status (proposed: a code-made line in the daily brief, or a read-only status in a family), but never starts, delivers or spends. Those are the owner's taps (rule 5; "a tool that stops work belongs with them" applies to Stop too). No tool for Hermes is needed at first; nothing is added to the always-on text.
 
 **What the section shows** (built by your planning, against F-59's JSON answers and our fixture answers):
-- **Status:** running or not, the teacher in progress, portraits made tonight; the last run's top lines (made, held, refused, packages waiting and shipped, decisions applied); cloud dollars spent, if any; whether the worker card is in use by portraits; whether the nightly timer is on, and its time.
+- **Status:** from `portraits status --json` (its schema in `src/portraits/cli/schemas/status.schema.json`): running or not, the last run, cloud spend, the worker card, packages, versions, and the "waiting" lists. **What the tool can't see, the app reads itself:** whether the nightly timer is on and its next run (from systemd), and what has been shipped (`library-ship`'s record; until its format is settled, the tool's `not_shipped` count is every package). The cloud switch is a settings change made with Claude, not a button.
 - **Buttons:** Sync, Survey, Run (teachers or a count, an end time), Trial, Deliver, Poll now, Stop, and the schedule switch.
 - **Waiting for you** (joins the app's one "Waiting for you"): teachers to identify (the tool's suggested ids and dates, with a copy-ready line for `authors.csv`), held originals, anything stuck, a trial or side-by-side board to look at.
 - **The trial board** (TRI-05) and the side-by-side boards (F-60): the tool writes JSON plus images under `/archive/portraits/trial/<trial_run_id>/` (`board.json`, `result.json`, the images); the app draws them. No HTML page. One row per original, each contender side by side with its no-blend version, scores, cost and the winner marked. **Portraits on a dark ground,** since the white versions vanish on white; dark mode as everywhere on the box; laid out for the phone. The owner's veto is a word in chat with Claude, not a button.
