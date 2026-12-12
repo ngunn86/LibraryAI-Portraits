@@ -1,0 +1,24 @@
+{
+ "url": "https://library.f22.test/api/v2/portraits/outbox?after=000042&limit=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "contract": "nexus portraits outbox 1",
+  "items": [
+   {
+    "id": "lib-f22-000043",
+    "cursor": "000043",
+    "at": "2026-12-21T09:02:11Z",
+    "kind": "approve",
+    "teacher_id": "f22-held-teacher",
+    "portrait_id": "f22-held-teacher-1",
+    "package": "f22-held-teacher-1-v1",
+    "by": "admin-1"
+   }
+  ],
+  "next_cursor": "000043",
+  "more": true
+ }
+}

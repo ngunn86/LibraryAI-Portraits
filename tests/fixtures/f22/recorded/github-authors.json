@@ -1,0 +1,15 @@
+{
+ "url": "https://api.github.com/repos/ngunn86/library-pipeline/contents/collection/authors.csv",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "type": "file",
+  "name": "authors.csv",
+  "path": "collection/authors.csv",
+  "encoding": "base64",
+  "content": "bmFtZSxhbGlhc2VzLGRhdGVzLGNvdW50cnksc3RyZWFtLHRpZXIsc3RhdHVzLHNjb3JlLGNpdGVkX2luLGtleV93b3Jrcyxub3Rlcyx3aWtpZGF0YV9xaWQsbGNuYWZfaWQKQ2hhcmxlcyBGaWxsbW9yZSwsMTg1NC0xOTQ4LFVTLE5ldyBUaG91Z2h0LDEsYWN0aXZlLDMwLCwsLFE5OTAwMDAyMjAxLG44MDAwMjIwMQo=",
+  "sha": "f22f22f22f22f22f22f22f22f22f22f22f22f22f"
+ }
+}

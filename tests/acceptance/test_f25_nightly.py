@@ -110,7 +110,7 @@ def test_f25_the_nightly_copy_keeps_the_last_14(tmp_path, monkeypatch, capsys):
     old = [date(2026, 11, d) for d in range(10, 25)]  # 15 older copies
     for day in old:
         (system / f"portraits-{day.isoformat()}.db").write_bytes(b"an older copy")
-    (system / "rights-log.csv").write_text("kept\n", encoding="utf-8")
+    (system / "notes.txt").write_text("kept\n", encoding="utf-8")
     h.install_teacher(monkeypatch, h.FakeTeacher())
 
     code, answer = h.run_cli(world, capsys, "--nightly")
@@ -119,7 +119,7 @@ def test_f25_the_nightly_copy_keeps_the_last_14(tmp_path, monkeypatch, capsys):
     expected = [f"portraits-{d.isoformat()}.db" for d in old[-13:]]
     expected.append(f"portraits-{h.T0.date().isoformat()}.db")
     assert _copies(world) == sorted(expected)
-    assert (system / "rights-log.csv").read_text(encoding="utf-8") == "kept\n"
+    assert (system / "notes.txt").read_text(encoding="utf-8") == "kept\n"
     copy = sqlite3.connect(system / f"portraits-{h.T0.date().isoformat()}.db")
     try:
         assert _rows(copy, "teachers") == _rows(world.ctx.db, "teachers")
