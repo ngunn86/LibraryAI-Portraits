@@ -6,7 +6,9 @@ import base64
 import hashlib
 import ipaddress
 import json
+import os
 import re
+import tempfile
 import threading
 import time
 from collections.abc import Mapping
@@ -141,12 +143,15 @@ def _url_key(url: str) -> str:
 
 
 def _is_loopback(host: str) -> bool:
+    """A loopback address, or one that reaches this machine (`localhost.`, `0.0.0.0`)."""
+    host = host.lower().rstrip(".")
     if host == "localhost":
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
+        address = ipaddress.ip_address(host)
     except ValueError:
         return False
+    return address.is_loopback or address.is_unspecified
 
 
 def _host_port(url: str) -> tuple[str, int, str]:
@@ -159,6 +164,50 @@ def _host_port(url: str) -> tuple[str, int, str]:
     if port is None:
         port = 443 if parts.scheme.lower() == "https" else 80
     return host, port, parts.scheme.lower()
+
+
+def _parse_url(url: str) -> httpx.URL:
+    """httpx's own reading of a URL (the parser that sends it), refusing anything parsers might
+    read differently: a backslash or a control character, a scheme other than http or https, no
+    host, a user name or password, a port outside 1-65535. Raises HostNotAllowedError, whose
+    message never shows the URL's credentials or path."""
+    raw = str(url)
+    if "\\" in raw or any(c < " " or c == "\x7f" for c in raw):
+        raise HostNotAllowedError("a URL with a backslash or a control character is refused")
+    try:
+        parsed = httpx.URL(raw)
+    except (httpx.InvalidURL, ValueError, TypeError):
+        raise HostNotAllowedError("not a valid URL (a malformed host or port?)") from None
+    host = parsed.host.lower()
+    if parsed.scheme.lower() not in ("http", "https") or not host:
+        raise HostNotAllowedError(f"{host or 'a URL'}: only http and https URLs with a host")
+    if parsed.userinfo:
+        raise HostNotAllowedError(f"{host}: a URL carrying credentials is refused")
+    if parsed.port is not None and not 1 <= parsed.port <= 65535:
+        raise HostNotAllowedError(f"{host}: port {parsed.port} is out of range (1-65535)")
+    return parsed
+
+
+def check_endpoint_url(url: str, *, loopback: bool) -> httpx.URL:
+    """The start-up check of an endpoint setting (config.py, models/client.py), by the rules
+    the client applies when it sends (SRC-01, IN-10).
+
+    `loopback=True` (a local model server): the host is a loopback address, http or https, any
+    valid port. `loopback=False` (an outside host): https on port 443, never a loopback
+    address. Returns httpx's reading of the URL; raises HostNotAllowedError otherwise."""
+    parsed = _parse_url(url)
+    host = parsed.host.lower()
+    if loopback:
+        if not _is_loopback(host):
+            raise HostNotAllowedError(f"{host} is not a loopback address")
+        return parsed
+    if _is_loopback(host):
+        raise HostNotAllowedError(f"{host} is a local address, not an outside host")
+    if parsed.scheme.lower() != "https":
+        raise HostNotAllowedError(f"{host} is reached only over https")
+    if parsed.port not in (None, 443):
+        raise HostNotAllowedError(f"{host} is reached only on port 443, not {parsed.port}")
+    return parsed
 
 
 class _Allowlist:
@@ -181,21 +230,9 @@ class _Allowlist:
 
         The URL is read with httpx's own parser, the one that sends it, so the host checked is
         the host reached; anything parsers might read differently is refused outright."""
-        raw = str(url)
-        if "\\" in raw or any(c < " " or c == "\x7f" for c in raw):
-            raise HostNotAllowedError(
-                f"{raw!r}: a URL with a backslash or a control character is refused"
-            )
-        try:
-            parsed = httpx.URL(raw)
-        except (httpx.InvalidURL, ValueError, TypeError):
-            raise HostNotAllowedError(f"{raw} is not a valid URL") from None
+        parsed = _parse_url(url)
         host = parsed.host.lower()
         scheme = parsed.scheme.lower()
-        if scheme not in ("http", "https") or not host:
-            raise HostNotAllowedError(f"{host or raw}: only http and https URLs are allowed")
-        if parsed.userinfo:
-            raise HostNotAllowedError(f"{host}: a URL carrying credentials is refused")
         port = parsed.port
         if _is_loopback(host):
             if port is None:
@@ -232,11 +269,15 @@ class _Pacer:
     def acquire(self, clock: Clock) -> None:
         if self.slots is not None:
             self.slots.acquire()
-        with self.lock:
-            wait = self.next_start - clock.monotonic()
-            if wait > 0:
-                clock.sleep(wait)
-            self.next_start = clock.monotonic() + self.interval
+        try:
+            with self.lock:
+                wait = self.next_start - clock.monotonic()
+                if wait > 0:
+                    clock.sleep(wait)
+                self.next_start = clock.monotonic() + self.interval
+        except BaseException:  # an interrupted wait never keeps the slot (R2-13)
+            self.release()
+            raise
 
     def release(self) -> None:
         if self.slots is not None:
@@ -297,10 +338,18 @@ def _from_doc(doc: Mapping) -> Response:
 
 
 def _write_json(path: Path, doc: Mapping) -> None:
+    """Write whole or not at all: a temp file of its own (two fetches of one URL may write at
+    once, R2-14), renamed into place."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    text = json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def _record_name(url: str) -> str:
@@ -371,10 +420,10 @@ class HttpClient:
             if cached is not None:
                 return cached
         resp = self._get_following(url, headers)
+        secrets = self._secrets + self._header_secrets(headers)
         if lifetime > 0 and resp.ok and not _is_captcha(resp):
-            self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, fetched=True)
+            self._store(self.cache_dir / f"{_url_key(url)}.json", url, resp, secrets)
         if self.mode == "record" and not is_failed_answer(resp):
-            secrets = self._secrets + self._header_secrets(headers)
             assert self.record_dir is not None
             _write_json(self.record_dir / _record_name(url), _to_doc(url, resp, secrets))
         return resp
@@ -454,8 +503,8 @@ class HttpClient:
                 raise HostNotAllowedError(
                     f"{target_host}: a redirect from {host} to a local address is refused"
                 )
-            if target_host != host:  # credentials never follow to another host
-                sent = {k: v for k, v in sent.items() if k.lower() != "authorization"}
+            if target_host != host:  # credentials and cookies never follow to another host
+                sent = {k: v for k, v in sent.items() if k.lower() not in _DROPPED_HEADERS}
             current = target
 
     def _get_retrying(self, url: str, host: str, headers: Mapping[str, str]) -> Response:
@@ -535,7 +584,9 @@ class HttpClient:
         for name, value in (headers or {}).items():
             if name.lower() in _DROPPED_HEADERS and value:
                 out.append(value)
-                out.extend(p for p in value.split() if len(p) >= 8)
+                # "Bearer <token>", "a=1; session=<token>": each long piece, and a cookie's value
+                for piece in re.split(r"[\s;,]+", value):
+                    out.extend(p for p in (piece, piece.partition("=")[2]) if len(p) >= 8)
         return out
 
     def _cached(self, url: str, lifetime: float) -> Response | None:
@@ -550,10 +601,11 @@ class HttpClient:
             return None
         return _from_doc(doc)
 
-    def _store(self, path: Path, url: str, resp: Response, *, fetched: bool) -> None:
-        doc = _to_doc(url, resp, self._secrets)
-        if fetched:
-            doc["fetched_at"] = self.clock.time()
+    def _store(self, path: Path, url: str, resp: Response, secrets: list[str]) -> None:
+        """A cache entry: the answer with the secrets file's and the caller's header secrets
+        masked, as record mode masks them (R2-14)."""
+        doc = _to_doc(url, resp, secrets)
+        doc["fetched_at"] = self.clock.time()
         _write_json(path, doc)
 
     def _replayed(self, url: str) -> Response:
