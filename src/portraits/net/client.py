@@ -493,8 +493,8 @@ class HttpClient:
                 raise HostNotAllowedError(
                     f"{target_host}: a redirect from {host} to a local address is refused"
                 )
-            if target_host != host:  # credentials never follow to another host
-                sent = {k: v for k, v in sent.items() if k.lower() != "authorization"}
+            if target_host != host:  # credentials and cookies never follow to another host
+                sent = {k: v for k, v in sent.items() if k.lower() not in _DROPPED_HEADERS}
             current = target
 
     def _get_retrying(self, url: str, host: str, headers: Mapping[str, str]) -> Response:
