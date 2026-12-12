@@ -519,7 +519,7 @@ class _Run:
             self.tried.append(f"local_chain: the cut-out breaks PIP-19's limits ({failed})")
         refused: list[CopyOutcome] = []
         makers = {"edit_fallback": self.edit_fallback, "cloud_edit": self.cloud_edit}
-        for name in _next_routes(opts):
+        for name in _next_routes(opts, s):
             out = makers[name]()
             if out is None:
                 continue
@@ -562,11 +562,15 @@ def _previous(opts: CopyOptions) -> str | None:
     return opts.previous_route if opts.attempt >= 1 else None
 
 
-def _next_routes(opts: CopyOptions) -> tuple[str, ...]:
+def _next_routes(opts: CopyOptions, settings) -> tuple[str, ...]:
     """The generative routes still open, in order: a remake never reruns the route that made the
-    failed draft, or one before it (PIP-10)."""
+    failed draft, or one before it (PIP-10). One exception (claude, Neon R2-15): a remake with a
+    library note after an edit-fallback draft, with the cloud off, may use the edit fallback
+    again, with the note and the attempt's own seed."""
     routes = ROUTES[1:]
     previous = _previous(opts)
+    if previous == "edit_fallback" and opts.note and not settings.value("models.cloud.enabled"):
+        return ("edit_fallback",)
     if previous in routes:
         routes = routes[routes.index(previous) + 1 :]
     return routes
@@ -583,7 +587,7 @@ def _key(
     if opts.force_route is not None:
         routes: tuple[str, ...] = (opts.force_route,)
     else:
-        routes = (("local_chain",) if opts.attempt < 1 else ()) + _next_routes(opts)
+        routes = (("local_chain",) if opts.attempt < 1 else ()) + _next_routes(opts, settings)
     # only the models of the routes these options can take (RUN-03): a route that's off is
     # left out too, since an outcome reached past a route that was off is never stored
     models = [f"cutout={_model_name(settings, 'restore.matte')}"]
