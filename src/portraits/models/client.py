@@ -16,10 +16,12 @@ from urllib.parse import urlsplit
 
 import httpx
 import jsonschema
+import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 from portraits.config import ConfigError
 from portraits.db.cache import cache_key, get_cached, put_cached
+from portraits.imaging.io import decode_image
 from portraits.models.ledger import (
     CapReached,
     TimeBudgetReached,
@@ -255,8 +257,26 @@ class _Tally:
         self.estimated = self.estimated or estimated
 
 
-def _answer_image(answer: Any) -> bytes | None:
-    """The first image of an image model's answer, as PNG bytes, or None."""
+def _clean_png(data: bytes, max_megapixels: float) -> bytes | None:
+    """`data` decoded as every image the tool reads is (`decode_image`: its formats, the size
+    limit, upright by its EXIF), any alpha composited onto white, as an opaque 8-bit RGB PNG;
+    None when it doesn't decode (Neon R2-4)."""
+    try:
+        picture = decode_image(data, max_megapixels)
+    except (OSError, ValueError, SyntaxError, EOFError, struct.error):
+        return None  # truncated, not an image, or over the limit (ImageTooLargeError)
+    rgb = picture.rgb
+    if picture.alpha is not None:
+        a = picture.alpha.astype(np.float32)[..., None] / 255
+        rgb = np.round(rgb.astype(np.float32) * a + 255 * (1 - a)).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(rgb), "RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _answer_image(answer: Any, max_megapixels: float) -> bytes | None:
+    """The first image of an image model's answer, as a clean opaque 8-bit PNG, or None when
+    there is none or it doesn't decode."""
     try:
         part = answer["choices"][0]["message"]["images"][0]
         url = part["image_url"]["url"] if isinstance(part["image_url"], dict) else part["image_url"]
@@ -268,15 +288,7 @@ def _answer_image(answer: Any) -> bytes | None:
         data = base64.b64decode(url.split(",", 1)[1], validate=True)
     except (binascii.Error, ValueError):
         return None
-    if data.startswith(_PNG_SIGNATURE):
-        return data
-    try:  # another format comes back as PNG, as later steps expect
-        with Image.open(io.BytesIO(data)) as img:
-            buf = io.BytesIO()
-            img.save(buf, format="PNG")
-            return buf.getvalue()
-    except (UnidentifiedImageError, OSError, ValueError):
-        return None
+    return _clean_png(data, max_megapixels)
 
 
 # --- the client -----------------------------------------------------------------------------
@@ -405,7 +417,7 @@ class ModelClient:
         for tries in (1, 2):
             # an image call that may already be billed is never sent again blindly
             answer = self._send(request, plan, body, tally, resend_unclear=False)
-            image = _answer_image(answer)
+            image = _answer_image(answer, float(s.value("max_decode_megapixels")))
             if image is not None:
                 put_cached(
                     self._ctx.db,
@@ -419,9 +431,11 @@ class ModelClient:
                 return ImageAnswer(
                     image, "cloud", model, tally.seconds, tally.cost, tally.estimated
                 )
-            self._ctx.log.warning("image answer for %s had no image (try %d)", request.step, tries)
+            self._ctx.log.warning(
+                "image answer for %s had no readable image (try %d)", request.step, tries
+            )
         raise ModelAnswerInvalid(
-            f"step {request.step}: {model} gave two answers without an image",
+            f"step {request.step}: {model} gave two answers without a readable image",
             _content_text(answer),
         )
 
