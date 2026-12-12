@@ -37,13 +37,16 @@ class Command:
 
 
 class CommandError(Exception):
-    """An expected failure, answered as {"ok": false, "error": {"code": code, ...}}."""
+    """An expected failure, answered as {"ok": false, "error": {"code": code, ...}}; with a
+    `result` (a failed `doctor`'s report, F-22), the answer carries it beside the error."""
 
-    def __init__(self, code: str, message: str, exit_code: int = EXIT_ERROR):
+    def __init__(self, code: str, message: str, exit_code: int = EXIT_ERROR,
+                 result: dict | None = None):
         super().__init__(message)
         self.code = code
         self.message = message
         self.exit_code = exit_code
+        self.result = result
 
 
 class NotBuilt(CommandError):
@@ -258,6 +261,8 @@ def main(
     except CommandError as e:
         answer = {"ok": False, "command": command.name,
                   "error": {"code": e.code, "message": _scrub(e.message)}}
+        if e.result is not None:
+            answer["result"] = e.result
         code = e.exit_code
     except Exception as e:  # noqa: BLE001 - every failure is answered, never a traceback
         kind = type(e).__name__
