@@ -22,7 +22,7 @@ from portraits.imaging.crop import crop_transform, working_region
 from portraits.imaging.descreen import descreen
 from portraits.imaging.io import Picture, decode_image, model_image
 from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, ModelUnavailable
-from portraits.models.ledger import CapReached, TimeBudgetReached, check_time, record_time
+from portraits.models.ledger import TimeBudgetReached, check_time, record_time
 from portraits.restore.chain import _grey, _limits_in_frame, _to_region, run_chain
 from portraits.restore.cloud_edit import ask_cloud
 from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, edit_locally
@@ -36,8 +36,10 @@ _ONNX_CHAIN_STEPS = ("upscale", "matte", "matte_original")
 # time-ledger backends (RUN-15): `local` is the worker card's time; `cpu` isn't counted against it
 CARD, CPU = "local", "cpu"
 _CPU_PROVIDER = "CPUExecutionProvider"
-# the cloud refusing or failing the request: "the cloud can't be used" for this attempt
-_CLOUD_FAILURES = (CapReached, ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
+# the cloud refusing or failing the request: "the cloud can't be used" for this attempt. A
+# spend cap (CapReached) isn't one: it propagates, as TimeBudgetReached does, so the run stops
+# cleanly (RUN-04, Neon R2-6)
+_CLOUD_FAILURES = (ModelUnavailable, ModelRequestRefused, ModelAnswerInvalid)
 
 
 @dataclass(frozen=True)
@@ -673,7 +675,8 @@ def make_copy(ctx, original, opts: CopyOptions, *, upscaler=None, matter=None) -
     `upscaler`, `matter`: F-56's adapters (built from settings when None, only if needed).
     A second call for the same original, attempt, note and previous route gives the stored
     outcome and runs nothing; an outcome reached after a route was off or unavailable isn't
-    stored.
+    stored. A spend cap (`CapReached`) or the worker card's time (`TimeBudgetReached`) stops the
+    work: it propagates, and nothing is stored.
     """
     if opts.damage not in DAMAGE:
         raise ValueError(f"damage must be one of {sorted(DAMAGE)}, not {opts.damage!r}")

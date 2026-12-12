@@ -135,8 +135,9 @@ def test_f19_only_the_clients_own_refusals_count_as_cloud_unavailable():
     from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, ModelUnavailable
     from portraits.models.ledger import CapReached
 
+    # CapReached propagates out of make_copy (ruling 2026-12-12, Neon R2-6)
+    assert not issubclass(CapReached, route._CLOUD_FAILURES)
     assert set(route._CLOUD_FAILURES) == {
-        CapReached,
         ModelUnavailable,
         ModelRequestRefused,
         ModelAnswerInvalid,
