@@ -21,10 +21,11 @@ Shapes this file fixes (F-10's locked tests, `test_f10_loc.py`, fix the rest and
   F-10's locked tests still hold: when every plain file has its size, `info.json` is not read
   (so the unsized IIIF entry must not by itself trigger the read, or win the largest-file choice
   by having no size).
-- **Ruling 2026-12-10.** `loc.py` calls `original_credit` inside `try`/`except ValueError`: an
-  LoC item whose advisory is a CC BY licence (classified tier 2, `cc_by`, with no licence link
-  from the LoC) gives a candidate with `credit` None, not an exception (B2B's `credits.py` refuses
-  a CC credit without both links). Its verdict stays F-07's.
+- **Ruling 2026-12-10, as changed on 2026-12-12 (Neon R2-10).** `loc.py` calls
+  `original_credit` inside `try`/`except ValueError`: an LoC item whose advisory is a CC BY
+  licence (classified tier 2, `cc_by`, with no licence link from the LoC) gives a candidate, not
+  an exception (B2B's `credits.py` refuses a CC credit without both links). The candidate is
+  refused, with a reason naming the credit, `credit` None and no licence fields.
 
 The responses are hand-made (`tests/fixtures/b2d/README.md`): the workspace can't reach loc.gov.
 """
