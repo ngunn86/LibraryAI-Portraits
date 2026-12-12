@@ -92,8 +92,8 @@ def _open_and_load(data: bytes, limit: float) -> Image.Image:
 
 
 def decode_image(data: bytes, max_megapixels: float | None = None) -> Picture:
-    """Decode a JPEG, PNG, TIFF, WebP, GIF or JPEG 2000 to 8-bit sRGB, upright, refusing one over the size limit
-    first."""
+    """Decode a JPEG, PNG, TIFF, WebP, GIF or JPEG 2000 to 8-bit sRGB, upright, refusing one over
+    the size limit first."""
     if max_megapixels is None:
         max_megapixels = SETTINGS.value("max_decode_megapixels")
     limit = float(max_megapixels)
