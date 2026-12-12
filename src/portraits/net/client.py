@@ -141,12 +141,15 @@ def _url_key(url: str) -> str:
 
 
 def _is_loopback(host: str) -> bool:
+    """A loopback address, or one that reaches this machine (`localhost.`, `0.0.0.0`)."""
+    host = host.lower().rstrip(".")
     if host == "localhost":
         return True
     try:
-        return ipaddress.ip_address(host).is_loopback
+        address = ipaddress.ip_address(host)
     except ValueError:
         return False
+    return address.is_loopback or address.is_unspecified
 
 
 def _host_port(url: str) -> tuple[str, int, str]:
@@ -159,6 +162,50 @@ def _host_port(url: str) -> tuple[str, int, str]:
     if port is None:
         port = 443 if parts.scheme.lower() == "https" else 80
     return host, port, parts.scheme.lower()
+
+
+def _parse_url(url: str) -> httpx.URL:
+    """httpx's own reading of a URL (the parser that sends it), refusing anything parsers might
+    read differently: a backslash or a control character, a scheme other than http or https, no
+    host, a user name or password, a port outside 1-65535. Raises HostNotAllowedError, whose
+    message never shows the URL's credentials or path."""
+    raw = str(url)
+    if "\\" in raw or any(c < " " or c == "\x7f" for c in raw):
+        raise HostNotAllowedError("a URL with a backslash or a control character is refused")
+    try:
+        parsed = httpx.URL(raw)
+    except (httpx.InvalidURL, ValueError, TypeError):
+        raise HostNotAllowedError("not a valid URL (a malformed host or port?)") from None
+    host = parsed.host.lower()
+    if parsed.scheme.lower() not in ("http", "https") or not host:
+        raise HostNotAllowedError(f"{host or 'a URL'}: only http and https URLs with a host")
+    if parsed.userinfo:
+        raise HostNotAllowedError(f"{host}: a URL carrying a user name or password is refused")
+    if parsed.port is not None and not 1 <= parsed.port <= 65535:
+        raise HostNotAllowedError(f"{host}: port {parsed.port} is out of range (1-65535)")
+    return parsed
+
+
+def check_endpoint_url(url: str, *, loopback: bool) -> httpx.URL:
+    """The start-up check of an endpoint setting (config.py, models/client.py), by the rules
+    the client applies when it sends (SRC-01, IN-10).
+
+    `loopback=True` (a local model server): the host is a loopback address, http or https, any
+    valid port. `loopback=False` (an outside host): https on port 443, never a loopback
+    address. Returns httpx's reading of the URL; raises HostNotAllowedError otherwise."""
+    parsed = _parse_url(url)
+    host = parsed.host.lower()
+    if loopback:
+        if not _is_loopback(host):
+            raise HostNotAllowedError(f"{host} is not a loopback address")
+        return parsed
+    if _is_loopback(host):
+        raise HostNotAllowedError(f"{host} is a local address, not an outside host")
+    if parsed.scheme.lower() != "https":
+        raise HostNotAllowedError(f"{host} is reached only over https")
+    if parsed.port not in (None, 443):
+        raise HostNotAllowedError(f"{host} is reached only on port 443, not {parsed.port}")
+    return parsed
 
 
 class _Allowlist:
@@ -181,21 +228,9 @@ class _Allowlist:
 
         The URL is read with httpx's own parser, the one that sends it, so the host checked is
         the host reached; anything parsers might read differently is refused outright."""
-        raw = str(url)
-        if "\\" in raw or any(c < " " or c == "\x7f" for c in raw):
-            raise HostNotAllowedError(
-                f"{raw!r}: a URL with a backslash or a control character is refused"
-            )
-        try:
-            parsed = httpx.URL(raw)
-        except (httpx.InvalidURL, ValueError, TypeError):
-            raise HostNotAllowedError(f"{raw} is not a valid URL") from None
+        parsed = _parse_url(url)
         host = parsed.host.lower()
         scheme = parsed.scheme.lower()
-        if scheme not in ("http", "https") or not host:
-            raise HostNotAllowedError(f"{host or raw}: only http and https URLs are allowed")
-        if parsed.userinfo:
-            raise HostNotAllowedError(f"{host}: a URL carrying credentials is refused")
         port = parsed.port
         if _is_loopback(host):
             if port is None:

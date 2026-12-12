@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import ipaddress
 import json
 import os
 import re
@@ -15,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
-from urllib.parse import urlsplit
 
 from portraits import __version__
 
@@ -522,45 +520,20 @@ def _need(ok: bool, message: str) -> None:
         raise ConfigError(message)
 
 
-def _is_loopback_url(url: str) -> bool:
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https"):
-        return False
-    host = parts.hostname or ""
-    if host == "localhost":
-        return True
+def _check_endpoint(url: str, name: str, *, loopback: bool, host: str | None = None) -> None:
+    """SRC-01, IN-10: an endpoint setting passes net/client.py's own URL check (loopback for a
+    local model server; else https on port 443, never loopback), and is on `host` when given.
+
+    The message names the setting and shows only a host and port, never credentials or a path."""
+    # imported here: net/client.py imports this module
+    from portraits.net.client import HostNotAllowedError, check_endpoint_url
+
     try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
-def _origin(url: str) -> str:
-    """scheme://host:port only, so an error never shows credentials or a path."""
-    parts = urlsplit(url)
-    try:
-        port = f":{parts.port}" if parts.port else ""
-    except ValueError:
-        port = ""
-    return f"{parts.scheme}://{parts.hostname or ''}{port}"
-
-
-def _check_https_url(url: str, name: str, host: str | None = None) -> None:
-    """SRC-01: https, a host (exactly `host` when given), no user name or password.
-
-    The message shows only scheme, host and port, never credentials or a path."""
-    try:
-        parts = urlsplit(url)
-        hostname = parts.hostname or ""
-        has_credentials = parts.username is not None or parts.password is not None
-        shown = _origin(url)
-    except ValueError:
-        raise ConfigError(f"{name} is not a valid address") from None
-    _need(parts.scheme == "https", f"{name} must be https://, not {shown}")
-    _need(hostname != "", f"{name} has no host")
-    _need(not has_credentials, f"{name} must not hold a user name or password")
+        parsed = check_endpoint_url(url, loopback=loopback)
+    except HostNotAllowedError as e:
+        raise ConfigError(f"{name} is refused: {e}") from None
     if host is not None:
-        _need(hostname == host, f"{name} must be on {host}, not {shown}")
+        _need(parsed.host.lower() == host, f"{name} must be on {host}, not {parsed.host}")
 
 
 def _check_values(data: dict, env: Env) -> None:
@@ -578,12 +551,13 @@ def _check_values(data: dict, env: Env) -> None:
     api_name = "library.api_base"
     if env.get("LIBRARY_API_URL") == v(api_name):
         api_name += " (LIBRARY_API_URL in the secrets file)"
-    _check_https_url(v("library.api_base"), api_name)
+    _check_endpoint(v("library.api_base"), api_name, loopback=False)
     _need(v("library.poll_page_size") > 0, "library.poll_page_size must be above 0")
 
     for name in ("models.local.endpoint", "models.comfyui.endpoint"):
-        _need(_is_loopback_url(v(name)), f"{name} must be on loopback, not {_origin(v(name))}")
-    _check_https_url(v("models.cloud.endpoint"), "models.cloud.endpoint", host="openrouter.ai")
+        _check_endpoint(v(name), name, loopback=True)
+    _check_endpoint(v("models.cloud.endpoint"), "models.cloud.endpoint", loopback=False,
+                    host="openrouter.ai")
     _need(v("models.retries") >= 0, "models.retries must be 0 or more")
     for step, block in v("models.steps").items():
         _need(
