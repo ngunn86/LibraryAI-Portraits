@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from portraits.db.store import backup_db
+from portraits.delivery.package import make_packages
 from portraits.files import system_path
 from portraits.pipeline.run import (
     RunOptions,
@@ -99,6 +100,13 @@ def run_step(session: RunSession) -> dict:
             "first_pass_state": first_pass_state(db)}
 
 
+def deliver_step(session: RunSession) -> dict:
+    """Make the packages and answers waiting (OUT-15), behind `delivery.after_nightly`."""
+    if not session.ctx.settings.value("delivery.after_nightly"):
+        return {"skipped": "delivery.after_nightly is off"}
+    return dataclasses.asdict(make_packages(session.ctx))
+
+
 def backup_step(session: RunSession) -> dict:
     """Copy the database into `System/portraits-<YYYY-MM-DD>.db` (SQLite's backup API, the
     run's UTC date), keeping the 14 newest copies (RUN-16)."""
@@ -112,11 +120,12 @@ def backup_step(session: RunSession) -> dict:
     return {"copy": dest.name, "removed": removed}
 
 
-# F-58 adds `deliver` before `backup`, and F-45 `poll` after `sync`.
+# F-45 adds `poll` after `sync`.
 STEPS: list[tuple[str, Callable[[RunSession], dict | None]]] = [
     ("sync", sync_step),
     ("queue", queue_step),
     ("run", run_step),
+    ("deliver", deliver_step),
     ("backup", backup_step),
 ]
 
