@@ -234,7 +234,8 @@ def _classify_one(statement: str) -> _One:
 
     # The LoC's tier 1 phrase, followed by nothing but LoC's own pointers and notes.
     if lowered.startswith(_NKR):
-        rest = lowered[len(_NKR) :]
+        # A repeated phrase (another entry of the same record) is no restriction.
+        rest = lowered[len(_NKR) :].replace(_NKR, " ")
         reason = _refusal(_normalise(rest), rest)
         leftover = _LOC_NO_RENEWAL.sub(" ", _LOC_POINTER.sub(" ", rest))
         if not reason and not _LOC_ALLOWED_REST.fullmatch(leftover):
@@ -290,11 +291,25 @@ def classify_licence(evidence: RightsEvidence) -> LicenceVerdict:
         return LicenceVerdict("refused", None, None, None, "no rights given", raw)
 
     if evidence.source == "loc":
-        # Neon 2.3: an LoC item's advisories all apply at once; the least open one decides.
-        results = [(_classify_one(s), s) for s in raw if s.strip()]
-        if not results:
+        entries = [s for s in raw if s.strip()]
+        if not entries:
             return LicenceVerdict("refused", None, None, None, "no rights given", raw)
-        best, statement = max(results, key=lambda pair: pair[0].rank)  # max keeps the first
+        phrase = [
+            i for i, s in enumerate(entries) if _DASHES.sub("-", s.strip().lower()).startswith(_NKR)
+        ]
+        if phrase:
+            # Neon R2-2: LoC often splits one advisory over several entries (the phrase, then its
+            # pointer or no-renewal note): judge them joined, the phrase first, so only those
+            # companions may follow it. The phrase entry is the licence.
+            first = phrase[0]
+            joined = " ".join([entries[first]] + entries[:first] + entries[first + 1 :])
+            one = _classify_one(joined)
+            results = [(one, joined)]
+            best, statement = one, entries[first]
+        else:
+            # Neon 2.3: an LoC item's advisories all apply at once; the least open one decides.
+            results = [(_classify_one(s), s) for s in entries]
+            best, statement = max(results, key=lambda pair: pair[0].rank)  # max keeps the first
     else:
         # A file under several licences (Commons): the most open allowed one.
         results = [(_classify_one(s), s) for s in raw]
