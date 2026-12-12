@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from functools import cache
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
@@ -30,9 +30,29 @@ class EditFallbackUnavailable(Exception):
         super().__init__(f"edit fallback unavailable: {why}")
 
 
-@cache
+@lru_cache(maxsize=8)
+def _read(path: str, size: int, mtime_ns: int) -> bytes:
+    return Path(path).read_bytes()
+
+
+def _workflow_bytes() -> bytes:
+    """The workflow file as it is now: read again whenever its path, size or mtime changes."""
+    st = WORKFLOW.stat()
+    return _read(str(WORKFLOW), st.st_size, st.st_mtime_ns)
+
+
 def _committed() -> dict:
-    return json.loads(WORKFLOW.read_text(encoding="utf-8"))
+    return json.loads(_workflow_bytes().decode("utf-8"))
+
+
+def workflow_tag() -> str:
+    """The workflow's file name and the first 12 hex characters of its contents' SHA-256, for
+    the cache keys: an edited workflow is never served a stored copy (RUN-03, Neon R2-11)."""
+    try:
+        digest = hashlib.sha256(_workflow_bytes()).hexdigest()[:12]
+    except OSError:
+        digest = "unreadable"  # edit_locally then fails as unavailable; nothing is stored
+    return f"{WORKFLOW.name}@{digest}"
 
 
 def build_workflow(image_name: str, prompt: str, seed: int) -> dict:

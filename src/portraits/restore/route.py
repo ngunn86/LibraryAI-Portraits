@@ -25,7 +25,7 @@ from portraits.models.client import ModelAnswerInvalid, ModelRequestRefused, Mod
 from portraits.models.ledger import TimeBudgetReached, check_time, record_time
 from portraits.restore.chain import _grey, _limits_in_frame, _to_region, run_chain
 from portraits.restore.cloud_edit import ask_cloud
-from portraits.restore.edit_fallback import WORKFLOW, EditFallbackUnavailable, edit_locally
+from portraits.restore.edit_fallback import EditFallbackUnavailable, edit_locally, workflow_tag
 
 ROUTES = ("local_chain", "edit_fallback", "cloud_edit")
 DAMAGE = {"none": 0, "light": 1, "heavy": 2}
@@ -213,6 +213,7 @@ class _Run:
         self.skipped = False  # a route was off or unavailable: the outcome isn't cached
         self._prep: _Prepared | None = None
         self.version, _ = load_prompt()
+        self.workflow = workflow_tag()  # read now, so an edited workflow changes the keys
         self.matte_name = _model_name(self.settings, "restore.matte")
         self.onnx_backend = CARD if onnx_on_card(self.settings) else CPU
 
@@ -424,7 +425,7 @@ class _Run:
             self.version,
             self.opts.note or None,
             self.opts.attempt,
-            route=f"edit_fallback/{WORKFLOW.name}/seed:{seed}",
+            route=f"edit_fallback/{self.workflow}/seed:{seed}",
         )
         hit = get_cached(self.ctx.db, key)
         if hit is not None:
@@ -574,7 +575,9 @@ def _next_routes(opts: CopyOptions) -> tuple[str, ...]:
 # --- the step cache -------------------------------------------------------------------------
 
 
-def _key(original, opts: CopyOptions, version: str, settings) -> str:
+def _key(
+    original, opts: CopyOptions, version: str, settings, workflow: str | None = None
+) -> str:
     threshold = int(settings.value("restore.edit_fallback.damage_threshold"))
     order = "edit-first" if DAMAGE[opts.damage] >= threshold else "chain-first"
     if opts.force_route is not None:
@@ -591,6 +594,7 @@ def _key(original, opts: CopyOptions, version: str, settings) -> str:
     if "cloud_edit" in routes and settings.value("models.cloud.enabled"):
         models.append(f"cloud={settings.value('models.cloud.image_model')}")
     after = _previous(opts) or "-"
+    workflow = workflow or workflow_tag()
     return cache_key(
         [original.sha256],
         STEP,
@@ -598,7 +602,7 @@ def _key(original, opts: CopyOptions, version: str, settings) -> str:
         version,
         opts.note or None,
         opts.attempt,
-        route=f"make_copy/{opts.force_route or 'auto'}/{order}/after:{after}/{WORKFLOW.name}",
+        route=f"make_copy/{opts.force_route or 'auto'}/{order}/after:{after}/{workflow}",
     )
 
 
@@ -700,7 +704,7 @@ def make_copy(ctx, original, opts: CopyOptions, *, upscaler=None, matter=None) -
     if opts.previous_route is not None and opts.previous_route not in ROUTES:
         raise ValueError(f"previous_route must be one of {ROUTES}, not {opts.previous_route!r}")
     run = _Run(ctx, original, opts, upscaler, matter)
-    key = _key(original, opts, run.version, ctx.settings)
+    key = _key(original, opts, run.version, ctx.settings, run.workflow)
     hit = get_cached(ctx.db, key)
     if hit is not None:
         return _from_cache(hit, ctx.settings)

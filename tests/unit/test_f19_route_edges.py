@@ -127,7 +127,8 @@ def test_f19_the_workflow_name_is_in_the_cache_key(monkeypatch):
     orig = SimpleNamespace(sha256="ab" * 32)
     settings = load_settings()
     base = route._key(orig, route.CopyOptions(), "v1", settings)
-    monkeypatch.setattr(route, "WORKFLOW", edit_fallback.WORKFLOW.with_name("other.json"))
+    # the workflow is read through edit_fallback, by name and contents (Neon R2-11)
+    monkeypatch.setattr(edit_fallback, "WORKFLOW", edit_fallback.WORKFLOW.with_name("other.json"))
     assert route._key(orig, route.CopyOptions(), "v1", settings) != base
 
 
