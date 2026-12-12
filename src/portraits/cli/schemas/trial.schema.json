@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "trial.schema.json",
+  "title": "portraits trial --json: result",
+  "description": "The recipe trial, the examples or the side-by-side test (F-28, TRI-05, AC-07). The app draws board_json and result_json (absolute paths, null when not written).",
+  "type": "object",
+  "properties": {
+    "trial_run_id": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "trial",
+        "examples",
+        "side_by_side"
+      ]
+    },
+    "stopped_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "result_json": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "board_json": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "trial_run_id",
+    "kind",
+    "stopped_by",
+    "result_json",
+    "board_json"
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "description": "The fixed list of what the nexus-ai app's Portraits section may call (F-59, RUN-14, D-77). The workstation's control helper accepts these and nothing else. action run: the helper runs `portraits <argv> [options]` as the portraits account and hands back its one JSON answer (answer.schema.json, the result in `schema`). action start or stop: it starts or stops the systemd unit, which runs `portraits <argv>` with the options the owner chose. on or off: the nightly timer. ship: the shipping step, run by `account`. owner_tap: starts, spends, writes or ships, so only the owner's tap runs it; read_only: safe to run any time. hermes: whether Hermes may use it (read_only only). The units are the workstation's (RUN-13), never the tool's.",
+  "exit_codes": {
+    "0": "done: the answer has ok true",
+    "1": "error: the answer's error says what failed",
+    "2": "usage error: a flag or value the command doesn't take",
+    "75": "busy: another run holds the lock, or no turn on the worker card; try later"
+  },
+  "calls": [
+    {
+      "name": "status",
+      "access": "read_only",
+      "hermes": true,
+      "action": "run",
+      "argv": [
+        "status",
+        "--json"
+      ],
+      "schema": "status.schema.json",
+      "describe": "where things stand: running or not, the last run, spend, waiting items"
+    },
+    {
+      "name": "doctor",
+      "access": "read_only",
+      "hermes": false,
+      "action": "run",
+      "argv": [
+        "doctor",
+        "--json"
+      ],
+      "options": [
+        "--network"
+      ],
+      "schema": "doctor.schema.json",
+      "describe": "the install's health; --network also asks the sources and the library (a read only)"
+    },
+    {
+      "name": "run-plan",
+      "access": "read_only",
+      "hermes": false,
+      "action": "run",
+      "argv": [
+        "run",
+        "--dry-run",
+        "--json"
+      ],
+      "schema": "run.schema.json",
+      "describe": "what the next run would do, with its estimated spend and time; changes nothing"
+    },
+    {
+      "name": "run",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "start",
+      "unit": "portraits-run.service",
+      "argv": [
+        "run",
+        "--json"
+      ],
+      "options": [
+        "--teachers",
+        "--limit",
+        "--max-usd",
+        "--until"
+      ],
+      "schema": "run.schema.json",
+      "describe": "make portraits: the queue, then packages; teachers or a count, a spend limit, an end time (UTC HH:MM)"
+    },
+    {
+      "name": "run-stop",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "stop",
+      "unit": "portraits-run.service",
+      "describe": "stop the run cleanly: it finishes its step and saves its records"
+    },
+    {
+      "name": "trial",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "start",
+      "unit": "portraits-trial.service",
+      "argv": [
+        "trial",
+        "--json"
+      ],
+      "options": [
+        "--side-by-side",
+        "--examples",
+        "--count"
+      ],
+      "schema": "trial.schema.json",
+      "describe": "the recipe trial, the owner's examples, or the side-by-side test (cloud spend)"
+    },
+    {
+      "name": "trial-stop",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "stop",
+      "unit": "portraits-trial.service",
+      "describe": "stop the trial cleanly"
+    },
+    {
+      "name": "survey",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "start",
+      "unit": "portraits-survey.service",
+      "argv": [
+        "survey",
+        "--json"
+      ],
+      "options": [
+        "--teacher"
+      ],
+      "schema": "survey.schema.json",
+      "describe": "survey what the sources hold for every teacher, or one (network only)"
+    },
+    {
+      "name": "survey-stop",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "stop",
+      "unit": "portraits-survey.service",
+      "describe": "stop the survey"
+    },
+    {
+      "name": "poll",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "start",
+      "unit": "portraits-poll.service",
+      "argv": [
+        "poll",
+        "--json"
+      ],
+      "schema": "poll.schema.json",
+      "describe": "ask the library now for its decisions and requests, and apply them"
+    },
+    {
+      "name": "sync",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "run",
+      "argv": [
+        "sync",
+        "--json"
+      ],
+      "schema": "sync.schema.json",
+      "describe": "read the teacher list (authors.csv) through GitHub now"
+    },
+    {
+      "name": "deliver",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "run",
+      "argv": [
+        "deliver",
+        "--json"
+      ],
+      "schema": "deliver.schema.json",
+      "describe": "make the delivery packages and answers waiting"
+    },
+    {
+      "name": "nightly-on",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "on",
+      "unit": "portraits-nightly.timer",
+      "describe": "switch the nightly run on"
+    },
+    {
+      "name": "nightly-off",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "off",
+      "unit": "portraits-nightly.timer",
+      "describe": "switch the nightly run off"
+    },
+    {
+      "name": "ship",
+      "access": "owner_tap",
+      "hermes": false,
+      "action": "ship",
+      "account": "library-ship",
+      "describe": "ship the packages and answers in Outgoing/ to the library's intake bucket (the workstation's shipping step, proposed: Q-30, D-80)"
+    }
+  ]
+}

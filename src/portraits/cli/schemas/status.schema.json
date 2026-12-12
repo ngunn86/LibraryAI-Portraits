@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "status.schema.json",
+  "title": "portraits status --json: result, and control.status()",
+  "description": "Where things stand, read from the records only (F-59, RUN-14). Times are the stored UTC text. running is null unless a run holds the run lock; its run_id and since are null while the lock is held with no run on record (deliver, the nightly's first steps). The nightly timer's state isn't the tool's to see (the workstation's unit). packages.not_shipped counts every package until the ship job's record in Shipping/ is defined (Q-30).",
+  "type": "object",
+  "properties": {
+    "running": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "run_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "since": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "teacher_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "step": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "marker": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "run_id",
+            "since",
+            "teacher_id",
+            "step",
+            "marker"
+          ]
+        }
+      ]
+    },
+    "last_run": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "run_id": {
+              "type": "integer"
+            },
+            "started": {
+              "type": "string"
+            },
+            "ended": {
+              "type": "string"
+            },
+            "stopped_by": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "summary": {
+              "type": "object",
+              "properties": {
+                "teachers_done": {
+                  "type": "integer"
+                },
+                "portraits": {
+                  "type": "integer"
+                },
+                "set_aside": {
+                  "type": "integer"
+                },
+                "skipped": {
+                  "type": "integer"
+                },
+                "packages": {
+                  "type": "integer"
+                },
+                "errors": {
+                  "type": "integer"
+                },
+                "spend_usd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "teachers_done",
+                "portraits",
+                "set_aside",
+                "skipped",
+                "packages",
+                "errors",
+                "spend_usd"
+              ]
+            }
+          },
+          "required": [
+            "run_id",
+            "started",
+            "ended",
+            "stopped_by",
+            "summary"
+          ]
+        }
+      ]
+    },
+    "cloud": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled"
+      ]
+    },
+    "spend": {
+      "type": "object",
+      "properties": {
+        "tonight": {
+          "type": "object",
+          "properties": {
+            "usd": {
+              "type": "number"
+            },
+            "cap_usd": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "usd",
+            "cap_usd"
+          ]
+        },
+        "month": {
+          "type": "object",
+          "properties": {
+            "usd": {
+              "type": "number"
+            },
+            "cap_usd": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "usd",
+            "cap_usd"
+          ]
+        },
+        "first_pass": {
+          "type": "object",
+          "properties": {
+            "usd": {
+              "type": "number"
+            },
+            "cap_usd": {
+              "type": "number"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "usd",
+            "cap_usd",
+            "state"
+          ]
+        }
+      },
+      "required": [
+        "tonight",
+        "month",
+        "first_pass"
+      ]
+    },
+    "worker_card": {
+      "type": "object",
+      "properties": {
+        "tonight_minutes": {
+          "type": "number"
+        },
+        "budget_minutes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tonight_minutes",
+        "budget_minutes"
+      ]
+    },
+    "packages": {
+      "type": "object",
+      "properties": {
+        "made": {
+          "type": "integer"
+        },
+        "answers": {
+          "type": "integer"
+        },
+        "not_shipped": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "made",
+        "answers",
+        "not_shipped"
+      ]
+    },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "recipe": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipe",
+        "code"
+      ]
+    },
+    "waiting": {
+      "type": "object",
+      "properties": {
+        "teachers_to_identify": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "teacher_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "suggestion": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "teacher_id",
+              "name",
+              "suggestion"
+            ]
+          }
+        },
+        "held_originals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "candidate_id": {
+                "type": "string"
+              },
+              "teacher_id": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "licence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "candidate_id",
+              "teacher_id",
+              "source",
+              "licence"
+            ]
+          }
+        },
+        "row_problems": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "stuck_jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "job_id": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "failed",
+                  "running"
+                ]
+              },
+              "teacher_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "job_id",
+              "kind",
+              "status",
+              "teacher_id"
+            ]
+          }
+        },
+        "outbox": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "conflict",
+                  "invalid"
+                ]
+              }
+            },
+            "required": [
+              "item_id",
+              "kind",
+              "status"
+            ]
+          }
+        },
+        "refused_requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "refused_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "item_id",
+              "kind",
+              "refused_reason"
+            ]
+          }
+        },
+        "failed_portraits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "portrait_id": {
+                "type": "string"
+              },
+              "teacher_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "portrait_id",
+              "teacher_id"
+            ]
+          }
+        },
+        "packages_not_made": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "change_id": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "portrait_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "item_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "change_id",
+              "kind",
+              "portrait_id",
+              "item_id"
+            ]
+          }
+        },
+        "board": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "trial_run_id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "started": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ended": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "board_json": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "result_json": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "trial_run_id",
+                "kind",
+                "started",
+                "ended",
+                "board_json",
+                "result_json"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "teachers_to_identify",
+        "held_originals",
+        "row_problems",
+        "stuck_jobs",
+        "outbox",
+        "refused_requests",
+        "failed_portraits",
+        "packages_not_made",
+        "board"
+      ]
+    }
+  },
+  "required": [
+    "running",
+    "last_run",
+    "cloud",
+    "spend",
+    "worker_card",
+    "packages",
+    "versions",
+    "waiting"
+  ]
+}
