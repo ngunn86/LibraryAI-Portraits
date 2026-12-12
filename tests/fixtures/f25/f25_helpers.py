@@ -388,9 +388,24 @@ def install_teacher(monkeypatch, fake: FakeTeacher) -> FakeTeacher:
 
 
 def add_standin_jobs(monkeypatch) -> None:
-    """Register the stand-in `request` kind (`jobs/f25_request.py`) beside the real kinds."""
-    package = importlib.import_module("portraits.pipeline.jobs")
-    monkeypatch.setattr(package, "__path__", [*package.__path__, str(FIXTURES / "jobs")])
+    """Make the `request` kind run the stand-in's `run` (`jobs/f25_request.py`): F-45's real
+    kind (`portraits.pipeline.jobs.request`) keeps its module and `KIND`, and only its `run`
+    is replaced, looked up when a job runs (ruling 2026-12-12, so two modules never define
+    one kind). Before F-45, the stand-in's folder is added to the package's `__path__`."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("f25_request", FIXTURES / "jobs" /
+                                                  "f25_request.py")
+    standin = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(standin)
+    try:
+        real = importlib.import_module("portraits.pipeline.jobs.request")
+    except ModuleNotFoundError:
+        package = importlib.import_module("portraits.pipeline.jobs")
+        monkeypatch.setattr(package, "__path__", [*package.__path__, str(FIXTURES / "jobs")])
+        return
+    assert real.KIND == standin.KIND == "request"
+    monkeypatch.setattr(real, "run", standin.run)
 
 
 # --- the command ---------------------------------------------------------------------------

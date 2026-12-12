@@ -444,6 +444,21 @@ class RunSession:
 
     # -- the work -----------------------------------------------------------------------------
 
+    def poll(self) -> dict:
+        """Ask the library's outbox first (OUT-16), and queue again any library request whose
+        job a model stop failed. Never stops the run: a library that doesn't answer is
+        reported in `errors` and the run goes on."""
+        from portraits.delivery.outbox import poll_outbox
+        from portraits.pipeline.requests import requeue_waiting_requests
+
+        report = poll_outbox(self.ctx)
+        self.outbox_applied += report.settled
+        self.requests_refused += [s for s in report.settled if s["outcome"] == "refused"]
+        if report.error is not None:
+            self.errors.append({"step": "poll", "error": report.error})
+        requeued = requeue_waiting_requests(self.ctx)
+        return {**dataclasses.asdict(report), "requeued": requeued}
+
     def queue_named(self) -> list[str]:
         """`--teachers`: queue those teachers, in order, whatever their last search."""
         return queue_teachers(self.ctx.db, list(self.opts.teachers), self.ctx.clock.now())
@@ -602,13 +617,19 @@ class RunSession:
 
 
 def run_queue(ctx: Any, opts: RunOptions | None = None) -> RunReport:
-    """A plain run: take the lock and a turn on the worker card, queue `--teachers`, and work
-    the queue. Raises `RunBusy` when another run holds the lock, and `NoTurn` ("no turn
-    tonight", after the run's report is kept) when the worker card never came free."""
+    """A plain run: take the lock, poll the library's outbox, take a turn on the worker card,
+    queue `--teachers`, and work the queue. Raises `RunBusy` when another run holds the lock,
+    and `NoTurn` ("no turn tonight", after the run's report is kept) when the worker card
+    never came free."""
     opts = opts or RunOptions()
     with run_lock(ctx):
         session = RunSession(ctx, opts)
         with session:
+            try:
+                session.poll()  # light: before the turn on the worker card
+            except Exception as e:  # noqa: BLE001 - the run goes on without new items
+                ctx.log.exception("the poll failed: %s", e)
+                session.errors.append({"step": "poll", "error": f"{type(e).__name__}: {e}"})
             try:
                 with worker_card_turn(ctx, stopping=session.stopping):
                     session.queue_named()

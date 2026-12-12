@@ -168,6 +168,8 @@ def _teacher(db: Any, teacher_id: str) -> dict:
         raise DeliveryRefused("teacher", f"no teachers row for {teacher_id!r}")
     block = {k: row[k] for k in ("teacher_id", "name", "born", "died", "wikidata_qid",
                                  "lcnaf_id", "ids_from", "dates_from")}
+    for k in ("ids_from", "dates_from"):  # a missing value is "none", as F-24 has it
+        block[k] = block[k] or "none"
     if row["aliases"] is not None:
         block["aliases"] = json.loads(row["aliases"])
     return block
