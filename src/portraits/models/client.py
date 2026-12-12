@@ -5,21 +5,21 @@ from __future__ import annotations
 import base64
 import binascii
 import io
-import ipaddress
 import json
 import math
 import struct
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 import jsonschema
+import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 from portraits.config import ConfigError
 from portraits.db.cache import cache_key, get_cached, put_cached
+from portraits.imaging.io import decode_image
 from portraits.models.ledger import (
     CapReached,
     TimeBudgetReached,
@@ -28,7 +28,12 @@ from portraits.models.ledger import (
     record_spend,
     record_time,
 )
-from portraits.net.client import HostNotAllowedError, HttpStatusError
+from portraits.net.client import (
+    HostNotAllowedError,
+    HttpStatusError,
+    NoRecordingError,
+    check_endpoint_url,
+)
 
 __all__ = [
     "CapReached",
@@ -136,17 +141,18 @@ class _Plan:
 # --- checks before sending ------------------------------------------------------------------
 
 
-def _is_loopback_url(url: str) -> bool:
-    parts = urlsplit(str(url))
-    if parts.scheme not in ("http", "https"):
-        return False
-    host = parts.hostname or ""
-    if host == "localhost":
-        return True
+def _check_endpoint(url: Any, name: str, *, loopback: bool) -> str:
+    """The endpoint setting `name`, checked by net/client.py's own URL rules (SRC-01, IN-10):
+    loopback for the local server; https on port 443 for the cloud, whose host must be
+    openrouter.ai. Returns the URL; raises ConfigError naming the setting, never the URL's
+    credentials or path (Neon R2-13)."""
     try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
+        parsed = check_endpoint_url(str(url), loopback=loopback)
+    except HostNotAllowedError as e:
+        raise ConfigError(f"{name} is refused: {e}") from None
+    if not loopback and parsed.host.lower() != CLOUD_HOST:
+        raise ConfigError(f"{name} must be https://{CLOUD_HOST}/..., not {parsed.host}")
+    return str(url)
 
 
 def _check_image(index: int, data: Any, max_px: int) -> None:
@@ -241,6 +247,18 @@ def _maybe_processed(error: Exception) -> bool:
     )
 
 
+def _before_sending(error: Exception) -> bool:
+    """Whether a failed try failed before any byte left: the body or a header didn't encode (a
+    TypeError, a UnicodeEncodeError, or a ValueError that isn't the answer's JSON or text
+    failing to decode) or the URL can't be sent. Such a try is neither booked nor retried
+    (Neon R2-11)."""
+    if isinstance(error, (httpx.InvalidURL, httpx.UnsupportedProtocol, TypeError)):
+        return True
+    return isinstance(error, ValueError) and not isinstance(
+        error, (json.JSONDecodeError, UnicodeDecodeError)
+    )
+
+
 @dataclass
 class _Tally:
     """The seconds and cost of every try one call booked (Neon 4.3)."""
@@ -255,8 +273,26 @@ class _Tally:
         self.estimated = self.estimated or estimated
 
 
-def _answer_image(answer: Any) -> bytes | None:
-    """The first image of an image model's answer, as PNG bytes, or None."""
+def _clean_png(data: bytes, max_megapixels: float) -> bytes | None:
+    """`data` decoded as every image the tool reads is (`decode_image`: its formats, the size
+    limit, upright by its EXIF), any alpha composited onto white, as an opaque 8-bit RGB PNG;
+    None when it doesn't decode (Neon R2-4)."""
+    try:
+        picture = decode_image(data, max_megapixels)
+    except (OSError, ValueError, SyntaxError, EOFError, struct.error):
+        return None  # truncated, not an image, or over the limit (ImageTooLargeError)
+    rgb = picture.rgb
+    if picture.alpha is not None:
+        a = picture.alpha.astype(np.float32)[..., None] / 255
+        rgb = np.round(rgb.astype(np.float32) * a + 255 * (1 - a)).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(rgb), "RGB").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _answer_image(answer: Any, max_megapixels: float) -> bytes | None:
+    """The first image of an image model's answer, as a clean opaque 8-bit PNG, or None when
+    there is none or it doesn't decode."""
     try:
         part = answer["choices"][0]["message"]["images"][0]
         url = part["image_url"]["url"] if isinstance(part["image_url"], dict) else part["image_url"]
@@ -268,15 +304,7 @@ def _answer_image(answer: Any) -> bytes | None:
         data = base64.b64decode(url.split(",", 1)[1], validate=True)
     except (binascii.Error, ValueError):
         return None
-    if data.startswith(_PNG_SIGNATURE):
-        return data
-    try:  # another format comes back as PNG, as later steps expect
-        with Image.open(io.BytesIO(data)) as img:
-            buf = io.BytesIO()
-            img.save(buf, format="PNG")
-            return buf.getvalue()
-    except (UnidentifiedImageError, OSError, ValueError):
-        return None
+    return _clean_png(data, max_megapixels)
 
 
 # --- the client -----------------------------------------------------------------------------
@@ -288,17 +316,16 @@ class ModelClient:
     def __init__(self, ctx: Any) -> None:
         self._ctx = ctx
         s = ctx.settings
-        endpoint = s.value("models.local.endpoint")
-        if not _is_loopback_url(endpoint):
-            raise ConfigError(f"models.local.endpoint must be on loopback, not {endpoint}")
-        self._local_url = str(endpoint).rstrip("/") + "/chat/completions"
+        endpoint = _check_endpoint(
+            s.value("models.local.endpoint"), "models.local.endpoint", loopback=True
+        )
+        self._local_url = endpoint.rstrip("/") + "/chat/completions"
         self._cloud_on = s.value("models.cloud.enabled") is True
         self._cloud_url: str | None = None
         if self._cloud_on:
-            cloud = str(s.value("models.cloud.endpoint"))
-            parts = urlsplit(cloud)
-            if parts.scheme != "https" or parts.hostname != CLOUD_HOST:
-                raise ConfigError(f"models.cloud.endpoint must be https://{CLOUD_HOST}/...")
+            cloud = _check_endpoint(
+                s.value("models.cloud.endpoint"), "models.cloud.endpoint", loopback=False
+            )
             ctx.env.require(KEY_NAME)  # ConfigError naming the variable, never its value
             self._cloud_url = cloud.rstrip("/") + "/chat/completions"
 
@@ -405,7 +432,7 @@ class ModelClient:
         for tries in (1, 2):
             # an image call that may already be billed is never sent again blindly
             answer = self._send(request, plan, body, tally, resend_unclear=False)
-            image = _answer_image(answer)
+            image = _answer_image(answer, float(s.value("max_decode_megapixels")))
             if image is not None:
                 put_cached(
                     self._ctx.db,
@@ -419,9 +446,11 @@ class ModelClient:
                 return ImageAnswer(
                     image, "cloud", model, tally.seconds, tally.cost, tally.estimated
                 )
-            self._ctx.log.warning("image answer for %s had no image (try %d)", request.step, tries)
+            self._ctx.log.warning(
+                "image answer for %s had no readable image (try %d)", request.step, tries
+            )
         raise ModelAnswerInvalid(
-            f"step {request.step}: {model} gave two answers without an image",
+            f"step {request.step}: {model} gave two answers without a readable image",
             _content_text(answer),
         )
 
@@ -565,10 +594,13 @@ class ModelClient:
             refused = False  # refused before sending: nothing to book
             try:
                 answer = ctx.http.post_json(plan.url, body, headers=headers)
-            except HostNotAllowedError:
-                refused = True
+            except (HostNotAllowedError, NoRecordingError):
+                refused = True  # refused, or replay mode: nothing was sent (Neon R2-11)
                 raise
             except Exception as e:  # noqa: BLE001 - any failure to answer is a retry
+                if _before_sending(e):
+                    refused = True
+                    raise
                 error = e
             finally:
                 if not refused:
