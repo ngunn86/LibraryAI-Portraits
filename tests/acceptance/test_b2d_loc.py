@@ -21,10 +21,11 @@ Shapes this file fixes (F-10's locked tests, `test_f10_loc.py`, fix the rest and
   F-10's locked tests still hold: when every plain file has its size, `info.json` is not read
   (so the unsized IIIF entry must not by itself trigger the read, or win the largest-file choice
   by having no size).
-- **Ruling 2026-12-10.** `loc.py` calls `original_credit` inside `try`/`except ValueError`: an
-  LoC item whose advisory is a CC BY licence (classified tier 2, `cc_by`, with no licence link
-  from the LoC) gives a candidate with `credit` None, not an exception (B2B's `credits.py` refuses
-  a CC credit without both links). Its verdict stays F-07's.
+- **Ruling 2026-12-10, as changed on 2026-12-12 (Neon R2-10).** `loc.py` calls
+  `original_credit` inside `try`/`except ValueError`: an LoC item whose advisory is a CC BY
+  licence (classified tier 2, `cc_by`, with no licence link from the LoC) gives a candidate, not
+  an exception (B2B's `credits.py` refuses a CC credit without both links). The candidate is
+  refused, with a reason naming the credit, `credit` None and no licence fields.
 
 The responses are hand-made (`tests/fixtures/b2d/README.md`): the workspace can't reach loc.gov.
 """
@@ -161,11 +162,10 @@ def test_b2d_a_iiif_entry_without_a_url_gives_the_full_max_image(loc, client, tr
 # --- Ruling 2026-12-10: a CC-licensed LoC item doesn't raise -----------------------------------
 
 
-def test_b2d_a_cc_by_loc_item_gives_a_candidate_with_no_credit_instead_of_raising(loc, tmp_path):
-    """Ruling 2026-12-10 (with Neon 2.4 and 2.5): the LoC gives no licence link, so the CC BY
-    credit can't be made; the credit is None and the candidate still comes back."""
-    from portraits.sources.licences import classify_licence
-
+def test_b2d_a_cc_by_loc_item_is_refused_for_its_missing_credit_instead_of_raising(loc, tmp_path):
+    """Ruling 2026-12-10, as changed by the ruling of 2026-12-12 (Neon R2-10): the LoC gives no
+    licence link, so the CC BY credit can't be made; the candidate still comes back, refused, with
+    a reason naming the credit, no credit and no licence fields."""
     search = h.load(SEARCH)
     search["json"]["results"] = [
         {
@@ -178,11 +178,10 @@ def test_b2d_a_cc_by_loc_item_gives_a_candidate_with_no_credit_instead_of_raisin
     transport = h.Transport({SEARCH: {"status": 200, "json": search["json"]}})
     client = h.make_client(tmp_path, transport)
     found = {c.source_id: c for c in loc.loc_candidates(client, FILLMORE)}
-    c = found[CC_BY]
-    assert c.verdict == classify_licence(c.rights_evidence).status == "tier2"
-    assert c.licence_kind == "cc_by"
-    assert c.credit is None
-
     direct = loc.fetch_by_id(client, CC_BY)
-    assert direct is not None
-    assert direct.credit is None
+    for c in (found[CC_BY], direct):
+        assert c is not None
+        assert c.verdict == "refused"
+        assert isinstance(c.verdict_reason, str) and "credit" in c.verdict_reason.lower()
+        assert c.credit is None
+        assert (c.licence, c.licence_kind, c.licence_tier) == (None, None, None)

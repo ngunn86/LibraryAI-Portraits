@@ -209,18 +209,6 @@ def _candidate(
         # Commons' own flags outrank the short name: a non-free or restricted file is refused
         verdict = LicenceVerdict(status="refused", tier=None, licence=None, licence_kind=None,
                                  reason=restricted, raw=verdict.raw)
-    allowed = verdict.status in ("tier1", "tier2")
-
-    width, height = _int(info.get("width")), _int(info.get("height"))
-    file_url = info.get("url")
-    source_id = page.get("title") or title
-    preview: tuple[str | None, int | None, int | None] = (None, None, None)
-    if allowed and width and height:
-        if fits_as_preview(width, height):
-            preview = (file_url, width, height)
-        elif (thumb_width := preview_width(width, height)) is not None:
-            preview = _preview(client, source_id, thumb_width)
-
     fields: dict[str, Any] = {
         "title": _text(meta, "ObjectName"),
         "creator": _text(meta, "Artist"),
@@ -228,7 +216,9 @@ def _candidate(
         "item_url": info.get("descriptionurl"),
     }
     credit = None
-    if allowed:
+    if verdict.status in ("tier1", "tier2"):
+        # the credit first (Neon R2-10): a file that can't be credited is refused, and nothing
+        # more (its thumbnail) is asked about it
         record = {
             "source": SOURCE,
             **fields,
@@ -240,8 +230,21 @@ def _candidate(
             record["teacher_name"] = teacher_name
         try:
             credit = original_credit(record)
-        except ValueError:  # no title and no teacher's name (a pasted link): F-32 refuses it
-            credit = None
+        except ValueError as e:  # a CC licence without its link; no title and no teacher's name
+            verdict = LicenceVerdict(status="refused", tier=None, licence=None,
+                                     licence_kind=None, reason=f"no credit line: {e}",
+                                     raw=verdict.raw)
+    allowed = verdict.status in ("tier1", "tier2")
+
+    width, height = _int(info.get("width")), _int(info.get("height"))
+    file_url = info.get("url")
+    source_id = page.get("title") or title
+    preview: tuple[str | None, int | None, int | None] = (None, None, None)
+    if allowed and width and height:
+        if fits_as_preview(width, height):
+            preview = (file_url, width, height)
+        elif (thumb_width := preview_width(width, height)) is not None:
+            preview = _preview(client, source_id, thumb_width)
 
     return FoundCandidate(
         source=SOURCE,
