@@ -111,7 +111,9 @@ def deliver_step(session: RunSession) -> dict:
     """Make the packages and answers waiting (OUT-15), behind `delivery.after_nightly`."""
     if not session.ctx.settings.value("delivery.after_nightly"):
         return {"skipped": "delivery.after_nightly is off"}
-    return dataclasses.asdict(make_packages(session.ctx))
+    result = make_packages(session.ctx)
+    session.packages += list(result.made)  # the run's report lists them (OUT-06)
+    return dataclasses.asdict(result)
 
 
 def backup_step(session: RunSession) -> dict:

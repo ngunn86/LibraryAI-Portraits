@@ -22,6 +22,7 @@ from portraits.files import report_path
 from portraits.models.client import ModelAnswerInvalid, ModelUnavailable
 from portraits.models.ledger import CapReached, TimeBudgetReached, check_time
 from portraits.pipeline.jobs import load_kinds
+from portraits.pipeline.jobs import request as request_job
 from portraits.pipeline.jobs import teacher as teacher_job
 from portraits.pipeline.turns import NoTurn, should_pause, worker_card_turn
 
@@ -178,6 +179,12 @@ def _requeue(db: sqlite3.Connection, job_id: int) -> None:
     db.execute("UPDATE jobs SET status = 'queued', worker = NULL"
                " WHERE job_id = ? AND status = 'running'", (job_id,))
     db.commit()
+
+
+def _request_teacher(db: sqlite3.Connection, request_id: str | None) -> str | None:
+    row = db.execute("SELECT teacher_id FROM requests WHERE request_id = ?",
+                     (request_id,)).fetchone()
+    return row[0] if row else None
 
 
 # --- the plan --------------------------------------------------------------------------------
@@ -504,13 +511,18 @@ class RunSession:
         self._job_halted = False
         self._job_skip = None
         teacher_id = job.params.get("teacher_id")
+        request_id = job.params.get("request_id")
+        if job.kind == request_job.KIND and teacher_id is None:
+            teacher_id = _request_teacher(db, request_id)
         module = kinds.get(job.kind)
         error = None
+        settled = False
         if module is None:
             error = f"no job kind {job.kind!r} is registered"
         else:
             try:
                 result = module.run(self.run_ctx, job)
+                settled = self._settled_request(job, result)
                 self._after_job(result)
             except CapReached as e:
                 self.cap_reached(e)
@@ -525,20 +537,37 @@ class RunSession:
             except Exception as e:  # noqa: BLE001 - one job's failure is reported; the run goes on
                 error = f"{type(e).__name__}: {e}"
                 self.ctx.log.exception("job %s (%s) failed: %s", job.id, job.kind, error)
-        if self._job_halted:
+        named = {"request_id": request_id} if request_id is not None else {}
+        if settled:  # the request ended done or refused: its job is finished, whatever the run
+            finish(db, job.id, worker=worker)  # noted (a run-wide cap still stops the run)
+        elif self._job_halted:
             _requeue(db, job.id)
         elif error is not None:
             fail(db, job.id, error, worker=worker)
             self.errors.append({"job_id": job.id, "kind": job.kind, "teacher_id": teacher_id,
-                                "error": error})
+                                **named, "error": error})
         elif self._job_skip is not None:
             fail(db, job.id, self._job_skip, worker=worker)
-            self.skipped.append({"teacher_id": teacher_id, "reason": self._job_skip})
+            self.skipped.append({"teacher_id": teacher_id, **named, "reason": self._job_skip})
         else:
             heartbeat(db, job.id, self.ctx.clock.now(), worker=worker)  # when it was searched
             finish(db, job.id, worker=worker)
             if job.kind == teacher_job.KIND:
                 self.teachers_done.append(teacher_id)
+
+    def _settled_request(self, job: Any, result: Any) -> bool:
+        """Whether a `request` job's request ended (`done` or `refused`, F-45); a refusal joins
+        `requests_refused`. A cap noted during it was the request's: only a run-wide cap's halt
+        stays, to stop the rest of the run."""
+        if job.kind != request_job.KIND or getattr(result, "status", None) not in ("done",
+                                                                                 "refused"):
+            return False
+        if result.status == "refused":
+            self.requests_refused.append({"item_id": result.request_id, "kind": "request",
+                                          "outcome": "refused",
+                                          "reason": result.refused_reason})
+        self._job_skip = None
+        return True
 
     def _after_job(self, result: Any) -> None:
         """A job that returned may still have stopped part-way: F-23 catches a stop raised
@@ -665,6 +694,14 @@ _STOPS = {
 }
 
 
+def _skip_label(entry: dict) -> str:
+    """Who a skip was: the request (and its teacher), or the teacher."""
+    if entry.get("request_id") is not None:
+        teacher = entry.get("teacher_id")
+        return f"request {entry['request_id']}" + (f" ({teacher})" if teacher else "")
+    return str(entry.get("teacher_id") or "unknown")
+
+
 def report_text(report: dict) -> str:
     """The report in plain words (OUT-06)."""
     lines = [f"Portraits run {report['run_id']}: {report['started']} to {report['ended']}", ""]
@@ -681,7 +718,7 @@ def report_text(report: dict) -> str:
     lines += [f"  {s['teacher_id']}, {s['photograph_id']}: {s['reason']}"
               for s in report["set_aside"]]
     lines.append(f"Skipped ({len(report['skipped'])}):")
-    lines += [f"  {s['teacher_id']}: {s['reason']}" for s in report["skipped"]]
+    lines += [f"  {_skip_label(s)}: {s['reason']}" for s in report["skipped"]]
     for key, title in (("outbox_applied", "Library items applied"),
                        ("requests_refused", "Requests refused"),
                        ("packages", "Packages made"),
