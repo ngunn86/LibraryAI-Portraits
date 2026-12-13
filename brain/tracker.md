@@ -49,6 +49,7 @@
 | T-25 | Feature cards | 6 Build | all above | **done** (D-71; redone 2026-12-09 for D-74): [features.md](plan/features.md) draft 6, 53 cards in 6 phases with gate cards |
 | T-26 | Outside reviews and plan freeze | 6 Build | T-25 | **in progress**: Argon's round merged 2026-10-20 (D-60, D-61); more rounds to come ([reviews/README.md](reviews/README.md)) |
 | T-27 | ~~What the harness must do for a hosted app~~ | 6 Build | T-01 | *withdrawn* 2026-12-09 (D-74): the harness no longer builds this project; files in `history/harness/` |
+| T-28 | The owner's view: versions, preferred versions, downloads, added teachers, the queue | 6 Build | T-25 | **decided** (D-85..D-89, 2026-12-12): a cut-out photo version; the tool's own added teachers and their import; preferred versions per use; browsing and downloads in the app; queue now, tonight or at a set time; no added identity checks. Built as Phase 5b (F-63..F-69) before the install |
 
 **Why this order:**
 
@@ -495,6 +496,11 @@ Topics within a stage can move in parallel when they don't depend on each other.
 - **Relaxed by D-35:** a deploy may be the owner's one-tap step, announced in the digest. Deploying without clicking is a nice-to-have.
 - **Output:** [handoffs/harness-throwaway-test.md](history/harness/harness-throwaway-test.md), the throwaway test's requirements (HT-01..HT-33) for the owner's harness planning. **Claude keeps it updated** whenever a decision changes what the hosted app needs, with a change-log line each time.
 
+### T-28 · The owner's view · **decided** (2026-12-12)
+- **Raised by the owner** after Neon's Phase 5 audit: explore the teachers with portraits, view every stored version (the original, the halftone, the cut-out with the background removed), set a preferred version per use, download from the app, add teachers and queue them (now or scheduled), import a list, and how the tool makes sure a photograph shows the right person.
+- **Decided** (D-85..D-89): the cut-out photo (STY-10); the tool's own added teachers (IN-14) and their import (IN-15); preferred versions (RUN-17), browsing and downloads (RUN-18) and the queue (RUN-19), *proposed*; **no New Thought check and no face check** (D-87: some teachers, like Emerson, predate the movement); the match rules stand.
+- **Built as** Phase 5b, F-63..F-69, before the workstation install.
+
 ---
 
 ## Log (append-only)
@@ -660,3 +666,6 @@ Topics within a stage can move in parallel when they don't depend on each other.
 - **2026-12-12.** Neon's round 2 audit fixed (pull request #5, 7 batches, 2,003 passing), merged at the owner's request (D-84). **Phase 5 built:** twelve cards and the gate F-26 on `phase/5-pipeline`, 2,377 passing. See `reviews/phase-5-notes.md`.
 
   Next: Neon's audit of Phase 5, its fixes and the owner's merge; then the workstation install and Phase 6.
+- **2026-12-12, 23:10.** Neon's Phase 5 findings fixed in six batches (D1–D6), 2,510 passing; PR #6 waits for the owner. **T-28 decided** (D-85..D-89): the owner's view of the portraits, as Phase 5b (F-63..F-69) before the install.
+
+  Next: build Phase 5b on `phase/5b-owners-view`, once the owner says go.

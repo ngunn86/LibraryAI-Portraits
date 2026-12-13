@@ -7,13 +7,14 @@
 
 **Marks:** **Confirmed** means it follows a pattern already built or decided on the workstation (the source is named). **To verify** means the workstation's planning checks or decides it; our side adapts. **Proposed** is our suggestion; the workstation's planning may choose differently and tell us.
 
-**When:** the tool is being built now, in Claude's cloud workspace (Phases 1–5; `../plan/build-plan.md`). Please plan alongside it; the install comes after Phase 5's milestone, with the one prompt at the end of this file. Nothing on the workstation is needed before then.
+**When:** the tool is being built now, in Claude's cloud workspace (Phases 1–5, then Phase 5b, "the owner's view"; `../plan/build-plan.md`). Please plan alongside it; the install comes after Phase 5b's milestone (D-89), with the one prompt at the end of this file. Nothing on the workstation is needed before then.
 
 ## Change log
 
 - 2026-12-09: first version (D-74..D-79).
 - 2026-12-09, same round: package folders are `<portrait_id>-v<N>`; no `keys-free` command, exit codes added; the shared model service is `vision-model.service`; shipping by the existing `library-ship` account (no `portraits-ship.service`; Q-30); the trial board is JSON and images, no HTML page; the model files are those already on the box, to verify; `/etc/portraits/local.toml` for local settings.
 - 2026-12-09, 23:10: the owner confirmed Python 3.13+ (D-81), shipping by `library-ship` (D-80) and one shared `vision-model.service` (D-82); D-78 and D-79 are fixed.
+- **2026-12-12, the owner's view (D-85..D-89):** the install waits for Phase 5b. §6 gains the teachers' pages, versions and downloads, preferred versions, adding and importing teachers (an upload the helper places in `/scratch/portraits-work/imports/`), and queueing (tonight, or a one-off run at a set time, started by the helper). Each portrait now has ten files, nine when no enhanced copy could be made (the cut-out photo, `cutout-1000.png` and `cutout-500.png`); `System/preferred.json` lists the owner's preferred files for the box's other tools.
 - 2026-12-12, Phase 5 (F-59): §6's request list now points at the tool's `app-calls.json` (three stops, poll as a unit, `ship`, read-only `run --dry-run`, the options of run, survey and trial; the schedule switch is on/off only), and the status fields at `status.schema.json`; the timer state and the shipped record are read by the app, not the tool. **To settle with you:** where `library-ship` records what it shipped — §7 says `/var/log/library-ship/portraits.log`, the tool's notes say `Shipping/` under the archive.
 - 2026-12-12, Neon's round 2 (R2-17): the host list in §3 drops `query.wikidata.org` (never used, SRC-06b) and adds bare `loc.gov` (LoC's redirects), matching the tool's `SOURCE_HOSTS`.
 - 2026-12-10, after Neon's audit: `thumb.wikimedia.org` joins the tool's host list (§3); model files must have their SHA-256 in the local settings, and the CPU threads setting is `restore.cpu_threads` (§5); YuNet and the example portraits are packaged with the tool.
@@ -32,7 +33,7 @@ A Python package (`portraits`, from the repo `ngunn86/libraryai-portraits`) with
 | Code | `/fast/projects/libraryai-portraits`, a checkout of a named commit of `main`. Owned by the owner's group with the sticky bit on `/fast/projects`, **readable but not writable by `portraits`** (and not by `harness`) | **Confirmed** (the fix made for library-pipeline's code, `status.md` 2026-12-06) |
 | Venv | `/fast/services/portraits/venv`, from the workstation's system Python 3 (3.13 or newer), not writable by `portraits` | **Confirmed** (as `/fast/services/library-pipeline/venv`) |
 | Database | `/fast/db/portraits/portraits.db` (SQLite, WAL), owned by `portraits` | **Proposed**; `fast/db` is encrypted, snapshotted and in restic |
-| Work files | `/scratch/portraits-work`, owned by `portraits` (downloads, drafts, caches; nothing irreplaceable) | **Confirmed** (as `/scratch/library-work`); a dataset or a folder, your choice |
+| Work files | `/scratch/portraits-work`, owned by `portraits` (downloads, drafts, caches; nothing irreplaceable). Its `imports/` folder takes the CSV files the owner uploads in the app (§6): the helper writes each there, owned by `portraits`, mode 640, and deletes it after a day | **Confirmed** (as `/scratch/library-work`); a dataset or a folder, your choice |
 | Portraits and records | `/archive/portraits/`, a new dataset `archive/portraits` (recordsize 1M, encryption from `archive`), owned by `portraits`. Inside: `portraits/<teacher_id>/<portrait_id>/` (the files and `record.json`), `Outgoing/` (packages), `trial/` (trial drafts, never shipped), `System/` (the nightly database copy) | **Proposed**; the owner makes the dataset, as for `archive/library` |
 | Secrets | `/etc/portraits/env` (root:portraits, 640), placed by the owner in his own terminal. The installer creates it empty if missing and never overwrites or prints it | **Confirmed** (as `/etc/library-pipeline/env`) |
 | Model files | The upscaler's and cut-out's files (§5) where the box already keeps them, or `/fast/models/portraits/`; the shared vision model in its usual place under `/fast/models`. The tool finds each by a path and a SHA-256 in its settings, never a hard-coded name | **Proposed**; `fast/models` has no snapshots (re-downloadable) |
@@ -118,9 +119,11 @@ These units are written by your planning, never by one of our cards; our cards o
     - stop a unit: one stop each for the run, the trial and the survey;
     - run directly as `portraits` with `--json`: `sync`, `deliver`, `status`, `doctor` (`--network` optional) and the read-only `run --dry-run`;
     - `ship` (runs `library-ship`, D-80) and the schedule switch, on or off (no call changes its time);
+    - **added for Phase 5b** (D-85..D-89; run directly as `portraits` with `--json`): `teachers` with its filters and `teachers --id` (read only); `teacher add|edit|remove`; `teacher import <file>` with `--dry-run` and `--template`; `prefer <portrait> --use original|halftone|cutout`, with `--clear`; `queue add|list|remove`. Entries marked `upload: true` take a CSV from the owner, which the helper places in `/scratch/portraits-work/imports/` and passes as a path;
+    - **a one-off run at a set time** (`start_at` on the run call): the helper starts `portraits-run.service` then, with the owner's options (for example a transient timer, `systemd-run --on-calendar`), and can cancel it. **Proposed**; your choice of mechanism;
   - Exit codes: 0 ok, 1 error, 2 usage, 75 busy (another run holds the lock, or no turn on the worker card).
   Extending the library's helper with these, or a twin helper: your choice.
-- **Reading:** the app's account gets read-only access to `/archive/portraits/` through a group or an ACL, to show previews and the trial board. Public-domain material, so not private content.
+- **Reading:** the app's account gets read-only access to `/archive/portraits/` through a group or an ACL, to show previews and the trial board, and to **serve downloads** of any portrait file (the tool's `teachers --id` answer gives each file's path and download name). Public-domain and openly licensed material, so not private content.
 - **Hermes reads, never acts:** Hermes may see the status (proposed: a code-made line in the daily brief, or a read-only status in a family), but never starts, delivers or spends. Those are the owner's taps (rule 5; "a tool that stops work belongs with them" applies to Stop too). No tool for Hermes is needed at first; nothing is added to the always-on text.
 
 **What the section shows** (built by your planning, against F-59's JSON answers and our fixture answers):
@@ -129,8 +132,14 @@ These units are written by your planning, never by one of our cards; our cards o
 - **Waiting for you** (joins the app's one "Waiting for you"): teachers to identify (the tool's suggested ids and dates, with a copy-ready line for `authors.csv`), held originals, anything stuck, a trial or side-by-side board to look at.
 - **The trial board** (TRI-05) and the side-by-side boards (F-60): the tool writes JSON plus images under `/archive/portraits/trial/<trial_run_id>/` (`board.json`, `result.json`, the images); the app draws them. No HTML page. One row per original, each contender side by side with its no-blend version, scores, cost and the winner marked. **Portraits on a dark ground,** since the white versions vanish on white; dark mode as everywhere on the box; laid out for the phone. The owner's veto is a word in chat with Claude, not a button.
 - **Doctor:** the `portraits doctor` result, in plain words ("All set", or what's missing: a key, a model, the firewall).
+- **Teachers** (D-88, RUN-18): every teacher, searchable, with filters (has portraits, on the authors list, added by the owner); each with their portraits counted by status, whether they can be searched or what to add, and whether they're queued.
+- **A teacher's page:** each portrait's versions side by side, **on the dark page colour**: the original (its viewing copy), the white and the black-and-white halftones, and the cut-out photo (D-85); a **download** button per file, using the tool's download name; **preferred** chips for each use, `original`, `halftone` and `cutout` (RUN-17), one tap to set or clear; how the photograph was matched (the rule, the source page link, the licence and credit); its status in the library and whether it's the library's main portrait.
+- **Add a teacher** (IN-14): a short form (name; years; optional Wikidata and LoC ids; key works, which tell apart people who share a name; a note). The answer says whether the teacher can be searched, or what to add; then "Run now" or "Add to tonight".
+- **Import teachers** (IN-15): download the template, upload a CSV, see the preview (new, already a teacher, refused by row), then confirm.
+- **The queue** (RUN-19): Run now (chosen teachers), Add to tonight, Run at a set time; the teachers queued for tonight, each with a remove button.
+- **Waiting for you** also gains: preferred portraits to choose again (one was turned down), and, for the owner's added teachers, suggested ids and dates as edits to the entry rather than lines for `authors.csv`.
 
-**What it never does:** approve portraits (the library's own queue does), edit `authors.csv`, touch the secrets file, or ship anything itself.
+**What it never does:** approve portraits (the library's own queue does), edit `authors.csv` (the owner's added teachers live in the tool, IN-14), touch the secrets file, or ship anything itself.
 
 ## 7. Shipping packages (D-76, OUT-15)
 

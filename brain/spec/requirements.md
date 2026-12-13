@@ -18,6 +18,8 @@ Conventions are in [../README.md](../README.md).
 > - Setting names: the recipe's values keep the Python prototype's `snake_case` names (for example `enhance_blend`), under `recipe.`; every other setting has a dotted name (`library.api_base`, `models.cloud.enabled`, `models.steps.<step>.route`, `worker_card.max_minutes_per_night`, `restore.edit_fallback.damage_threshold`, `models.steps.draft_check.alternate`). The settings module is `src/portraits/config.py`; see [architecture.md](architecture.md), *Settings*.
 > - Reconciled the same day with the cards of features draft 6 (each *Verify:* names live cards only).
 >
+> **2026-12-12, the owner's view (D-85..D-89, T-28):** new STY-10 (the cut-out photo), IN-14 and IN-15 (the tool's own added teachers and importing them), RUN-17..RUN-19 (preferred versions, browsing, the queue); amended IN-01, OUT-11, OUT-15 and RUN-14. Built in Phase 5b (F-63..F-69).
+>
 > **Consolidated 2026-10-20** after tracker topics T-01..T-23 (D-31..D-57), with the owner's two calls of the consistency pass (D-58, D-59) and Argon's review merged (PIP-21..PIP-23, TRI-09; D-60, D-61). The history of each change is in [../decisions.md](../decisions.md) and in git.
 >
 > **One thing is still open:**
@@ -67,7 +69,7 @@ These are other projects' work, not this project's:
 ## 2. Inputs
 
 **IN-01 · Teacher list** *fixed* · B2, D-22, D-45, D-60
-- The tool's teachers come from library-pipeline's `collection/authors.csv`, read-only (IN-12). They are stored in the tool's database.
+- The tool's teachers come from library-pipeline's `collection/authors.csv`, read-only (IN-12), and from the owner's own added teachers, kept by the tool (IN-14, D-86). They are stored in the tool's database.
 - Each teacher has:
   - `teacher_id`;
   - `name` and `aliases`;
@@ -221,6 +223,29 @@ These are other projects' work, not this project's:
 - A teacher still without a Wikidata id, a LoC name id or both years is skipped and listed (IN-04).
 
 *Verify:* fixtures where both agree (accepted), disagree (listed only) and only one has data (listed only) (F-35).
+
+**IN-14 · The tool's own added teachers** *fixed* · D-86; details *proposed* · C
+- **Beside `authors.csv`,** the tool keeps the owner's added teachers in its database (`added_teachers`), each with the same fields as an authors-list row: `name`, `aliases`, `dates`, the optional `wikidata_qid` and `lcnaf_id`, `key_works` and `notes`. Each entry also keeps when it was added, and whether it is `active` or `removed`.
+- **Added from the app,** one at a time (`portraits teacher add`), or many at once by import (IN-15). An entry is checked as an authors-list row is (IN-02); a refused entry is answered with its reason and nothing is stored.
+- **One set of teachers.** The sync (IN-12) reads both lists and makes one set, matching each entry to existing teachers by IN-12's order (ids, then the normalised name, then names and aliases with compatible years):
+  - a new entry that matches an existing teacher is refused as a duplicate, naming that teacher;
+  - when `authors.csv` later gains the same person, the two become one teacher, its `teacher_id` unchanged; `authors.csv`'s row wins for every field, and the added entry stays, marked as also on the authors list;
+  - each teacher records which lists it is on (`lists`: `authors`, `added`, or both).
+- **Searched like any teacher.** An added teacher's Wikidata id is checked (SRC-06a), missing ids and dates are looked for (IN-13), and IN-04's rules decide what may be searched. Adding a teacher runs these checks for that teacher at once (Wikidata and id.loc.gov, read only; no model call, no spend), and the answer says what may be searched or what to add.
+- **Editing and removing:** `portraits teacher edit` changes an entry's fields (checked again, as at adding); `portraits teacher remove` marks it `removed`. A removed teacher who isn't on `authors.csv` is no longer searched, as an author no longer active (IN-12): nothing is deleted, and their portraits are kept.
+- **Suggestions for an added teacher** (IN-13) are shown in the app as edits to the added entry, not as lines for `authors.csv`.
+- The tool still never writes to library-pipeline (IN-12).
+
+*Verify:* add, edit and remove change the set as above; a duplicate is refused by name; an added teacher later found in `authors.csv` becomes one teacher with the same id; a second sync changes nothing; a removed added teacher isn't queued and keeps their portraits (F-64).
+
+**IN-15 · Importing a list of teachers** *fixed* · D-86; format *proposed* · C
+- **`portraits teacher import <file.csv>`** adds many added teachers at once. The file uses `authors.csv`'s column names: `name` (required), `aliases`, `dates`, `wikidata_qid`, `lcnaf_id`, `key_works`, `notes`, and optionally `status` (`active` by default; other rows are skipped). Other columns are ignored. A template with the header and one example row ships with the tool.
+- **`--dry-run`** answers what would happen, row by row, and changes nothing: new teachers, rows matching an existing teacher (named), and rows refused with their row number and reason (IN-02, IN-03's file checks).
+- **Without `--dry-run`** it adds the new rows, refuses the rest by row, and answers the same lists. Importing the same file again adds nothing. The id checks of IN-14 run for the new teachers, at most `teachers.import_check_limit` (50) at once; the rest are checked by the next sync.
+- **Limits:** at most 1 MB and 2,000 rows; UTF-8; a file over a limit, without a header or without `name` is refused whole, naming why.
+- The app hands the tool the file through the workstation's helper, which places it where the `portraits` account can read it (`handoffs/workstation.md` §6).
+
+*Verify:* a fixture file previews and imports as above; a re-import adds nothing; each refusal names its row; a file over a limit is refused whole (F-64).
 
 ---
 
@@ -494,6 +519,15 @@ Made by code from the master's own layers, with nothing new to tune:
 - They are scaled down from the 1,000 px files by area averaging with premultiplied alpha.
 
 *Verify:* STY-06's checker and `check_bw` pass at 500 px (F-41).
+
+**STY-10 · The cut-out photo** *fixed* · D-85; method *proposed* · C
+- **The photograph itself in the halftones' frame:** the same square crop as the master (STY-03), cut out along the figure, the person on transparency, with no dots and no outline. A 1,000 × 1,000 8-bit RGBA PNG, and a 500 px copy made by STY-09's method.
+- **Its pixels:** the enhanced copy (PIP-13), sampled into the frame through the alignment the blend uses, when the blend used it (`enhanced_used`); otherwise the original in the frame. Colour is kept as the source has it. When the original carries a printed screen (PIP-05 found one) and the copy isn't used, the descreened grey is used instead, so the screen doesn't show.
+- **Its alpha:** the master's anti-aliased figure (`layers["figure"]`), so it fills exactly the inside of the halftones' line.
+- **Made by code** in `render_portrait`, with no model call and no new recipe setting (STY-05). If the builder finds a setting is needed, that is a ruling, with a new `RECIPE_VERSION`.
+- It isn't judged by the draft check, which judges the white master (PIP-09).
+
+*Verify (`check_cutout`):* fully transparent wherever the master's figure is zero, the corners included; opaque inside the face box; the master's size and crop; the 500 px copy passes the same (F-63).
 
 ---
 
@@ -876,12 +910,13 @@ Each portrait's id is `<teacher_id>-<n>` (for example `charles-fillmore-1`). `n`
 | `original-view.png` | Its viewing copy (OUT-05), since a TIFF original can't be shown in a browser | optional (included) |
 | `white-1000.png`, `white-500.png` | The master (STY-06) and its small copy (STY-09) | yes |
 | `bw-1000.png`, `bw-500.png` | The black-and-white version (STY-08) and its small copy | yes |
+| `cutout-1000.png`, `cutout-500.png` | The cut-out photo (STY-10, D-85) and its small copy | optional (included) |
 | `enhanced.png` | The enhanced copy as its route returned it, kept even if refused (PIP-13) | optional (included when present) |
 | `mask.png` | The cut-out mask: 8-bit grey, white is the person, mapped back onto the original's size and position through the alignment (PIP-03) | optional (included) |
 
-- Seven are always present on the archive drive. `enhanced.png` is missing only when no enhanced copy could be made at all; `enhanced_used` is then false, and the history says why.
-- **In the package** (OUT-15): the contract requires `original.<ext>` and the four versions; `original-view.png`, `enhanced.png` and `mask.png` are optional there. The tool includes every file the portrait has, as D-39 offered all of them to the library.
-- Download names for people read like `Charles Fillmore - portrait 1 - white 1000.png`.
+- Nine are always present on the archive drive (seven before D-85). `enhanced.png` is missing only when no enhanced copy could be made at all; `enhanced_used` is then false, and the history says why.
+- **In the package** (OUT-15): the contract requires `original.<ext>` and the four versions; `original-view.png`, `cutout-1000.png`, `cutout-500.png`, `enhanced.png` and `mask.png` are optional there. The tool includes every file the portrait has, as D-39 offered all of them to the library (and D-85 the cut-out).
+- Download names for people read like `Charles Fillmore - portrait 1 - white 1000.png` (`- cut-out 1000.png` for the cut-out, `- original.jpg` for the original); the browse commands give each file's download name (RUN-18).
 
 *Verify:* the fixture run produces every file per portrait, each passing its own check, and a fixture whose enhance step failed has the other seven (F-24); each package holds the portrait's files, the five required ones always (F-58).
 
@@ -906,7 +941,7 @@ Each portrait's id is `<teacher_id>-<n>` (for example `charles-fillmore-1`). `n`
 
 **OUT-15 · Delivery packages** *fixed* · D-76; contract *proposed* · C
 - **Each published portrait becomes a package:** a folder `/archive/portraits/Outgoing/<teacher_id>/<portrait_id>-v<N>/`, where `N` (1, 2, …) counts the re-issues of the same portrait. It isn't a file's hash, because a re-issue with a corrected record can keep the same files.
-- **It holds** the portrait's files (OUT-11): always `original.<ext>`, `white-1000.png`, `white-500.png`, `bw-1000.png` and `bw-500.png`; and `original-view.png`, `enhanced.png` and `mask.png` when present. And `manifest.json`.
+- **It holds** the portrait's files (OUT-11): always `original.<ext>`, `white-1000.png`, `white-500.png`, `bw-1000.png` and `bw-500.png`; and `original-view.png`, `cutout-1000.png`, `cutout-500.png`, `enhanced.png` and `mask.png` when present. And `manifest.json`.
 - **The manifest is written last** (to a temporary name, then renamed), so a half-made folder is never taken.
 - **The manifest** follows the contract `"nexus portraits package 1"` in [../contracts/](../contracts/README.md), modelled on library-pipeline's package contract (draft 1). It carries:
   - `contract`, `package`, `portrait_id`, `teacher_id`, `made`;
@@ -1118,7 +1153,7 @@ Each portrait's id is `<teacher_id>-<n>` (for example `charles-fillmore-1`). `n`
   - the schedule: on or off, and the next run;
   - packages and answers made;
   - **the owner's waiting items:** teachers to identify (IN-13), held originals (SRC-02), bad rows in the authors list (IN-02), failed records (OUT-04), refused requests and conflicts (IN-06..IN-08), errors, anything stuck, and the trial's or the side-by-side test's board once made (TRI-05, AC-07).
-- **The owner's taps** start and stop a run, the survey and the trial, switch the schedule, make packages, ship them, poll the library, and switch the cloud fallback. The fixed list of what the app may call, and which calls are read-only, is `src/portraits/cli/schemas/app-calls.json` (F-59). The app reaches the units through the workstation's control helper, a root-owned helper on a socket only the app's account can open, accepting a fixed short list of requests.
+- **The owner's taps** start and stop a run, the survey and the trial, switch the schedule, make packages, ship them, poll the library, and switch the cloud fallback; and, since D-86 and D-88, add, edit, remove and import teachers (IN-14, IN-15), set preferred versions (RUN-17) and queue teachers for tonight or run them now (RUN-19). **Browsing** the teachers, their portraits and files is read only (RUN-18). The fixed list of what the app may call, and which calls are read-only, is `src/portraits/cli/schemas/app-calls.json` (F-59). The app reaches the units through the workstation's control helper, a root-owned helper on a socket only the app's account can open, accepting a fixed short list of requests.
 - **Hermes reads status only.** It never starts, ships or spends; those are the owner's taps.
 - Portraits shown in the app are shown on the dark page colour (`check_page_rgb`), since the white versions are invisible on white (for the section's builders).
 - There is no admin website, no login and no web port. Approving portraits happens in the library's queue (D-38).
@@ -1143,6 +1178,31 @@ Each portrait's id is `<teacher_id>-<n>` (for example `charles-fillmore-1`). `n`
 - **Restoring** is putting a database copy back; the files are already on the archive drive. Only enhanced copies from a generative route can't be remade exactly.
 
 *Verify:* a test makes the nightly copy, opens it and finds the same records, and keeps only the last 14 (F-25).
+
+**RUN-17 · Preferred versions** *proposed* · D-88, C
+- **For each teacher, the owner picks one portrait for each use:** `original` (the photograph as downloaded), `halftone` (both colours and sizes of that portrait) and `cutout` (STY-10). Set and cleared by `portraits prefer <portrait_id> --use original|halftone|cutout` and `--clear`; a tap in the app.
+- **Only a portrait that is `waiting` or `approved`** may be preferred. The preference is the owner's: it is separate from the library's `main` (IN-07), never sent to the library, and not in the record or the package.
+- **When the portrait changes:** a preference on a portrait that became `replaced` follows `replaced_by` to its replacement; one on a portrait that became `turned_down` or `failed` no longer counts, and the teacher shows among the owner's waiting items ("choose another preferred portrait"). Worked out when read, so no other step has to change it.
+- **`System/preferred.json`** is rewritten after each change and each night: for each teacher with a preference, each use's portrait id and the archive paths of its files, so the box's other tools (handouts, slides, videos) can use the preferred files without asking.
+
+*Verify:* prefer, clear and re-prefer; a replaced portrait's preference follows its replacement; a turned-down one is listed and no longer counts; `preferred.json` matches (F-65).
+
+**RUN-18 · Browsing the teachers and their portraits** *proposed* · D-88, C
+- **`portraits teachers --json`** lists the teachers: name, years, ids and where they came from, which lists they are on (IN-14), whether they can be searched and by which rules (IN-04), their portraits counted by status, the main portrait, the preferred portraits (RUN-17), when they were last searched, and whether they are queued. Filters: `--with-portraits`, `--search TEXT` (name or alias), `--list authors|added`.
+- **`portraits teachers --id <teacher_id> --json`** gives one teacher in full: the fields above, the added entry (if any), the suggestions waiting (IN-13), and each portrait with its status, `main`, the uses it is preferred for, its approximate date and best-known flag, how its photograph was matched (the rule, `matched_by`, the source and its page link, the licence and credit; SRC-03, SRC-08), whether the enhanced copy was used and its route, its versions, and its history in short.
+- **Every file** is listed with its role, size, pixel size, archive path (relative to `/archive/portraits/` and in full) and download name (OUT-11).
+- Both are read only: no network, no write, run while a run holds the database (WAL), like `status`.
+- **Downloads** are served by the app from `/archive/portraits/`, which its account already reads (RUN-14); the tool serves nothing.
+
+*Verify:* both answers on a fixture database validate against their schemas and show each field above; every listed path exists; they make no request and write nothing (F-66).
+
+**RUN-19 · Queueing teachers: now, tonight or at a set time** *proposed* · D-88, C
+- **Run now:** `portraits run --teachers ID[,ID…]` (RUN-05), as today.
+- **Tonight:** `portraits queue add ID[,ID…]` queues the teachers first for the next run or nightly, whatever their last search (as `--teachers` does); `portraits queue list` and `portraits queue remove ID[,ID…]` show and take them back. A teacher already queued isn't queued twice. A teacher who can't be searched (IN-04) is refused, naming what to add.
+- **At a set time:** a one-off run at a chosen time is the workstation's helper starting `portraits-run.service` then, with the same options; the tool needs nothing more (`handoffs/workstation.md` §6).
+- Queueing writes the queue only: no network and no model call.
+
+*Verify:* queued teachers are worked first by the next run and the nightly, once each; remove takes them back; an unsearchable teacher is refused (F-67).
 
 ---
 

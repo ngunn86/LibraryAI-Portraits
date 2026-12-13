@@ -1,6 +1,6 @@
 # Feature cards (build order)
 
-**Status: draft 6 (Claude, 2026-12-09),** for the local Python tool on the owner's AI workstation (D-74..D-79), still in **format 1**. Draft 5 was for the hosted TypeScript app and the Coding Harness; draft 6 keeps each card's ID where its substance stays, withdraws the web and harness cards (F-36, F-44, F-46, F-49) and adds F-56..F-60.
+**Status: draft 6 (Claude, 2026-12-09), with Phase 5b added 2026-12-12 (F-63..F-69, D-89),** for the local Python tool on the owner's AI workstation (D-74..D-79), still in **format 1**. Draft 5 was for the hosted TypeScript app and the Coding Harness; draft 6 keeps each card's ID where its substance stays, withdraws the web and harness cards (F-36, F-44, F-46, F-49) and adds F-56..F-60.
 - Claude builds them one at a time, or in waves of cards that don't share files, **in the order of the overview table**, each once every card in its *Depends on* is merged, by the process in [../reference/build-process.md](../reference/build-process.md) (D-74). IDs are permanent, so the build order isn't numeric.
 
 **How checks run** ([build-plan.md §4–5](build-plan.md)):
@@ -95,7 +95,14 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 | 47 | F-59 | The nexus-ai interface | 5 | F-25, F-28, F-31, F-38, F-45, F-58 | none | none | no | 1 |
 | 48 | F-22 | Commands, `status` and `doctor` | 5 | F-17, F-19, F-45, F-59 | none | none | yes | 1 |
 | 49 | F-26 | End-to-end offline run | 5 | F-05, F-22, F-48 | none | none | no | 1 |
-| 50 | F-27 | First live run on the workstation | 6 | F-26 | O-9, O-10, O-16, O-17, O-18, O-19 | live (on the workstation) | no | 1 |
+| 49a | F-63 | The cut-out photo | 5b | F-26 | none | none | no | 1 |
+| 49b | F-64 | The tool's own added teachers, and importing a list | 5b | F-26 | none | migration; network (the recording only) | no | 1 |
+| 49c | F-65 | Preferred versions | 5b | F-26 | none | migration | no | 1 |
+| 49d | F-67 | Queue teachers for tonight | 5b | F-26 | none | none | yes | 1 |
+| 49e | F-66 | Browsing the teachers and their portraits | 5b | F-63, F-64, F-65, F-67 | none | none | no | 1 |
+| 49f | F-68 | The app's Portraits section, extended | 5b | F-66 | none | none | no | 1 |
+| 49g | F-69 | Phase 5b gate | 5b | F-68 | none | none | no | 1 |
+| 50 | F-27 | First live run on the workstation | 6 | F-26, F-69 | O-9, O-10, O-16, O-17, O-18, O-19 | live (on the workstation) | no | 1 |
 | 51 | F-60 | Local versus cloud models, side by side | 6 | F-27 | O-4 | live (on the workstation); paid (≤ $10) | yes | 1 |
 | 52 | F-52 | The recipe trial | 6 | F-60 | none | live (on the workstation); paid (≤ $27) | no | 1 |
 | 53 | F-50 | The trial's winner in the settings | 6 | F-52 | none | none | no | 1 |
@@ -1360,6 +1367,176 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 
 ---
 
+## Phase 5b: The owner's view
+
+Added 2026-12-12 at the owner's request (D-85..D-89, T-28): the cut-out photo, the tool's own added teachers and their import, preferred versions, browsing and downloads, and queueing teachers for tonight, all for the nexus-ai app's Portraits section. Built on `phase/5b-owners-view` (from `phase/5-pipeline`'s tip, with `main` merged in for these notes), by the same process as Phase 5, before the workstation install (D-89).
+
+**Order:** F-63, F-64, F-65 and F-67 share no files and are built side by side; **F-63 merges first** (it brings the packaged copy of the package contract in line with `brain/contracts/`, which F-03's check compares). Then F-66, F-68 and the gate F-69.
+
+**Expected rulings.** Adding two files to every portrait (D-85) makes some locked tests of earlier cards wrong where they count a portrait's files or a draft's images (seven files, four versions). Those are D-85's consequence: the conductor rules them, and each card's test author changes its test, as in Neon's rounds.
+
+### F-63: The cut-out photo
+- Phase: 5b
+- Goal: Every portrait gets a cut-out photo beside its halftones (STY-10). Main example: `render_portrait` on Phase 3's fixture with a usable enhanced copy returns six images, the four versions unchanged byte for byte and `cutout-1000` and `cutout-500`, whose alpha is the master's figure and whose pixels come from the copy; `publish_portrait` stores ten files, and the package carries the two new ones and validates. Failure example: a cut-out with any opacity where the master's figure is zero fails `check_cutout`, and the portrait isn't published (as F-41's checks do). It creates:
+  - in `src/portraits/imaging/versions.py`: `cutout_version(frame_rgb, figure) -> np.ndarray` (1,000 px RGBA, alpha from the figure) and `check_cutout(rgba, master) -> list[str]`; the 500 px copy by the existing `small()`;
+  - in `src/portraits/imaging/blend.py`: a colour sampling of the enhanced copy into the frame through its alignment, beside `copy_in_frame` (no blur: a photograph, not a tone layer);
+  - in `src/portraits/imaging/recipe.py`: `render_portrait` adds `cutout-1000` and `cutout-500` to `images`, with the source STY-10 names: the copy when the blend used it, else the original in colour, else (a printed screen found and no copy) the descreened grey;
+  - in `src/portraits/pipeline/portrait.py`: `VERSIONS` and `ROLES` gain the two; their file entries carry the original's licence and credit like the other versions (SRC-11);
+  - `src/portraits/contracts/portraits-package.schema.json`: copied byte for byte from `brain/contracts/` (the two optional roles, D-85).
+- Covers: STY-10, OUT-11, OUT-15
+- Defers: none
+- Depends on: F-26
+- Owner input: none
+- Owns: `src/portraits/imaging/versions.py`, `src/portraits/imaging/blend.py`, `src/portraits/imaging/recipe.py`, `src/portraits/pipeline/portrait.py`, `src/portraits/delivery/package.py`, `src/portraits/contracts/portraits-package.schema.json`
+- Reads: `brain/spec/requirements.md` STY-03, STY-06, STY-09, STY-10, PIP-05, PIP-13, OUT-11, OUT-15, SRC-11; `brain/contracts/portraits-package.md`; `brain/decisions.md` D-85
+- Checks:
+  - blocking: F-63 `check_cutout` passes on the cut-out of each Phase 3 fixture, at 1,000 and 500 px: transparent wherever the master's figure is zero (the corners included), opaque inside the face box, the master's size
+  - blocking: F-63 with the enhanced copy used, the cut-out's pixels inside the figure match the copy sampled into the frame (a stub copy of one known colour); with no copy, they match the original in the frame; with a screened original and no copy, every visible pixel is grey (R = G = B)
+  - blocking: F-63 the four versions are byte for byte what they were before this card on the same inputs, `RECIPE_VERSION` and the recipe hash are unchanged, and F-16's parity checks still pass
+  - blocking: F-63 `publish_portrait` stores ten files (nine when no enhanced copy could be made), each listed in the record with its licence and credit; `make_packages` includes both cut-out files, the manifest validates against the contract, and F-05's stand-in takes the package
+  - blocking: F-63 the packaged contract is byte for byte `brain/contracts/portraits-package.schema.json` (F-03's check), and the contract's samples still validate
+- Test data: Phase 3's fixtures and F-56's stub chain (read-only); F-24's and F-58's fixtures (read-only)
+- Side effects: none
+- Parkable: no
+- Size: M
+
+### F-64: The tool's own added teachers, and importing a list
+- Phase: 5b
+- Goal: The owner can add teachers who aren't in `authors.csv`, one at a time or from a CSV, and they join the one set of teachers (IN-14, IN-15). Main example: `portraits teacher add --name "Ralph Waldo Emerson" --dates 1803-1882 --key-works "Nature; Essays" --json` stores the entry, makes the teacher `ralph-waldo-emerson` on the `added` list, runs SRC-06a and IN-13 for that teacher (replayed), and answers which rules may search them; when a later `authors.csv` gains Emerson, the sync makes them one teacher with the same id and the authors row's fields. Failure example: adding a name that matches an existing teacher is refused, naming that teacher, and stores nothing. It creates:
+  - the migration `src/portraits/db/schema/0103_f64_added_teachers.sql`: the table `added_teachers` (the authors list's fields, `status`, `added`, `teacher_id`) and, on `teachers`, which lists each is on;
+  - `src/portraits/teachers/added.py`: `add_teacher(ctx, entry) -> AddResult`, `edit_teacher(ctx, teacher_id, changes) -> AddResult`, `remove_teacher(ctx, teacher_id) -> RemoveResult`, `import_teachers(ctx, path, *, dry_run) -> ImportReport`, each entry checked by F-02's row checks (IN-02, and IN-03's file checks for an import);
+  - in `src/portraits/teachers/sync.py`: the sync reads both lists and makes one set (IN-14): a teacher with an active added entry is never marked off the list; on both lists, the authors row's fields win; on the added list only, the entry's fields apply;
+  - the commands `portraits teacher add|edit|remove|import` (`src/portraits/cli/commands/teacher.py`), with `import --dry-run` and `import --template` (the template's text in the answer), and their schema `src/portraits/cli/schemas/teacher.schema.json`;
+  - the template `src/portraits/teachers/teachers-template.csv` (header and one example row), shipped with the package;
+  - the setting `teachers.import_check_limit` (50) in `src/portraits/config.py`.
+- Covers: IN-14, IN-15
+- Defers: RUN-14 (the app's calls for these: F-68)
+- Depends on: F-26
+- Owner input: none
+- Owns: `src/portraits/db/schema/0103_f64_added_teachers.sql`, `src/portraits/teachers/added.py`, `src/portraits/teachers/sync.py`, `src/portraits/teachers/teachers-template.csv`, `src/portraits/cli/commands/teacher.py`, `src/portraits/cli/schemas/teacher.schema.json`, `src/portraits/config.py` (the one setting), `pyproject.toml` (package-data for the template only)
+- Reads: `brain/spec/requirements.md` IN-01..IN-04, IN-12..IN-15, SRC-06; `brain/contracts/teachers-csv.md`; `brain/decisions.md` D-86
+- Checks:
+  - blocking: F-64 add, edit and remove change the set as IN-14 says; each answer validates against `teacher.schema.json`; a refused entry names its reason (one per IN-02 reason) and stores nothing
+  - blocking: F-64 a duplicate of an existing teacher (by id, by name, by alias with compatible years) is refused, naming the teacher
+  - blocking: F-64 adding runs SRC-06a and IN-13 for that teacher only, against replayed Wikidata and id.loc.gov answers, with no model call and no spend; the answer says which rules may search them, or what to add
+  - blocking: F-64 an added teacher later found in `authors.csv` becomes one teacher with the same `teacher_id`, on both lists, with the authors row's fields; a second sync changes nothing; when the authors row goes, the entry's fields apply again and the teacher stays on the list
+  - blocking: F-64 a removed added teacher who isn't on `authors.csv` is marked off the list, isn't queued by the nightly, and keeps their portraits
+  - blocking: F-64 `import --dry-run` on a fixture file answers the new rows, the rows matching a teacher (named) and the refused rows (with their row numbers), and changes nothing; the import itself adds the new rows; importing the same file again adds nothing; a file over 1 MB or 2,000 rows, without a header or without `name`, is refused whole; only `teachers.import_check_limit` new teachers are checked at once
+  - blocking: F-64 nothing is ever written to library-pipeline (no request to GitHub other than F-31's read)
+- Test data: F-31's fixture `authors.csv` and GitHub replay (read-only); new import files; replayed Wikidata and id.loc.gov answers (`record: python -m portraits.net.record F-64`, free public APIs, for Emerson and one name shared by two people)
+- Side effects: migration; network (the recording only)
+- Parkable: no
+- Size: L
+
+### F-65: Preferred versions
+- Phase: 5b
+- Goal: For each teacher, the owner picks one portrait for each use, `original`, `halftone` and `cutout` (RUN-17). Main example: `portraits prefer charles-fillmore-2 --use cutout --json` sets it; when the library's `try_again` replaces `charles-fillmore-2` with `charles-fillmore-4`, the preference reads as `charles-fillmore-4`; `System/preferred.json` lists each use's files. Failure example: preferring a turned-down portrait is refused; a preferred portrait later turned down no longer counts, and the teacher is listed as needing another choice. It creates:
+  - the migration `src/portraits/db/schema/0104_f65_preferences.sql` (`preferences`: teacher, use, portrait, when set);
+  - `src/portraits/preferences.py`: `set_preference(ctx, portrait_id, use)`, `clear_preference(ctx, teacher_id, use)`, `preferred(db, teacher_id) -> dict` (each use's portrait after following `replaced_by`, or none with why), `lapsed_preferences(db) -> list` (for the status), `write_preferred_json(ctx)`;
+  - the command `portraits prefer <portrait_id> --use original|halftone|cutout [--clear]` (`src/portraits/cli/commands/prefer.py`) and its schema `src/portraits/cli/schemas/prefer.schema.json`;
+  - one nightly step after `deliver`, `preferred`, which rewrites `System/preferred.json` (`src/portraits/pipeline/nightly.py`).
+- Covers: RUN-17
+- Defers: RUN-14 (the app's calls and the status's waiting line: F-68)
+- Depends on: F-26
+- Owner input: none
+- Owns: `src/portraits/db/schema/0104_f65_preferences.sql`, `src/portraits/preferences.py`, `src/portraits/cli/commands/prefer.py`, `src/portraits/cli/schemas/prefer.schema.json`, `src/portraits/pipeline/nightly.py` (the one step)
+- Reads: `brain/spec/requirements.md` RUN-17, IN-07, OUT-07, OUT-11, OUT-12, PIP-17; `brain/decisions.md` D-88
+- Checks:
+  - blocking: F-65 prefer, clear and prefer again, for each use; only a `waiting` or `approved` portrait may be preferred; each answer validates against `prefer.schema.json`
+  - blocking: F-65 a preference on a portrait that becomes `replaced` (a waiting draft replaced, and an approved one swapped) reads as its replacement, through more than one replacement; one on a portrait that becomes `turned_down` or `failed` reads as none, with why, and appears in `lapsed_preferences`
+  - blocking: F-65 preferences are never written into a record, a manifest or the outbox answers, and never change `main`
+  - blocking: F-65 `System/preferred.json` is rewritten after each change and by the nightly's `preferred` step, lists each use's portrait and the archive paths of its files (each existing), and is the same when nothing changed
+- Test data: F-24's and F-45's fixtures (read-only), a fixture database with portraits in each state
+- Side effects: migration
+- Parkable: no
+- Size: S
+
+### F-67: Queue teachers for tonight
+- Phase: 5b
+- Goal: The owner can queue teachers first for the next run or nightly, list them and take them back (RUN-19). Main example: `portraits queue add ralph-waldo-emerson --json` queues Emerson; the next `run --nightly` works the library's requests, then Emerson, then the teachers who are due. Failure example: queuing a teacher who can't be searched (IN-04) is refused, naming what to add, and queues nothing. It creates:
+  - `src/portraits/pipeline/owner_queue.py`: `queue_teachers(ctx, ids) -> QueueResult`, `queued_teachers(db) -> list`, `unqueue(ctx, ids) -> QueueResult`, using the same job kind and priority as `run --teachers`;
+  - the command `portraits queue add|list|remove` (`src/portraits/cli/commands/queue.py`) and its schema `src/portraits/cli/schemas/queue.schema.json`.
+- Covers: RUN-19
+- Defers: RUN-14 (the app's calls, and the one-off run at a set time, which is the workstation's helper: F-68 and the hand-off)
+- Depends on: F-26
+- Owner input: none
+- Owns: `src/portraits/pipeline/owner_queue.py`, `src/portraits/cli/commands/queue.py`, `src/portraits/cli/schemas/queue.schema.json`
+- Reads: `brain/spec/requirements.md` RUN-02, RUN-05, RUN-19, IN-04; `brain/decisions.md` D-88
+- Checks:
+  - blocking: F-67 queued teachers are worked by the next `run` and by `run --nightly` after the library's requests and before the due teachers, once each, whatever their last search
+  - blocking: F-67 a teacher already queued isn't queued twice (also against the nightly's own queue step); `remove` takes a queued teacher back before the run claims it; `list` shows them in order
+  - blocking: F-67 an unknown or unsearchable teacher is refused by name, with what to add; nothing is queued for them
+  - blocking: F-67 queueing makes no network request and no model call; each answer validates against `queue.schema.json`
+- Test data: F-25's fixtures (read-only)
+- Side effects: none
+- Parkable: yes
+- Size: S
+- Stop if: the nightly's own queue step would queue a teacher twice and the fix needs `pipeline/nightly.py` or `pipeline/run.py`: write `BLOCKED.md` (F-65 owns the nightly in this phase; the conductor rules the order)
+
+### F-66: Browsing the teachers and their portraits
+- Phase: 5b
+- Goal: Two read-only answers give the app everything to browse (RUN-18). Main example: `portraits teachers --with-portraits --json` lists each teacher with portraits, their counts by status, main and preferred portraits, lists and whether they're queued; `portraits teachers --id charles-fillmore --json` shows each portrait with its ten files (role, size, pixel size, archive path, download name such as `Charles Fillmore - portrait 1 - cut-out 1000.png`), how its photograph was matched (rule, source page, licence, credit) and its history in short. Failure example: an unknown id answers `{"ok": false, "error": …}` with exit 1. It creates:
+  - `src/portraits/browse.py`: `teachers_list(db, *, with_portraits, search, list_name) -> list`, `teacher_detail(db, store, teacher_id) -> dict`, `download_name(teacher_name, n, role, ext) -> str`;
+  - the command `portraits teachers [--with-portraits] [--search TEXT] [--list authors|added] [--id ID] --json` (`src/portraits/cli/commands/teachers.py`), opened read only like `status` (`src/portraits/cli/__main__.py`'s `READ_ONLY_COMMANDS`), and its schema `src/portraits/cli/schemas/teachers.schema.json` (the list and the one teacher).
+- Covers: RUN-18
+- Defers: RUN-14 (the app's calls: F-68)
+- Depends on: F-63, F-64, F-65, F-67
+- Owner input: none
+- Owns: `src/portraits/browse.py`, `src/portraits/cli/commands/teachers.py`, `src/portraits/cli/schemas/teachers.schema.json`, `src/portraits/cli/__main__.py` (the read-only command set only)
+- Reads: `brain/spec/requirements.md` RUN-18, OUT-02, OUT-11, OUT-12, SRC-03, SRC-08, IN-04, IN-13, IN-14, RUN-17, RUN-19; `brain/contracts/portraits-package.md`
+- Checks:
+  - blocking: F-66 both answers on a fixture database (teachers on each list, portraits in each state, a main, preferences, a queued teacher, a teacher with suggestions waiting) validate against `teachers.schema.json` and show every field RUN-18 names
+  - blocking: F-66 every file path listed exists in the fixture archive; each download name follows OUT-11's form for each role
+  - blocking: F-66 the filters (`--with-portraits`, `--search` on names and aliases, `--list`) select as they say
+  - blocking: F-66 both make no network request and write nothing, and answer while another connection holds a write transaction (WAL)
+  - blocking: F-66 no secret, and no fake secret, appears in either answer
+- Test data: a fixture database and archive built from F-24's, F-45's, F-64's and F-65's fixtures (read-only)
+- Side effects: none
+- Parkable: no
+- Size: M
+
+### F-68: The app's Portraits section, extended
+- Phase: 5b
+- Goal: The app's fixed list of calls, its plain-words guide and the status cover the new taps and views (RUN-14). Main example: `app-calls.json` lists `teachers` and `teacher-show` (read only), `teacher-add`, `teacher-edit`, `teacher-remove`, `teacher-import` (owner taps), `teacher-import-preview` and `teacher-template` (read only), `prefer` and `prefer-clear`, `queue-add` and `queue-remove` (owner taps), `queue-list` (read only), and the run call's `start_at` (a one-off run at a set time, started by the workstation's helper); every entry names a command that exists and a schema that validates its answer. Failure example: an entry that writes (add, import, prefer, queue) marked `read_only` or allowed to Hermes fails the card. It creates:
+  - the new entries in `src/portraits/cli/schemas/app-calls.json`, with `upload: true` on `teacher-import` and `teacher-import-preview` (the helper places the owner's file in `/scratch/portraits-work/imports/` and passes its path);
+  - in `src/portraits/control.py` and `status.schema.json`: the waiting items gain `preferences_to_choose` (RUN-17's lapsed preferences) and each teacher to identify says which list it's on (`authors` suggestions are lines for `authors.csv`; `added` ones are edits to the entry, IN-14); the status gains `owner_queue` (the teachers queued for tonight);
+  - in `docs/nexus-ai-interface.md`: the Teachers page (search, filters, counts), the teacher page (each portrait's versions side by side on the dark page colour, the original, the halftones in both colours, the cut-out; a download button per file using its download name; the preferred chips per use; how it was matched), the add-teacher form, the import (template, preview, then confirm), and the queue (Run now, Add to tonight, Run at a set time).
+- Covers: RUN-14
+- Defers: RUN-13 (the helper, the upload's placement and the one-off timer are the workstation's)
+- Depends on: F-66
+- Owner input: none
+- Owns: `src/portraits/cli/schemas/app-calls.json`, `src/portraits/cli/schemas/status.schema.json`, `src/portraits/control.py`, `docs/nexus-ai-interface.md`
+- Reads: `brain/spec/requirements.md` RUN-14, RUN-17..RUN-19, IN-13..IN-15; `brain/handoffs/workstation.md` §6; `brain/decisions.md` D-85..D-89
+- Checks:
+  - blocking: F-68 every entry in `app-calls.json` names a command that exists, with a schema its answer validates against (on fixtures); every call that writes, starts, spends or ships is `owner_tap` and not allowed to Hermes; the read-only ones write nothing
+  - blocking: F-68 the status on a fixture database shows `preferences_to_choose`, each teacher to identify with its list, and `owner_queue`, and validates against `status.schema.json`; F-59's and F-22's status checks still pass
+  - blocking: F-68 `docs/nexus-ai-interface.md` names every call in `app-calls.json` (a test compares the two lists)
+- Test data: F-59's fixture database, extended with F-64's, F-65's and F-67's records (read-only)
+- Side effects: none
+- Parkable: no
+- Size: S
+
+### F-69: Phase 5b gate
+- Phase: 5b
+- Goal: Prove it: the owner's view works end to end, offline. Main example: a fixture `authors.csv` with four teachers syncs; a CSV of three teachers previews and imports (one new, one matching an author, one refused by row); one more is added by hand; the two added teachers are queued for tonight; the nightly works them first and publishes portraits with all their files, cut-outs included; their packages carry the cut-outs and the stand-in takes them; the owner prefers a portrait per use; the stand-in's `try_again` on a preferred waiting portrait moves the preference to its replacement, and its turn-down of another clears that one, which the status lists. Failure example: a fake secret in any file, package, `preferred.json` or `--json` answer the story made fails the card. This is Phase 5b's gate card; the verifier adds its tests here. It creates nothing: it's a gate.
+- Covers: AC-01, AC-02 (with the cut-out, D-85)
+- Defers: none
+- Depends on: F-68
+- Owner input: none
+- Owns: none
+- Reads: `brain/spec/requirements.md` STY-10, IN-14, IN-15, RUN-14, RUN-17..RUN-19, OUT-11, OUT-15; the contracts
+- Checks:
+  - blocking: `pytest` (the full suite)
+  - blocking: F-69 the story above, every answer validating against its schema, every package against the contract with its files matching their checksums
+  - blocking: F-69 `portraits teachers` and `--id` show the story's teachers, lists, portraits, files (each existing), preferences and queue as they stand at each step
+  - blocking: F-69 removing an added teacher keeps their portraits, and the next nightly doesn't queue them
+  - blocking: F-69 every network request went to a replayed source, GitHub's replay or the stand-in on loopback; no model call outside F-17's stub
+  - blocking: F-69 a scan of every file, package, `preferred.json`, log line and `--json` answer the story produced finds none of the fake secrets
+- Test data: F-26's stub world and the stand-in, extended
+- Side effects: none
+- Parkable: no
+- Size: M
+
 ## Phase 6: Prove it on the workstation
 
 These cards run on the workstation after its install, by the owner from nexus-ai or by the workstation's Claude Code. Their tests are `tests/live/test_<slug>_*.py`, marked `@pytest.mark.live`, and run only there, as the `portraits` account (the long runs through the workstation's units: `portraits-run.service`, `portraits-trial.service`, `portraits-survey.service`); their results (reports, `result.json` files) are copied into the repo by the workstation's Claude Code for the cards that need them. Claude never installs or deploys on the workstation.
@@ -1369,7 +1546,7 @@ These cards run on the workstation after its install, by the owner from nexus-ai
 - Goal: Prove it: the install works, and a few real teachers go end to end with the local models, with the cloud off and no delivery. Main example: as the `portraits` account, `doctor` is all green, `sync` loads the list, and `run --teachers charles-fillmore` (then two more teachers) publishes portraits whose files all pass their checkers. Failure example: any request to a host off the egress list, or any cloud call, fails the card. It creates nothing: it's a prove-it card.
 - Covers: RUN-13, RUN-15, PIP-24, PIP-25
 - Defers: AC-07 (F-60), OUT-15 and OUT-16 live (F-47)
-- Depends on: F-26
+- Depends on: F-26, F-69 (the install follows Phase 5b, D-89)
 - Owner input: O-9, O-10, O-16, O-17, O-18, O-19 (the workstation's side of the hand-off, relayed to its planning chat)
 - Owns: none (prove it: the tests come from the test author, and the code is already merged)
 - Reads: `brain/spec/requirements.md` RUN-13, RUN-15, RUN-16, PIP-24, PIP-25; `brain/handoffs/workstation.md`

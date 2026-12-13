@@ -760,3 +760,33 @@ The owner also agreed with Q-29's proposal (Rev1 adopts the receiving side as wr
 - Claude merged pull request #5 (`fixes-round-2`, Neon's round 2 audit fixed) into `main`, at the owner's request, as with D-83. `main`'s code is the tested tip (2,003 passed).
 - Phase 5 starts on `phase/5-pipeline`, branched from `main`. The standing rule (the owner merges milestones) is otherwise unchanged.
 → `status.md`
+
+## The owner's view of the portraits (2026-12-12, T-28)
+
+The owner asked, after Neon's Phase 5 audit, for the nexus-ai app's Portraits section to "explore the list of teachers we have portraits for, view the versions of the portraits we are storing", to "set a preferred version of the portrait for each use case - original, halftone and cropped (background removed)", for "a way to download a copy from within the app", and for "a way to add a teacher to fetch and process their portraits. They can be added to the queue, and we can either run the queue now or schedule it. We will need an input tool to bring the list of current teachers in." Claude proposed how; the owner answered (2026-12-12, 23:10): "Don't add a new thought check, some of the teachers won't be tied to the moment (like Emerson). Omit the face check too. Add the cut out version. The tool would have it's own list suppliment. Develop a plan to build these next before we install."
+
+**D-85 · 2026-12-12 · A cut-out photo version** · owner ("Add the cut out version")
+- Every portrait also gets a **cut-out photo**: the photograph itself in the halftones' square crop, cut out along the figure, on transparency, with no dots and no line, at 1,000 and 500 px (`cutout-1000.png`, `cutout-500.png`). It is made by code from what the draft already has (the restored copy, or the original, and the matte), with no model call and no new recipe setting (STY-10).
+- **It goes to the library too** (*proposed*, Claude): the package contract lists the two files as optional roles, and the tool includes them, as D-39 offered every version. Rev1 hasn't built its intake yet, so the contract changes in place (`handoffs/library-api.md`). The owner can say no.
+- No portraits exist yet (nothing is installed), so there is nothing to back-fill.
+→ STY-10, OUT-11, OUT-15, the package contract, F-63
+
+**D-86 · 2026-12-12 · The tool keeps its own list of added teachers** · owner ("The tool would have it's own list suppliment")
+- Beside library-pipeline's `authors.csv` (still read-only, IN-12), the tool keeps the owner's **added teachers** in its database: added one at a time from the app, or imported from a CSV in `authors.csv`'s own columns. Both lists make one set of teachers; a person on both is one teacher, and `authors.csv`'s row wins for its fields (IN-14, IN-15).
+- An added teacher is checked and searched by exactly the same rules as any other (SRC-03, SRC-05, SRC-06, IN-04, IN-13).
+→ IN-14, IN-15, F-64
+
+**D-87 · 2026-12-12 · No added identity checks** · owner ("Don't add a new thought check, some of the teachers won't be tied to the moment (like Emerson). Omit the face check too.")
+- Claude had proposed a New Thought context check on Wikidata ids and a face-consistency check across a teacher's photographs. Neither is built. The match rules stand as they are: certain links only (SRC-03), name with exact dates or the LoC name id (SRC-05), the Wikidata id checked and, when found by the tool, agreed with the LoC name authority and told apart by key works (SRC-06), the pre-check, and the library's approval with "not this teacher" (IN-07).
+→ T-28
+
+**D-88 · 2026-12-12 · Preferred versions, browsing, downloads and the queue in the app** · Claude's proposal, not objected to by the owner (*proposed*)
+- **Preferred versions:** for each teacher, the owner picks one portrait for each use: `original`, `halftone` and `cutout`. Kept by the tool, apart from the library's main portrait, and written to `System/preferred.json` for the box's other tools (RUN-17).
+- **Browsing and downloads:** read-only commands list the teachers and show one teacher's portraits with every file, its download name and how it was matched; the app serves downloads from `/archive/portraits/`, which it already reads (RUN-18).
+- **The queue:** "Run now" is `run --teachers`; "Add to tonight" queues teachers first for the next run; a one-off run at a chosen time is the workstation's helper starting the run unit then (RUN-19).
+→ RUN-14, RUN-17, RUN-18, RUN-19, F-65..F-68
+
+**D-89 · 2026-12-12 · Phase 5b before the install** · owner ("Develop a plan to build these next before we install.")
+- The work is **Phase 5b, "The owner's view"**: seven cards (F-63..F-69) with a gate, built with the same process as Phase 5, on `phase/5b-owners-view`, from `phase/5-pipeline`'s tip, so it doesn't wait for pull request #6. Its milestone is its own pull request, after Neon's audit.
+- The workstation install starts after Phase 5b's milestone merges, so it installs both, and the app's planning builds the Portraits section once, from the updated hand-off (§6).
+→ `plan/build-plan.md`, `plan/features.md`, `handoffs/workstation.md`

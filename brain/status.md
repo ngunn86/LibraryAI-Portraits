@@ -1,6 +1,6 @@
 # Status
 
-**Phase 5 (pipeline, delivery and the app) is built and audited** (2026-12-12) on `phase/5-pipeline`: twelve cards and the gate, then Gemini Neon's 20 findings fixed in six batches (D1–D6, one left for later); full suite **2,510 passed**. Its milestone pull request (#6) waits for the owner's merge; then the workstation install and Phase 6. The owner's requests for the app's Portraits section (browsing, versions, preferred versions, downloads, adding teachers, identity checks) are being planned. Last updated 2026-12-12 by Claude.
+**Phase 5 (pipeline, delivery and the app) is built and audited** (2026-12-12) on `phase/5-pipeline`: twelve cards and the gate, then Gemini Neon's 20 findings fixed in six batches (D1–D6, one left for later); full suite **2,510 passed**. Its milestone pull request (#6) waits for the owner's merge; then the workstation install and Phase 6. **Phase 5b, "the owner's view", is planned** (D-85..D-89, T-28): the cut-out photo, the tool's own added teachers and their import, preferred versions, browsing and downloads, and queueing teachers for tonight; seven cards, F-63..F-69, built before the install. The install then takes Phases 5 and 5b together. Last updated 2026-12-12 by Claude.
 
 **Where planning is:**
 - **New direction, 2026-12-09 (D-74..D-79):** Claude builds the tool card by card with Library-AI Rev1's process; the Coding Harness is no longer involved. The tool runs **locally on the owner's AI workstation**, in **Python**, from a **Portraits section in the nexus-ai app**; portraits go to the library as **delivery packages** through the same intake bucket as the books, and the library's decisions come back by **the tool polling** an outbox. Checks and the enhance step use **local models first** (cloud only as a switched-on fallback).
@@ -20,7 +20,7 @@
 | Sources | [spec/sources.md](spec/sources.md): Wikidata/Commons, the LoC and Wellcome (D-46) |
 | Build plan and features | [plan/build-plan.md](plan/build-plan.md) and [plan/features.md](plan/features.md) (draft 6: 53 cards, format 1; F-36, F-44, F-46, F-49 withdrawn; F-56..F-60 new) |
 | Build process | [reference/build-process.md](reference/build-process.md), with the test author's and builder's briefs: Rev1's process, with tests run in Claude's cloud workspace |
-| Decisions | D-01..D-82 (D-78 and D-79 confirmed by the owner 2026-12-09; D-80..D-82 the owner's answers to Q-30..Q-32) |
+| Decisions | D-01..D-89 (D-78 and D-79 confirmed by the owner 2026-12-09; D-80..D-82 the owner's answers to Q-30..Q-32) |
 | Open questions | [open-questions.md](open-questions.md): Q-29..Q-33 (the round's proposals) |
 | Style prototype | Recipe 0.5.0 (`prototype/`), moved into the package in Phase 3 |
 | Reviews | Format and prompt in [reviews/README.md](reviews/README.md). Argon's round merged 2026-10-20 |
@@ -34,6 +34,7 @@
 | 3 Imaging | `phase/3-imaging` | F-39, F-14, F-12, F-42, F-13, F-15, F-30, F-56, F-41, gate F-16 | 513 passed | [notes](reviews/phase-3-notes.md), [packet](reviews/phase-3.md) |
 | 4 Models | `phase/4-models` (holds Phases 1–3 too) | F-17, F-57, F-43, F-18, F-21, F-19, gate F-55 | 1,174 passed; 1,238 with every phase merged | [notes](reviews/phase-4-notes.md), [packet](reviews/phase-4.md) |
 | 5 Pipeline, delivery and the app | `phase/5-pipeline` | F-11, F-24, F-23, F-25, F-58, F-05, F-28, F-48, F-45, F-59, F-22, gate F-26 | **2,377 passed** | [notes](reviews/phase-5-notes.md), [packet](reviews/phase-5.md), [JSON samples](reviews/phase-5-json-samples.md) |
+| 5b The owner's view | `phase/5b-owners-view` | F-63, F-64, F-65, F-67, F-66, F-68, gate F-69 | *planned* | [cards](plan/features.md) (Phase 5b), D-85..D-89 |
 | Neon's Phase 5 fixes | `phase/5-pipeline` | 6 batches (D1–D6) | **2,510 passed** | [triage and how it went](reviews/phase-5-gemini-triage.md) |
 | Neon's fixes | all four branches | 14 batches (F-62 folded into B4c) | phase/1 346, phase/2 969, phase/3 731, phase/4 **1,681 passed** | [triage and how it went](reviews/phases-1-4-gemini-triage.md) |
 
