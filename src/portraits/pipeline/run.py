@@ -19,7 +19,7 @@ from typing import Any
 from portraits.db.queue import claim, enqueue, fail, finish, heartbeat
 from portraits.db.store import utc_iso, write_transaction
 from portraits.files import report_path
-from portraits.models.client import ModelUnavailable
+from portraits.models.client import ModelAnswerInvalid, ModelUnavailable
 from portraits.models.ledger import CapReached, TimeBudgetReached, check_time
 from portraits.pipeline.jobs import load_kinds
 from portraits.pipeline.jobs import teacher as teacher_job
@@ -315,6 +315,9 @@ class _RunModels:
         except ModelUnavailable as e:
             session.skip(str(e))
             raise
+        except ModelAnswerInvalid as e:  # two bad answers: skipped, so the teacher stays due
+            session.skip(f"model_answer_invalid: {e}")
+            raise
 
 
 class RunSession:
@@ -517,6 +520,8 @@ class RunSession:
                 self.halt("time_budget")
             except ModelUnavailable as e:
                 self.skip(str(e))
+            except ModelAnswerInvalid as e:
+                self.skip(f"model_answer_invalid: {e}")
             except Exception as e:  # noqa: BLE001 - one job's failure is reported; the run goes on
                 error = f"{type(e).__name__}: {e}"
                 self.ctx.log.exception("job %s (%s) failed: %s", job.id, job.kind, error)
@@ -546,6 +551,8 @@ class RunSession:
             return  # already noted by the run's model client
         if said == "model_unavailable":
             self.skip(detail)
+        elif said == "model_answer_invalid":  # skipped like an unavailable model: still due
+            self.skip(f"model_answer_invalid: {detail}")
         elif said == "cap_reached":
             self.skip(detail)  # a run-wide cap stops the run at the next cloud call
         over = check_time(self.ctx.db, self.ctx.settings, run_id=self.run_id,
