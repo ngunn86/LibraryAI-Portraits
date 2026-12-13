@@ -47,8 +47,10 @@ def test_f11_extension_from_the_files_own_bytes():
     assert cm._extension(b"\x89PNG\r\n\x1a\nrest") == "png"
     assert cm._extension(b"II*\x00rest") == "tif"
     assert cm._extension(b"MM\x00*rest") == "tif"
-    with pytest.raises(ValueError):
-        cm._extension(b"GIF89a")
+    assert cm._extension(b"GIF89arest") == "gif"  # Neon 5.8
+    assert cm._extension(b"RIFF\x00\x00\x00\x00WEBPrest") == "webp"
+    with pytest.raises(ValueError):  # JPEG 2000 isn't an original (Neon 5.8, claude)
+        cm._extension(b"\x00\x00\x00\x0cjP  \r\n\x87\n")
 
 
 def _ctx():

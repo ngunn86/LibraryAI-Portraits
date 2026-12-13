@@ -3,6 +3,7 @@ later runs, the offers of F-48 (PIP-17): better copies, comebacks and full slots
 
 from __future__ import annotations
 
+import copy as copy_module
 import dataclasses
 import hashlib
 import io
@@ -69,6 +70,7 @@ __all__ = [
     "TeacherRunResult",
     "UnusablePhoto",
     "approx_date",
+    "draft_next_photograph",
     "draft_original",
     "make_draft",
     "process_teacher",
@@ -127,7 +129,9 @@ class DraftFailed(Exception):
 class DraftOptions:
     """`attempt` is 0-based (F-19's); `note` a library `try_again` note; `force_route` and
     `blend` are the trial's; `previous_route` the failed draft's route on a remake; the rest are
-    used by `draft_original` only."""
+    used by `draft_original` only: `first_draft` publishes a portrait that replaces another as a
+    first draft, not a remake (a `try_link`); `approx_date` and `best_known` are the library's
+    corrections to carry (PIP-18), set on the draft before it's published (Neon 5.11)."""
 
     attempt: int = 0
     note: str | None = None
@@ -138,6 +142,9 @@ class DraftOptions:
     replaces_waiting: str | None = None
     request_id: str | None = None
     run_id: int | None = None  # draft_original's run, for its model calls and time ledger
+    first_draft: bool = False
+    approx_date: dict | None = None
+    best_known: dict | None = None
 
 
 @dataclass
@@ -254,6 +261,42 @@ def _face_box_px(verdict_dict: dict, picture: Picture) -> list[float] | None:
     return [frac[0] * w, frac[1] * h, frac[2] * w, frac[3] * h]
 
 
+class _Meter:
+    """`ctx.models`, adding up the dollars of the answers it hands back (a cache hit costs
+    nothing), so a portrait's `cost_usd` counts its cloud checks (Neon 5.18)."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.dollars = 0.0
+
+    def _count(self, answer: Any) -> Any:
+        if not getattr(answer, "cache_hit", False):
+            self.dollars += float(getattr(answer, "cost_usd", 0.0) or 0.0)
+        return answer
+
+    def call_json(self, request: Any) -> Any:
+        return self._count(self.inner.call_json(request))
+
+    def call_image(self, request: Any) -> Any:
+        return self._count(self.inner.call_image(request))
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.inner, name)
+
+
+def _metered(ctx: Any) -> tuple[Any, _Meter]:
+    """A shallow twin of the context whose models are metered."""
+    meter = _Meter(ctx.models)
+    twin = copy_module.copy(ctx)
+    twin.models = meter
+    return twin, meter
+
+
+def _precheck_failed(pre: dict) -> bool:
+    passed = pre.get("passed")
+    return pre.get("verdict") == "fail" if passed is None else not passed
+
+
 def _stop_name(exc: BaseException) -> str:
     return next(name for kind, name in _STOPS.items() if isinstance(exc, kind))
 
@@ -305,10 +348,12 @@ def _draft(ctx: Any, original: Any, opts: DraftOptions, picture: Picture) -> Dra
                           f"{', '.join(rendered.limits.failed)}", copy=copy)
 
     generative = copy.route in ("edit_fallback", "cloud_edit")
-    verdict = draft_check(ctx, rendered.images["white-1000"], original.data, DraftCheckOptions(
+    check_ctx, meter = _metered(ctx)
+    check_opts = DraftCheckOptions(
         note=opts.note, copy_model=copy.models.get("edit") if generative else None,
         attempt=opts.attempt, teacher_id=original.teacher_id, run_id=original.run_id,
-    ))
+    )
+    verdict = draft_check(check_ctx, rendered.images["white-1000"], original.data, check_opts)
     if not verdict.passed:
         raise DraftFailed("check", f"the draft check failed: {', '.join(verdict.failed)}",
                           verdict=verdict, copy=copy)
@@ -332,7 +377,9 @@ def _draft(ctx: Any, original: Any, opts: DraftOptions, picture: Picture) -> Dra
         enhance_route=copy.route if kept is not None else "none",
         enhance_reason=copy.reason if kept is not None else (copy.reason or "no enhanced copy"),
         models={**copy.models, "check": verdict.model},
-        cost_usd=float(copy.cost_usd),
+        # the copy's pre-check, its enhanced copy and its draft check (Neon 5.18)
+        cost_usd=float(getattr(original, "precheck_cost", 0.0) or 0.0) + float(copy.cost_usd)
+        + meter.dollars,
         check_notes=verdict.notes,
         attempt=opts.attempt + 1,
         approx_date=original.approx_date,
@@ -366,16 +413,23 @@ def _sets_aside_at_once(failed: DraftFailed) -> bool:
 
 
 class _TeacherRun:
-    def __init__(self, ctx: Any, teacher: Any, run_id: int | None) -> None:
+    def __init__(self, ctx: Any, teacher: Any, run_id: int | None,
+                 request_id: str | None = None) -> None:
         self.ctx, self.teacher, self.run_id = ctx, teacher, run_id
+        self.request_id = request_id  # an `another_original`'s, carried by its drafts
         self.result = TeacherRunResult(teacher.teacher_id)
+        self.precheck_costs: dict[str, float] = {}  # by candidate, this run's pre-checks
+        self.failures: list[str] = []  # why each photograph tried didn't give a portrait
 
     def set_aside(self, photograph_id: str, candidate_id: str | None, reason: str) -> None:
+        if self.request_id is not None:
+            reason = f"{self.request_id}: {reason}"
         record_failure(self.ctx, photograph_id, candidate_id, reason, run_id=self.run_id)
         self.result.set_aside.append(photograph_id)
 
     def fail(self, choice: _Choice, reason: str) -> None:
         """A failed draft: the photograph set aside, or for a better copy only the copy."""
+        self.failures.append(reason)
         if not choice.keep_photograph:
             self.set_aside(choice.photograph_id, choice.copy.candidate_id, reason)
             return
@@ -387,11 +441,13 @@ class _TeacherRun:
     # -- the pre-check ------------------------------------------------------------------------
 
     def precheck(self, copy: Copy) -> PrecheckVerdict:
-        verdict = precheck(self.ctx, SimpleNamespace(
+        metered, meter = _metered(self.ctx)
+        verdict = precheck(metered, SimpleNamespace(
             preview=_png(copy.image), teacher_id=copy.teacher_id, run_id=self.run_id,
             width=copy.width, height=copy.height,
         ))
         self.result.prechecked += 1
+        self.precheck_costs[copy.candidate_id] = meter.dollars
         with self.ctx.db:
             self.ctx.db.execute(
                 "UPDATE candidates SET precheck = ?, medium = ? WHERE candidate_id = ?",
@@ -428,6 +484,7 @@ class _TeacherRun:
                     break
             if not any(c.photograph_id == photo.photograph_id for c in out):
                 why = "; ".join(reasons) or "the pre-check failed"
+                self.failures.append(f"pre-check: {why}")
                 self.set_aside(photo.photograph_id, copy.candidate_id, f"pre-check: {why}")
         return out
 
@@ -482,9 +539,11 @@ class _TeacherRun:
         except _DOWNLOAD_ERRORS as e:
             self.ctx.log.warning("original of %s not downloaded this run: %s",
                                  copy.candidate_id, e)
+            self.failures.append(f"the original couldn't be downloaded: {e}")
             return None
         except ValueError as e:  # download_original's own refusal (no link, an unknown format)
             self.ctx.log.warning("original of %s not stored: %s", copy.candidate_id, e)
+            self.failures.append(f"the original couldn't be downloaded: {e}")
             return None
         self.result.drafted += 1
         cid = copy.candidate_id
@@ -495,8 +554,10 @@ class _TeacherRun:
                 face_box=_face_box_px(choice.pre, picture),
                 damage=choice.damage, run_id=self.run_id, approx_date=choice.approx_date,
                 best_known=choice.best_known, best_known_record=choice.best_known_record,
+                precheck_cost=self.precheck_costs.get(cid, 0.0),
             )
-            marks = {"replaces": choice.replaces, "replaces_waiting": choice.replaces_waiting}
+            marks = {"replaces": choice.replaces, "replaces_waiting": choice.replaces_waiting,
+                     "request_id": self.request_id}
             try:
                 draft = _draft(self.ctx, original, DraftOptions(**marks), picture)
             except DraftFailed as first:
@@ -530,7 +591,7 @@ class _TeacherRun:
         ctx, db, tid = self.ctx, self.ctx.db, self.teacher.teacher_id
         _finish_replacements(ctx, tid)
         since = utc_iso(ctx.clock.now())
-        gathered = gather_photographs(ctx, self.teacher)
+        gathered = gather_photographs(ctx, self.teacher, run_id=self.run_id)
         gathered = join_set_aside_matches(ctx, self.teacher, gathered, since=since,
                                           run_id=self.run_id)
 
@@ -554,13 +615,7 @@ class _TeacherRun:
                 if offer is not None:
                     self.draft(self.offer_choice(offer))
             return
-        live = db.execute(
-            "SELECT photograph_id, approx_date FROM portraits WHERE teacher_id = ?"
-            f" AND status IN ({', '.join('?' * len(_LIVE))})", (tid, *_LIVE),
-        ).fetchall()
-        taken = {r[0] for r in live}
-        chosen = [SimpleNamespace(approx_date=json.loads(r[1] or "null") or {}) for r in live]
-
+        taken, chosen = _live(db, tid)
         photos = [p for p in gathered if p.photograph_id not in taken]
         remaining = self.passed(photos) + comebacks
         spread = int(self.ctx.settings.value("min_spread_years"))
@@ -570,6 +625,32 @@ class _TeacherRun:
             if self.draft(choice) is not None:
                 chosen.append(choice)
                 open_slots -= 1
+
+
+    def fill_one(self, photos: list) -> str | None:
+        """One open slot from `photos` (an `another_original`, Neon 5.17): pre-checked as a run
+        does them, chosen by PIP-16's date spread with the live portraits counting, each drafted
+        in turn until one is published."""
+        taken, chosen = _live(self.ctx.db, self.teacher.teacher_id)
+        remaining = self.passed([p for p in photos if p.photograph_id not in taken])
+        spread = int(self.ctx.settings.value("min_spread_years"))
+        while remaining and self.result.drafted < MAX_DRAFTED_PER_RUN:
+            choice = pick_next(remaining, chosen, spread)
+            remaining = [c for c in remaining if c is not choice]
+            portrait_id = self.draft(choice)
+            if portrait_id is not None:
+                return portrait_id
+        return None
+
+
+def _live(db: Any, teacher_id: str) -> tuple[set[str], list[SimpleNamespace]]:
+    """The live portraits' photographs, and their dates as `pick_next` reads them."""
+    live = db.execute(
+        "SELECT photograph_id, approx_date FROM portraits WHERE teacher_id = ?"
+        f" AND status IN ({', '.join('?' * len(_LIVE))})", (teacher_id, *_LIVE),
+    ).fetchall()
+    return ({r[0] for r in live},
+            [SimpleNamespace(approx_date=json.loads(r[1] or "null") or {}) for r in live])
 
 
 def _mark_replaced(ctx: Any, old: str, new: str) -> None:
@@ -618,13 +699,15 @@ def process_teacher(ctx: Any, teacher_id: str, *, run_id: int | None = None) -> 
 
 
 def draft_original(ctx: Any, teacher_id: str, copy: Copy, opts: DraftOptions) -> DraftOutcome:
-    """One draft from one given copy, published with `replaces` or `replaces_waiting` and
-    `request_id` from `opts`. With a portrait to replace, the attempt is counted up from its
-    own and the copy is a fresh one from the next route (PIP-10). Nothing is set aside."""
+    """One draft from one given copy, published with `replaces` or `replaces_waiting`,
+    `request_id` and the library's corrections from `opts`. With a portrait to replace (and not
+    `first_draft`), the attempt is counted up from its own and the copy is a fresh one from the
+    next route (PIP-10). A stored failed pre-check is honoured (Neon 5.11). Nothing is set
+    aside."""
     teacher = _teacher(ctx.db, teacher_id)
     run_id = opts.run_id
     old = opts.replaces or opts.replaces_waiting
-    if old is not None:
+    if old is not None and not opts.first_draft:
         record = portrait_record(ctx.db, old)["portrait"]
         route = (record.get("made_with") or {}).get("enhance_route")
         opts = dataclasses.replace(
@@ -635,11 +718,16 @@ def draft_original(ctx: Any, teacher_id: str, copy: Copy, opts: DraftOptions) ->
         "SELECT precheck, date FROM candidates WHERE candidate_id = ?", (copy.candidate_id,)
     ).fetchone()
     pre = json.loads(row[0]) if row is not None and row[0] else None
+    precheck_cost = 0.0
     if pre is None:
-        verdict = _TeacherRun(ctx, teacher, run_id).precheck(copy)
+        run = _TeacherRun(ctx, teacher, run_id)
+        verdict = run.precheck(copy)
         if not verdict.passed:
             return DraftOutcome(None, "pre-check: " + "; ".join(verdict.reasons))
         pre = verdict.as_dict()
+        precheck_cost = run.precheck_costs.get(copy.candidate_id, 0.0)
+    elif _precheck_failed(pre):
+        return DraftOutcome(None, "pre-check: " + "; ".join(pre.get("reasons") or ["failed"]))
     best_known = bool(copy.best_known) or copy.matched_by == "wikidata_p18"
     try:
         data = _download(ctx, copy)
@@ -651,9 +739,10 @@ def draft_original(ctx: Any, teacher_id: str, copy: Copy, opts: DraftOptions) ->
             data=data, teacher_id=teacher_id, candidate_id=copy.candidate_id,
             face_box=_face_box_px(pre, picture), damage=pre.get("damage") or "none",
             run_id=run_id,
-            approx_date=approx_date(row[1] if row else None, pre.get("estimated_age"),
-                                    teacher.born),
-            best_known=best_known,
+            approx_date=opts.approx_date or approx_date(
+                row[1] if row else None, pre.get("estimated_age"), teacher.born),
+            best_known=best_known, best_known_record=opts.best_known,
+            precheck_cost=precheck_cost,
         )
         draft = _draft(ctx, original, opts, picture)
     except (DraftFailed, UnusablePhoto) as e:
@@ -663,3 +752,14 @@ def draft_original(ctx: Any, teacher_id: str, copy: Copy, opts: DraftOptions) ->
     except RecordRefused as e:
         return DraftOutcome(None, str(e))
     return DraftOutcome(published.portrait_id, None)
+
+
+def draft_next_photograph(ctx: Any, teacher_id: str, photos: list, *, run_id: int | None = None,
+                          request_id: str | None = None) -> tuple[str | None, list[str]]:
+    """Fill one open slot from `photos` (an `another_original`, Neon 5.17), as a run does:
+    the next copy pre-checked after heavy damage, PIP-16's date spread, a remake when it can
+    help, a photograph that fails set aside. The new portrait's id (carrying `request_id`), or
+    None; and why each photograph tried didn't give one (a pre-check's reasons start
+    "pre-check:", a download's "the original couldn't be downloaded")."""
+    run = _TeacherRun(ctx, _teacher(ctx.db, teacher_id), run_id, request_id=request_id)
+    return run.fill_one(photos), run.failures
