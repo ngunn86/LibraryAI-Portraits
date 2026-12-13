@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.resources
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,8 +12,12 @@ CASES = ("screened", "tiny", "group", "engraving", "damaged", "copies", "sitting
 PAIR_CASES = {"same": "copies", "different": "sittings"}
 CANDIDATE_VERDICTS = ("tier1", "tier2")
 DEFAULT_SIZE = 20  # TRI-02: about 20 survey originals
-# src/portraits/pipeline/trial_set.py -> the checkout's design/portraits/
-DESIGN_FOLDER = Path(__file__).resolve().parents[3] / "design" / "portraits"
+
+
+def packaged_examples() -> Path:
+    """The package's own copy of design/portraits/ (`portraits.models`: `originals/` and
+    `targets/`), so the trial works from a normal install (Neon 5.9)."""
+    return Path(str(importlib.resources.files("portraits.models")))
 
 
 @dataclass(frozen=True)
@@ -40,7 +45,7 @@ class TrialItem:
 
 def load_examples(folder: Path | None = None) -> list[Example]:
     """The owner's examples: `originals/<teacher_id>.*` with `targets/<teacher_id>.png`, by id."""
-    folder = DESIGN_FOLDER if folder is None else Path(folder)
+    folder = packaged_examples() if folder is None else Path(folder)
     out = []
     for target in sorted((folder / "targets").glob("*.png")):
         originals = sorted((folder / "originals").glob(f"{target.stem}.*"))

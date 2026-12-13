@@ -8,7 +8,8 @@ plainest choice, said here so the builder and later cards meet them):
     "engraving", "damaged", "copies", "sittings", "photograph", "example")`.
   - `Example` (frozen dataclass): `teacher_id`, `original` (Path), `target` (Path).
   - `load_examples(folder: Path | None = None) -> list[Example]`: the owner's three, read from
-    `design/portraits/` (the repo's own, found from the checkout, when `folder` is None):
+    the package's own `portraits.models` (`originals/` and `targets/`, through
+    `importlib.resources`, when `folder` is None; ruling 2026-12-12, Neon 5.9):
     `originals/<teacher_id>.*` and `targets/<teacher_id>.png`, sorted by teacher id.
   - `TrialItem` (frozen dataclass): `label` (str, unique in a set), `case` (one of `CASES`),
     `teacher_id`, `source` and `source_id` (None for an example), `expected` (the curated
@@ -112,14 +113,17 @@ def test_f28_the_set_picked_from_a_fixture_survey_report_covers_every_case_in_tr
     assert by_case["copies"][0].pair != by_case["sittings"][0].pair
 
     # the owner's three originals, test inputs only
+    import importlib.resources  # ruling 2026-12-12 (Neon 5.9): the packaged examples
+
+    packaged = Path(str(importlib.resources.files("portraits.models")))
     examples = by_case.get("example", [])
     assert sorted(i.teacher_id for i in examples) == EXAMPLE_IDS
     for item in examples:
         assert item.is_example is True
         assert item.source is None and item.source_id is None and item.pair is None
-        assert item.original.parent == DESIGN / "originals"
+        assert item.original.parent == packaged / "originals"
         assert item.original.stem == item.teacher_id and item.original.is_file()
-        assert item.target == DESIGN / "targets" / f"{item.teacher_id}.png"
+        assert item.target == packaged / "targets" / f"{item.teacher_id}.png"
     assert all(not i.is_example for i in items if i.case != "example")
 
 
@@ -169,14 +173,21 @@ def test_f28_a_report_without_curation_gives_plain_photographs_and_the_examples(
     assert len([i for i in items if i.is_example]) == 3
 
 
-def test_f28_load_examples_reads_the_owners_three_from_design_portraits():
+def test_f28_load_examples_reads_the_owners_three_packaged_with_the_tool():
+    """Ruling 2026-12-12 (Neon 5.9): the packaged copies of design/portraits/'s examples."""
+    import importlib.resources
+
     from portraits.pipeline.trial_set import load_examples
 
+    packaged = Path(str(importlib.resources.files("portraits.models")))
     examples = load_examples()
     assert [e.teacher_id for e in examples] == EXAMPLE_IDS
     for e in examples:
-        assert e.original.is_file() and e.original.parent == DESIGN / "originals"
-        assert e.target.is_file() and e.target == DESIGN / "targets" / f"{e.teacher_id}.png"
+        assert e.original.is_file() and e.original.parent == packaged / "originals"
+        assert e.original.read_bytes() == (DESIGN / "originals" / e.original.name).read_bytes()
+        assert e.target.is_file() and e.target == packaged / "targets" / f"{e.teacher_id}.png"
+        assert e.target.read_bytes() == (
+            DESIGN / "targets" / f"{e.teacher_id}.png").read_bytes()
 
 
 # --- the winner (TRI-04) ----------------------------------------------------------------------
