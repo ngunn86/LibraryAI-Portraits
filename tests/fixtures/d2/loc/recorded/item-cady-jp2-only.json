@@ -1,0 +1,46 @@
+{
+ "url": "https://www.loc.gov/item/9990002002/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990002002/",
+   "title": "H. Emilie Cady, seated",
+   "date": "1895",
+   "subject_headings": [
+    "Cady, Harriet Emilie, 1848-1941",
+    "Portrait photographs--1890-1900."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "contributor_names": [
+    "Brown, A. B., photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.3x99202/",
+    "files": [
+     [
+      {
+       "mimetype": "image/jp2",
+       "url": "https://tile.loc.gov/storage-services/master/pnp/cph/3x99200/3x99202/3x99202u.jp2",
+       "width": 3000,
+       "height": 4000,
+       "size": 7000000
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

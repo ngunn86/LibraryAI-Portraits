@@ -47,6 +47,7 @@ LIBRARY_API = "https://library.f22.test"
 LIBRARY_HOST = "library.f22.test"
 CONTACT = "portraits-tests@example.org"
 LOCAL_MODEL = "qwen3.8-27b"  # the committed models.local.model
+ALTERNATE = "gemma-4-31b"  # the committed models.steps.draft_check.alternate
 
 # what each network check asks for (fixed in test_f22_doctor.py's docstring)
 NETWORK_URLS = {
@@ -166,11 +167,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self._send(200, {"system": {"os": "posix", "comfyui_version": "0.3.99"},
                              "devices": [{"name": "stand-in", "type": "cpu"}]})
             return
-        # llama-server: GET /v1/models lists the served model
+        # llama-server: GET /v1/models lists the served models (the local model and the
+        # alternate draft-check model, Neon 5.15, ruling 2026-12-12)
         if self.path.split("?", 1)[0].rstrip("/") == "/v1/models":
-            model = LOCAL_MODEL if server.mode == "ok" else "some-other-model"
+            models = [LOCAL_MODEL, ALTERNATE] if server.mode == "ok" else ["some-other-model"]
             self._send(200, {"object": "list",
-                             "data": [{"id": model, "object": "model", "owned_by": "llamacpp"}]})
+                             "data": [{"id": m, "object": "model", "owned_by": "llamacpp"}
+                                      for m in models]})
             return
         self._send(404, {"error": {"code": 404, "message": "not found"}})
 

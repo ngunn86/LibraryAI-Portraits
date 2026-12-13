@@ -1,0 +1,65 @@
+{
+ "url": "https://www.loc.gov/item/9990002001/?fo=json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "item": {
+   "id": "http://www.loc.gov/item/9990002001/",
+   "title": "H. Emilie Cady, head-and-shoulders portrait",
+   "date": "1895",
+   "subject_headings": [
+    "Cady, Harriet Emilie, 1848-1941",
+    "Portrait photographs--1890-1900."
+   ],
+   "rights_advisory": [
+    "No known restrictions on publication."
+   ],
+   "online_format": [
+    "image"
+   ],
+   "original_format": [
+    "photo, print, drawing"
+   ],
+   "contributor_names": [
+    "Brown, A. B., photographer"
+   ]
+  },
+  "resources": [
+   {
+    "url": "https://www.loc.gov/resource/cph.3x99201/",
+    "files": [
+     [
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99200/3x99201/3x99201_150px.jpg",
+       "width": 120,
+       "height": 150,
+       "size": 5100
+      },
+      {
+       "mimetype": "image/jpeg",
+       "url": "https://tile.loc.gov/storage-services/service/pnp/cph/3x99200/3x99201/3x99201v.jpg",
+       "width": 1024,
+       "height": 1280,
+       "size": 310000
+      },
+      {
+       "mimetype": "image/jp2",
+       "url": "https://tile.loc.gov/storage-services/master/pnp/cph/3x99200/3x99201/3x99201u.jp2",
+       "width": 4000,
+       "height": 5000,
+       "size": 9000000
+      },
+      {
+       "mimetype": "image/jpeg",
+       "info": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99200:3x99201/info.json",
+       "url": "https://tile.loc.gov/image-services/iiif/service:pnp:cph:3x99200:3x99201/full/pct:100/0/default.jpg"
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

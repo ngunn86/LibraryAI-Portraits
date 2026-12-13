@@ -60,7 +60,8 @@ candidate's shape is F-09's `FoundCandidate`; the rest is the test author's plai
     first). A file whose record lacks `width` or `height` takes the full size from the IIIF
     `info.json` (`width`, `height`); `info.json` is read only then, never when every file has its
     size. `file_url`, `width`, `height`, `bytes` (the file's `size`, or None), `mime` and `format`
-    (`jpeg`, `tiff`, `png`, `gif` or `jp2`) describe that file.
+    (`jpeg`, `tiff`, `png` or `gif`) describe that file. JPEG 2000 masters are never the file
+    (Neon 5.8, ruling 2026-12-12): an item with only a JP2 has no usable file.
   - The **preview**: `preview_url` = `<service base>/full/!1600,1600/0/default.jpg`;
     `preview_width`, `preview_height` = the full size scaled to fit inside 1,600 x 1,600 (never
     enlarged), rounded to the nearest pixel.

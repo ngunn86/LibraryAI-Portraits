@@ -136,17 +136,17 @@ class _Client:
         return self.answer
 
 
-def test_f09_fetch_by_id_of_an_allowed_file_without_a_title_has_no_credit():
-    # Neon R2-10: a file that can't be credited (no title, no teacher's name) is refused
+def test_f09_fetch_by_id_of_an_allowed_file_without_a_title_takes_it_from_the_file_name():
+    # Neon 5.13 (ruling 2026-12-12): no ObjectName -> the title is the cleaned file name, so the
+    # file can be credited (Neon R2-10's refusal no longer applies) and stays at tier 1
     title = "File:Untitled portrait.jpg"
     client = _Client(_info_answer(title, 800, 1000, {"LicenseShortName": "Public domain"}))
     c = commons.fetch_by_id(client, title)
     assert c is not None
-    assert c.verdict == "refused"
-    assert "credit" in (c.verdict_reason or "")
-    assert c.title is None
-    assert c.credit is None
-    assert c.preview_url is None
+    assert c.verdict == "tier1"
+    assert c.title == "Untitled portrait"
+    assert c.credit and c.credit.startswith("Untitled portrait")
+    assert len(client.urls) == 1  # the file fits: it is its own preview, no thumbnail asked
 
 
 def test_f09_a_file_no_standard_width_fits_gets_no_preview():

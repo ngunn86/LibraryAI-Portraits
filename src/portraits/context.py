@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import copy
+import logging
 import os
 import sqlite3
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, Protocol
 
-from portraits.config import Env, Paths, Settings, load_settings, paths
-from portraits.db.store import open_test_db
+from portraits.config import ConfigError, Env, Paths, Settings, load_settings, paths, read_env
+from portraits.db.store import migrate, open_db, open_db_read_only, open_test_db
 
 # --- the ports (filled by F-06, F-17 and F-37) ----------------------------------------------
 
@@ -46,6 +49,23 @@ class StorePort(Protocol):
     def exists(self, rel_path: str) -> bool: ...
 
     def check(self) -> Any: ...
+
+
+class UnavailablePort:
+    """A part the read-only context couldn't build (`status`, `doctor`): every use raises
+    `PortRefused` with the reason, so `doctor` reports it as a failed check, never at start-up."""
+
+    def __init__(self, port: str, reason: str) -> None:
+        self._port = port
+        self._reason = reason
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        raise PortRefused(f"ctx.{self._port} is unavailable: {self._reason}")
+
+    def __repr__(self) -> str:
+        return f"UnavailablePort({self._port!r})"
 
 
 class RefusingPort:
@@ -173,6 +193,15 @@ class Ctx:
     http: HttpPort
     models: ModelPort
     store: StorePort
+    # what open_ctx opened, for close(); not copied by dataclasses.replace (a scratch context)
+    _owned: list = field(default_factory=list, init=False, repr=False, compare=False)
+
+    def close(self) -> None:
+        """Close what `open_ctx` opened (the database connection, the HTTP client); safe to call
+        twice, and a no-op on a test context."""
+        owned, self._owned = self._owned, []
+        for part in reversed(owned):
+            part.close()
 
 
 _PARTS = ("db", "env", "settings", "paths", "clock", "log", "http", "models", "store")
@@ -198,3 +227,107 @@ def make_test_ctx(**parts: Any) -> Ctx:
         "store": lambda: RefusingPort("store"),
     }
     return Ctx(**{name: parts[name] if name in parts else defaults[name]() for name in _PARTS})
+
+
+# --- the live context (Neon 5.1) ------------------------------------------------------------
+
+
+def secrets_path(settings: Settings) -> Path:
+    """The secrets file as `load_settings` resolves it: $PORTRAITS_ENV_FILE, else
+    `paths.env_file` (IN-11)."""
+    return Path(os.environ.get("PORTRAITS_ENV_FILE") or settings.value("paths.env_file"))
+
+
+def _settings_without_secrets() -> Settings:
+    """`load_settings()` with an empty secrets file: the read-only context's settings when the
+    secrets file can't be read, so `doctor` still checks the rest. Raises the settings' own
+    ConfigError if they are at fault."""
+    from portraits import config
+
+    data = copy.deepcopy(config._COMMITTED)
+    config._apply_local(data, config._local_file(None))
+    for key, committed in config._COMMITTED.items():
+        config._check_types(data.get(key), committed, key)
+    config._check_values(data, Env())
+    return Settings(data)
+
+
+def _settings_and_env(read_only: bool) -> tuple[Settings, Env]:
+    try:
+        settings = load_settings()
+    except ConfigError as error:
+        if not read_only:
+            raise
+        try:
+            settings = _settings_without_secrets()
+        except ConfigError:
+            # load_settings' error names the real problem (an empty secrets file can fail
+            # checks of its own, such as the cloud key's)
+            raise error from None
+        try:
+            read_env(secrets_path(settings))
+        except ConfigError:
+            return settings, Env()  # the secrets file was at fault: doctor reports it
+        raise error from None
+    return settings, read_env(secrets_path(settings))
+
+
+def open_ctx(*, read_only: bool = False) -> Ctx:
+    """The real context, from the environment alone: the settings, the secrets file, the paths,
+    the system clock, the `portraits` logger, F-06's live HTTP client, F-17's model client,
+    F-37's archive store and the database. Close it with `ctx.close()`.
+
+    `read_only=False` (the writing commands): the database is opened with `open_db` (made when
+    missing) and migrated; any part that can't be built raises.
+    `read_only=True` (`status`, `doctor`; RUN-12, RUN-14): the database is opened read-only, no
+    migration is applied and no file or folder is made; a missing database, folder or an
+    unreadable secrets file leaves that part unavailable instead of raising, so `doctor`
+    reports it as a failed check. Only a bad setting still raises ConfigError.
+    """
+    from portraits.files import ArchiveStore
+    from portraits.models.client import make_model_client
+    from portraits.net.client import make_http_client
+
+    settings, env = _settings_and_env(read_only)
+    p = paths(settings, os.environ)
+    clock = SystemClock()
+    owned: list = []
+
+    def part(name: str, build: Any) -> Any:
+        try:
+            return build()
+        except (ConfigError, OSError, sqlite3.Error) as e:
+            if not read_only:
+                raise
+            return UnavailablePort(name, f"{type(e).__name__}: {e}")
+
+    def database() -> Any:
+        if read_only:
+            if not Path(p.db).is_file():
+                return UnavailablePort("db", f"no database file at {p.db}")
+            conn = open_db_read_only(p.db)
+            owned.append(conn)
+            return conn
+        conn = open_db(p.db)
+        owned.append(conn)
+        migrate(conn)
+        return conn
+
+    def http() -> Any:
+        # the cache folder is made only when an answer is first cached, never here
+        client = make_http_client(settings, env, clock=clock, cache_dir=p.work_dir / "http-cache")
+        owned.append(client)
+        return client
+
+    try:
+        ctx = Ctx(db=part("db", database), env=env, settings=settings, paths=p, clock=clock,
+                  log=logging.getLogger("portraits"), http=part("http", http),
+                  models=RefusingPort("models"),
+                  store=part("store", lambda: ArchiveStore(p.archive_root)))
+        ctx._owned = owned
+        ctx.models = part("models", lambda: make_model_client(ctx))
+    except BaseException:
+        for opened in reversed(owned):
+            opened.close()
+        raise
+    return ctx
