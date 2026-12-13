@@ -1,4 +1,5 @@
-"""Image files in and out: decoding to 8-bit sRGB, PNG, grey, the viewing copy, model images."""
+"""Image files in and out: decoding to 8-bit sRGB, previews, PNG, grey, the viewing copy, model
+images."""
 
 from __future__ import annotations
 
@@ -6,6 +7,7 @@ import io
 import warnings
 from dataclasses import dataclass
 
+import cv2
 import numpy as np
 from PIL import Image, ImageCms, ImageOps
 
@@ -181,6 +183,21 @@ def _on_white(picture: Picture) -> np.ndarray:
     a = picture.alpha.astype(np.float32)[..., None] / 255
     out = picture.rgb.astype(np.float32) * a + 255 * (1 - a)
     return np.clip(np.round(out), 0, 255).astype(np.uint8)
+
+
+def decode_preview(data: bytes, max_px: int, max_megapixels: float | None = None) -> np.ndarray:
+    """A source's preview as the pipeline keeps it (F-11's `Copy.image`): decoded by
+    `decode_image` (the format list, the size limit, upright, 16-bit scaled), composited onto
+    white, RGB uint8, at most `max_px` on its long side and never enlarged (PIP-22, Neon 5.12)."""
+    if max_px < 1:
+        raise ValueError(f"max_px must be at least 1, got {max_px}")
+    a = _on_white(decode_image(data, max_megapixels))
+    h, w = a.shape[:2]
+    if max(h, w) > max_px:
+        s = max_px / max(h, w)
+        size = (max(1, round(w * s)), max(1, round(h * s)))
+        a = cv2.resize(np.ascontiguousarray(a), size, interpolation=cv2.INTER_AREA)
+    return np.ascontiguousarray(a, dtype=np.uint8)
 
 
 def model_image(picture: Picture, max_px: int) -> bytes:

@@ -10,27 +10,26 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
-import io
 import json
 from dataclasses import dataclass, fields
 from types import SimpleNamespace
 from typing import Any
 
-import cv2
 import numpy as np
-from PIL import Image
 
 from portraits.db.store import utc_iso, write_transaction
 from portraits.delivery.outbox import LIVE, REQUEST_KIND, REQUEST_PRIORITY, SETTLED, parse_link
+from portraits.imaging.io import decode_preview
 from portraits.models.client import ModelAnswerInvalid, ModelUnavailable
 from portraits.models.ledger import CapReached, TimeBudgetReached
 from portraits.models.note_kind import NoteKindName, classify_note
 from portraits.pipeline.failures import record_failure
+from portraits.pipeline.offers import join_set_aside_matches
 from portraits.pipeline.portrait import write_record_json
 from portraits.pipeline.teacher import (
-    MAX_DRAFTED_PER_RUN,
     DraftOptions,
     DraftOutcome,
+    draft_next_photograph,
     draft_original,
 )
 from portraits.sources.candidates import Copy, gather_photographs
@@ -130,42 +129,24 @@ def _refuse(ctx: Any, row: Any, code: str, detail: str) -> RequestOutcome:
 
 def _done(ctx: Any, row: Any, new_id: str) -> RequestOutcome:
     """`done` with the new portrait. A remake (`try_again`) or a pasted link (`try_link`) of a
-    waiting portrait replaces it now (OUT-07). A link's portrait is published as a first
-    draft, so its `replaces` or `replaces_waiting` is set here (ruling 2026-12-12); a remake's
-    carries the library's corrections of the old one (PIP-18)."""
+    waiting portrait replaces it now (OUT-07). The new portrait was published with its
+    `replaces` or `replaces_waiting` and the library's corrections already on it (Neon 5.11),
+    so a stop before this point can't leave its package without them."""
     new = _portrait(ctx.db, new_id)
     old = _portrait(ctx.db, row["portrait_id"]) if row["kind"] in _REPLACING else None
-    link = _replace_opts(ctx, row) if row["kind"] == "try_link" else {}
 
     def swap(now: str) -> list[str]:
-        if old is None:
+        if old is None or new["replaces_waiting"] != old["portrait_id"]:
             return []
-        changed: list[str] = []
-        carried = {}
-        if link and not (new["replaces"] or new["replaces_waiting"]):
-            carried = {"replaces": link.get("replaces"),
-                       "replaces_waiting": link.get("replaces_waiting")}
-        for column in ("approx_date", "best_known"):
-            value = json.loads(old[column] or "null")
-            if (row["kind"] == "try_again" and isinstance(value, dict)
-                    and value.get("from") == "library"):
-                carried[column] = old[column]
-        if carried:
-            sets = ", ".join(f"{k} = ?" for k in carried)
-            ctx.db.execute(f"UPDATE portraits SET {sets}, updated = ? WHERE portrait_id = ?",
-                           (*carried.values(), now, new_id))
-            changed.append(new_id)
-        waiting_one = carried.get("replaces_waiting", new["replaces_waiting"])
-        if waiting_one == old["portrait_id"] and old["status"] == "waiting":
-            ctx.db.execute("UPDATE portraits SET status = 'replaced', replaced_by = ?,"
-                           " updated = ? WHERE portrait_id = ?",
-                           (new_id, now, old["portrait_id"]))
-            ctx.db.execute(
-                "INSERT INTO portrait_events (portrait_id, event, detail, actor, at)"
-                " VALUES (?, 'replaced', ?, 'tool', ?)",
-                (old["portrait_id"], f"{row['request_id']}; replaced by {new_id}", now))
-            changed.append(old["portrait_id"])
-        return changed
+        if old["status"] != "waiting":
+            return []
+        ctx.db.execute("UPDATE portraits SET status = 'replaced', replaced_by = ?,"
+                       " updated = ? WHERE portrait_id = ?", (new_id, now, old["portrait_id"]))
+        ctx.db.execute(
+            "INSERT INTO portrait_events (portrait_id, event, detail, actor, at)"
+            " VALUES (?, 'replaced', ?, 'tool', ?)",
+            (old["portrait_id"], f"{row['request_id']}; replaced by {new_id}", now))
+        return [old["portrait_id"]]
 
     return _end(ctx, row, "done", result=new_id, also=swap)
 
@@ -208,23 +189,10 @@ def _draft(ctx: Any, teacher_id: str, copy: Copy, opts: DraftOptions) -> DraftOu
     cut-out's limits (PIP-10); a remake of a portrait already counts as the second draft."""
     outcome = draft_original(ctx, teacher_id, copy, opts)
     remakeable = (outcome.reason or "").startswith(("check:", "cutout:"))
-    if outcome.portrait_id or not remakeable or opts.replaces or opts.replaces_waiting:
+    remake = (opts.replaces or opts.replaces_waiting) and not opts.first_draft
+    if outcome.portrait_id or not remakeable or remake:
         return outcome
     return draft_original(ctx, teacher_id, copy, dataclasses.replace(opts, attempt=1))
-
-
-def _decode_preview(ctx: Any, data: bytes) -> np.ndarray:
-    """The preview as F-11 holds it: grey or RGB, at most `preview_px` on the long side."""
-    max_px = int(ctx.settings.value("preview_px"))
-    with Image.open(io.BytesIO(data)) as im:
-        im = im.convert("L") if im.mode in ("1", "L", "I;16", "I") else im.convert("RGB")
-        a = np.asarray(im, dtype=np.uint8)
-    h, w = a.shape[:2]
-    if max(h, w) > max_px:
-        s = max_px / max(h, w)
-        size = (max(1, round(w * s)), max(1, round(h * s)))
-        a = cv2.resize(np.ascontiguousarray(a), size, interpolation=cv2.INTER_AREA)
-    return np.ascontiguousarray(a)
 
 
 def _preview(ctx: Any, url: str | None) -> tuple[np.ndarray, str] | None:
@@ -235,7 +203,9 @@ def _preview(ctx: Any, url: str | None) -> tuple[np.ndarray, str] | None:
         resp = ctx.http.get(url)
         if not resp.ok:
             return None
-        return _decode_preview(ctx, resp.body), hashlib.sha256(resp.body).hexdigest()
+        image = decode_preview(resp.body, int(ctx.settings.value("preview_px")),
+                               ctx.settings.value("max_decode_megapixels"))
+        return image, hashlib.sha256(resp.body).hexdigest()
     except Exception as e:  # noqa: BLE001 - a preview that can't be had: nothing to draft
         ctx.log.warning("preview %s not read: %s", url, type(e).__name__)
         return None
@@ -297,8 +267,18 @@ def _try_again(ctx: Any, row: Any, run_id: int | None) -> RequestOutcome:
     best = json.loads(old["best_known"] or "null") or {}
     copy = _copy(ctx, old["candidate_id"], best_known=bool(best.get("value")))
     opts = DraftOptions(note=note, request_id=row["request_id"], run_id=run_id,
-                        **_replace_opts(ctx, row))
+                        **_replace_opts(ctx, row), **_corrections(old))
     return _ended(ctx, row, draft_original(ctx, row["teacher_id"], copy, opts))
+
+
+def _corrections(old: Any) -> dict:
+    """The library's corrections of the old portrait (PIP-18), carried by its remake."""
+    out = {}
+    for column in ("approx_date", "best_known"):
+        value = json.loads(old[column] or "null")
+        if isinstance(value, dict) and value.get("from") == "library":
+            out[column] = value
+    return out
 
 
 def _teacher(db: Any, teacher_id: str) -> SimpleNamespace:
@@ -314,28 +294,23 @@ def _teacher(db: Any, teacher_id: str) -> SimpleNamespace:
 
 def _another_original(ctx: Any, row: Any, run_id: int | None) -> RequestOutcome:
     """The portrait was turned down when the item was applied; fill its slot from the next
-    photograph: the best one not set aside and not already used, each tried in turn."""
+    photograph, as a run does (Neon 5.17): set-aside photographs seen again join themselves,
+    the choice follows PIP-16's date spread, and a heavily damaged copy gives way to the next."""
     tid, rid = row["teacher_id"], row["request_id"]
+    teacher = _teacher(ctx.db, tid)
+    since = utc_iso(ctx.clock.now())
+    photos = gather_photographs(ctx, teacher, run_id=run_id)
+    photos = join_set_aside_matches(ctx, teacher, photos, since=since, run_id=run_id)
     taken = {r[0] for r in ctx.db.execute(
         "SELECT photograph_id FROM portraits WHERE teacher_id = ? AND status IN (?, ?)",
         (tid, *LIVE))}
-    photos = [p for p in gather_photographs(ctx, _teacher(ctx.db, tid))
-              if p.photograph_id not in taken]
+    photos = [p for p in photos if p.photograph_id not in taken]
     if not photos:
         raise _Refused("no_candidates", "no other photograph of the teacher is left to try")
-    photos.sort(key=lambda p: (not p.best_known, p.copies[0].licence_tier,
-                               -((p.copies[0].width or 0) * (p.copies[0].height or 0))))
-    codes: list[str] = []
-    for photo in photos[:MAX_DRAFTED_PER_RUN]:
-        copy = photo.copies[0]
-        outcome = _draft(ctx, tid, copy, DraftOptions(request_id=rid, run_id=run_id))
-        if outcome.portrait_id:
-            return _done(ctx, row, outcome.portrait_id)
-        code = _code(outcome.reason)
-        codes.append(code)
-        if code != "no_candidates":  # PIP-11: a photograph that failed isn't tried again
-            record_failure(ctx, photo.photograph_id, copy.candidate_id,
-                           f"{rid}: {outcome.reason}", run_id=run_id)
+    new_id, failures = draft_next_photograph(ctx, tid, photos, run_id=run_id, request_id=rid)
+    if new_id is not None:
+        return _done(ctx, row, new_id)
+    codes = [_code(reason) for reason in failures]
     if codes and all(c == "precheck_failed" for c in codes):
         raise _Refused("precheck_failed", "every photograph tried failed its pre-check")
     if "draft_failed" in codes:
@@ -415,11 +390,9 @@ def _try_link(ctx: Any, row: Any, run_id: int | None) -> RequestOutcome:
     if got is None:
         raise _Refused("no_candidates", "the file's preview can't be read")
     image, digest = got
+    # a set-aside photograph may come back through a library `try_link` (PIP-12): it is still
+    # pre-checked (a stored failed pre-check refuses it) and draft-checked
     photo = _photograph(ctx, tid, stored.candidate_id)
-    aside = ctx.db.execute("SELECT set_aside_reason FROM photographs WHERE photograph_id = ?",
-                           (photo,)).fetchone()[0]
-    if aside is not None:
-        raise _Refused("no_candidates", f"the photograph was set aside: {aside}")
     copy = Copy(
         candidate_id=stored.candidate_id, teacher_id=tid, source=cand.source,
         source_id=cand.source_id, matched_by=cand.matched_by,
@@ -427,9 +400,10 @@ def _try_link(ctx: Any, row: Any, run_id: int | None) -> RequestOutcome:
         file_url=cand.file_url, preview_url=cand.preview_url, preview_sha256=digest,
         image=image,
     )
-    # a first draft of a new photograph: `replaces` is set when it's done, not here, since
-    # draft_original would treat it as a remake (the old attempt count and the next route)
-    outcome = _draft(ctx, tid, copy, DraftOptions(request_id=row["request_id"], run_id=run_id))
+    # a first draft of a new photograph, published with what it replaces (Neon 5.11) but not
+    # as a remake: not the old portrait's attempt count or route (ruling 2026-12-12)
+    outcome = _draft(ctx, tid, copy, DraftOptions(request_id=row["request_id"], run_id=run_id,
+                                                  first_draft=True, **_replace_opts(ctx, row)))
     if not outcome.portrait_id and _code(outcome.reason) != "no_candidates":
         record_failure(ctx, photo, copy.candidate_id, f"{row['request_id']}: {outcome.reason}",
                        run_id=run_id)
