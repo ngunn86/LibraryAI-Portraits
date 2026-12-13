@@ -8,6 +8,7 @@ import importlib.resources
 import io
 import json
 import sqlite3
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -15,10 +16,11 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from portraits.config import RECIPE_VERSION, recipe_hash
+from portraits.config import RECIPE_VERSION, SETTINGS, recipe_hash
 from portraits.db.store import utc_iso
 from portraits.delivery.contract import check_against_contract
 from portraits.files import portrait_path, record_path
+from portraits.imaging.io import FORMATS as DECODER_FORMATS
 from portraits.imaging.io import encode_png, viewing_copy
 from portraits.sources.credits import adaptation_credit
 from portraits.sources.licences import LicenceVerdict, adaptation_licence
@@ -39,6 +41,8 @@ ORIGINAL_FORMATS = {
     "JPEG": ("jpeg", "jpg"), "PNG": ("png", "png"), "TIFF": ("tiff", "tif"),
     "GIF": ("gif", "gif"), "WEBP": ("webp", "webp"),
 }
+EXIF_ORIENTATION = 0x0112
+TURNED = (5, 6, 7, 8)  # EXIF orientations that turn the picture a quarter: width and height swap
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -128,11 +132,10 @@ def _reserve(ctx: Any, draft: Draft, photograph_id: str | None) -> str:
 def _check_draft(draft: Draft) -> tuple[str, str]:
     """Plain mistakes in a draft (the caller's bugs, not a bad record) raise ValueError.
     Returns the original's format word and extension."""
-    with Image.open(io.BytesIO(draft.original)) as im:
-        if im.format not in ORIGINAL_FORMATS:
-            raise ValueError(f"the original's format isn't one the contract allows: {im.format}")
-        fmt, ext = ORIGINAL_FORMATS[im.format]
-        width, height = im.size
+    pil_format, width, height = _upright(draft.original)
+    if pil_format not in ORIGINAL_FORMATS:
+        raise ValueError(f"the original's format isn't one the contract allows: {pil_format}")
+    fmt, ext = ORIGINAL_FORMATS[pil_format]
     if set(draft.images) != set(VERSIONS):
         raise ValueError(f"a draft needs the images {sorted(VERSIONS)}, got {sorted(draft.images)}")
     for name, side in VERSIONS.items():
@@ -187,9 +190,32 @@ def _encode(draft: Draft, ext: str) -> dict[str, tuple[str, bytes]]:
     return out
 
 
+def _upright(data: bytes) -> tuple[str, int, int]:
+    """A file's Pillow format and its upright width and height, from its header, read the way
+    `decode_image` reads it (Neon 5.4): its format list, its size limit and the EXIF
+    orientation. The bytes themselves are never changed."""
+    limit = float(SETTINGS.value("max_decode_megapixels"))
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data), formats=DECODER_FORMATS) as im:
+                pil_format, (width, height) = im.format, im.size
+                orientation = im.getexif().get(EXIF_ORIENTATION)
+    except Image.DecompressionBombError as e:
+        raise ValueError(f"the picture is too large to decode ({e})") from None
+    if width <= 0 or height <= 0:
+        raise ValueError(f"the picture has no pixels ({width} x {height})")
+    if width * height > limit * 1e6:
+        raise ValueError(f"the picture is {width} x {height}, over the limit of {limit:g} "
+                         "megapixels")
+    if orientation in TURNED:
+        width, height = height, width
+    return str(pil_format), width, height
+
+
 def _size(data: bytes) -> tuple[int, int]:
-    with Image.open(io.BytesIO(data)) as im:
-        return im.size
+    """A file's upright width and height."""
+    return _upright(data)[1:]
 
 
 # --- the record -------------------------------------------------------------------------------
