@@ -113,14 +113,17 @@ def test_f28_the_set_picked_from_a_fixture_survey_report_covers_every_case_in_tr
     assert by_case["copies"][0].pair != by_case["sittings"][0].pair
 
     # the owner's three originals, test inputs only
+    import importlib.resources  # ruling 2026-12-12 (Neon 5.9): the packaged examples
+
+    packaged = Path(str(importlib.resources.files("portraits.models")))
     examples = by_case.get("example", [])
     assert sorted(i.teacher_id for i in examples) == EXAMPLE_IDS
     for item in examples:
         assert item.is_example is True
         assert item.source is None and item.source_id is None and item.pair is None
-        assert item.original.parent == DESIGN / "originals"
+        assert item.original.parent == packaged / "originals"
         assert item.original.stem == item.teacher_id and item.original.is_file()
-        assert item.target == DESIGN / "targets" / f"{item.teacher_id}.png"
+        assert item.target == packaged / "targets" / f"{item.teacher_id}.png"
     assert all(not i.is_example for i in items if i.case != "example")
 
 
