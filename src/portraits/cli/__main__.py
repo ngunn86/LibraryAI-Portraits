@@ -142,8 +142,38 @@ def load_commands(package: str = COMMANDS_PACKAGE) -> dict[str, Command]:
 
 
 def not_built_ctx() -> Any:
-    """The context factory until F-04 builds the context."""
+    """A context factory that refuses: the command answers `not_built`."""
     raise NotBuilt("the context")
+
+
+# Commands that only read: their live context opens the database read-only, applies no
+# migration and makes no file or folder (RUN-12, RUN-14; Neon 5.1).
+READ_ONLY_COMMANDS = frozenset({"status", "doctor"})
+
+
+class _LiveContexts:
+    """The default context factory: `open_ctx` for one command, read-only for status and
+    doctor; `close()` closes every context it opened."""
+
+    def __init__(self, read_only: bool) -> None:
+        self.read_only = read_only
+        self.opened: list[Any] = []
+
+    def __call__(self) -> Any:
+        from portraits.context import open_ctx
+
+        ctx = open_ctx(read_only=self.read_only)
+        self.opened.append(ctx)
+        return ctx
+
+    def close(self) -> None:
+        for ctx in reversed(self.opened):
+            try:
+                ctx.close()
+            except Exception as e:  # noqa: BLE001 - the command's answer stands
+                logging.getLogger("portraits").warning(
+                    "closing the context failed: %s", _scrub(f"{type(e).__name__}: {e}"))
+        self.opened.clear()
 
 
 def _secrets_file() -> Path | None:
@@ -210,9 +240,12 @@ def main(
     argv: Sequence[str] | None = None,
     *,
     package: str = COMMANDS_PACKAGE,
-    ctx_factory: CtxFactory = not_built_ctx,
+    ctx_factory: CtxFactory | None = None,
 ) -> int:
-    """Run one command and return its exit code."""
+    """Run one command and return its exit code.
+
+    With no `ctx_factory`, the command gets the live context (`open_ctx`), closed once the
+    command has answered; a caller's own factory's contexts stay the caller's."""
     argv = list(sys.argv[1:] if argv is None else argv)
     commands = {**PLACEHOLDERS, **load_commands(package)}
     parser = _build_parser(commands)
@@ -252,6 +285,9 @@ def main(
     log.addHandler(handler)
     if log.level == logging.NOTSET:
         log.setLevel(logging.INFO)
+    live = None
+    if ctx_factory is None:
+        live = ctx_factory = _LiveContexts(read_only=command.name in READ_ONLY_COMMANDS)
     try:
         # Anything a command prints goes to stderr, so stdout holds only the answer.
         with contextlib.redirect_stdout(sys.stderr):
@@ -272,6 +308,8 @@ def main(
                   "error": {"code": "error", "type": kind, "message": message}}
         code = EXIT_ERROR
     finally:
+        if live is not None:
+            live.close()
         log.removeHandler(handler)
     emit(answer, as_json)
     return code
