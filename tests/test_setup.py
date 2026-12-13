@@ -336,14 +336,31 @@ def test_f01_real_commands_package_loads():
     assert [n for n, c in commands.items() if c.load_error] == []
 
 
-def test_f01_module_replaces_the_placeholder_and_gets_the_ctx_factory(standin, capsys):
+def test_f01_module_replaces_the_placeholder_and_gets_the_ctx_factory(standin, capsys,
+                                                                      tmp_path):
+    # Ruling 2026-12-12 (Neon 5.1): with no ctx_factory, the frame's default is the live
+    # context (portraits.context.open_ctx), built from the environment, never not_built.
     package, folder = standin
-    _add(folder, "status", _NEEDS_CTX)
-    assert main(["status", "--json"], package=package) == 1
+    _add(folder, "status", textwrap.dedent('''
+        from portraits.cli.__main__ import Command
+
+        def _run(args, ctx_factory):
+            ctx = ctx_factory()
+            if not hasattr(ctx, "paths"):  # a caller's own stand-in context
+                return {}
+            return {"ctx": type(ctx).__module__ + "." + type(ctx).__name__,
+                    "db": str(ctx.paths.db)}
+
+        COMMAND = Command(name="status", describe="needs ctx", add_arguments=lambda p: None,
+                          run=_run)
+    '''))
+    code = main(["status", "--json"], package=package)
     answer = json.loads(capsys.readouterr().out)
     assert answer["command"] == "status"
-    assert answer["error"]["code"] == "not_built"
-    assert "context" in answer["error"]["message"]
+    assert answer.get("error", {}).get("code") != "not_built", answer
+    assert code == 0, answer
+    assert answer["result"] == {"ctx": "portraits.context.Ctx",
+                                "db": str(tmp_path / "portraits.db")}
     assert main(["status", "--json"], package=package, ctx_factory=lambda: object()) == 0
     assert json.loads(capsys.readouterr().out) == {"ok": True, "command": "status", "result": {}}
 

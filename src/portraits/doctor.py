@@ -212,18 +212,28 @@ def _not_asked(refused: set[str], setting: str) -> None:
 
 
 def _local_server(ctx: Any, refused: set[str]) -> str:
+    """The local server serves `models.local.model`, and, while the edit fallback is on, the
+    alternate draft-check model too (PIP-09, 5.15). A failure names every missing id, the
+    local model first."""
     _not_asked(refused, "models.local.endpoint")
-    base = str(ctx.settings.value("models.local.endpoint")).rstrip("/")
-    model = str(ctx.settings.value("models.local.model"))
+    s = ctx.settings
+    base = str(s.value("models.local.endpoint")).rstrip("/")
+    wanted = [str(s.value("models.local.model"))]
+    if _value(s, "restore.edit_fallback.enabled", False):
+        alternate = _value(s, "models.steps.draft_check.alternate")
+        if alternate and str(alternate) not in wanted:
+            wanted.append(str(alternate))
     resp = _get(ctx, f"{base}/models")
     try:
         ids = [str(m.get("id")) for m in resp.json().get("data", []) if isinstance(m, dict)]
     except (ValueError, AttributeError):
         raise _Fail(f"the local model server at {base} gave no model list") from None
-    if model not in ids:
+    missing = [m for m in wanted if m not in ids]
+    if missing:
         served = ", ".join(ids) or "none"
-        raise _Fail(f"the local model server at {base} doesn't serve {model} (it serves: {served})")
-    return f"the local model server at {base} serves {model}"
+        raise _Fail(f"the local model server at {base} doesn't serve {', '.join(missing)}"
+                    f" (it serves: {served})")
+    return f"the local model server at {base} serves {', '.join(wanted)}"
 
 
 def _comfyui(ctx: Any, refused: set[str]) -> str:
@@ -320,9 +330,14 @@ def _library(ctx: Any, refused: set[str]) -> str:
     after = stored_cursor(ctx.db)
     if after:
         query["after"] = after
+    headers = {"Authorization": f"Bearer {key}"}
     # a read only: the answer is looked at for its status, never applied or stored
-    resp = ctx.http.get(f"{base}{OUTBOX_PATH}?{urlencode(query)}",
-                        headers={"Authorization": f"Bearer {key}"}, cache=False)
+    resp = ctx.http.get(f"{base}{OUTBOX_PATH}?{urlencode(query)}", headers=headers, cache=False)
+    if resp.status == 410 and after:
+        # the stored cursor is older than the library keeps (OUT-16): ask once from the start,
+        # leaving the stored cursor for the next poll to handle (5.15)
+        resp = ctx.http.get(f"{base}{OUTBOX_PATH}?{urlencode({'limit': 1})}", headers=headers,
+                            cache=False)
     if resp.status == 401:
         raise _Fail(f"the library's outbox at {base} answered HTTP 401: the portraits key was"
                     " refused")

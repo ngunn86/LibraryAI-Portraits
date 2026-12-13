@@ -1,4 +1,5 @@
-"""The night's run (RUN-08): a turn on the worker card, then each step in `STEPS`, in order."""
+"""The night's run (RUN-08): each step in `STEPS`, in order; only the run step takes a turn on
+the worker card."""
 
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ from portraits.pipeline.run import (
     set_first_pass_state,
     teachers_due,
 )
-from portraits.pipeline.turns import NoTurn, worker_card_turn
+from portraits.pipeline.turns import NoTurn
 from portraits.sources.rights_log import export_rights_csv
 from portraits.teachers.enrich import export_suggestions_csv
 from portraits.teachers.github import fetch_authors_csv
@@ -93,10 +94,11 @@ def queue_step(session: RunSession) -> dict:
 
 
 def run_step(session: RunSession) -> dict:
-    """Work the queue; the first pass is done once the queue empties or its spend reaches its
-    cap (RUN-04)."""
+    """Work the queue, holding a turn on the worker card (RUN-15; with no turn tonight the run
+    is stored as `no_turn` and the other steps still run); the first pass is done once the
+    queue empties or its spend reaches its cap (RUN-04)."""
     db = session.ctx.db
-    result = session.work()
+    result = session.on_card(session.work) or {"jobs": 0, "stopped_by": session.stopped_by}
     if first_pass_state(db) == "active":
         left = db.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('queued', 'running')")
         cap = float(session.ctx.settings.value("budgets.first_pass"))
@@ -111,7 +113,9 @@ def deliver_step(session: RunSession) -> dict:
     """Make the packages and answers waiting (OUT-15), behind `delivery.after_nightly`."""
     if not session.ctx.settings.value("delivery.after_nightly"):
         return {"skipped": "delivery.after_nightly is off"}
-    return dataclasses.asdict(make_packages(session.ctx))
+    result = make_packages(session.ctx)
+    session.packages += list(result.made)  # the run's report lists them (OUT-06)
+    return dataclasses.asdict(result)
 
 
 def backup_step(session: RunSession) -> dict:
@@ -147,20 +151,17 @@ STEPS: list[tuple[str, Callable[[RunSession], dict | None]]] = [
 
 
 def nightly(ctx: Any, opts: RunOptions | None = None) -> NightlyResult:
-    """The night's run: the lock, a turn on the worker card, then each step in `STEPS`. A step
-    that fails is reported and the next goes on; after a stop (SIGTERM) the rest are skipped.
-    Raises `RunBusy` when another run holds the lock, and `NoTurn` after keeping the report."""
+    """The night's run: the lock, then each step in `STEPS` (only `run` holds the worker card).
+    A step that fails is reported and the next goes on; after a stop (SIGTERM) the rest are
+    skipped. Raises `RunBusy` when another run holds the lock, and `NoTurn` after keeping the
+    report when the run step had no turn."""
     opts = dataclasses.replace(opts or RunOptions(), nightly=True)
     steps: list[dict] = []
     with run_lock(ctx):
         session = RunSession(ctx, opts, kind="nightly")
         with session:
-            try:
-                with worker_card_turn(ctx, stopping=session.stopping):
-                    for name, step in STEPS:
-                        steps.append({"name": name, **_do(session, name, step)})
-            except NoTurn as e:
-                session.gave_way(e)
+            for name, step in STEPS:
+                steps.append({"name": name, **_do(session, name, step)})
     if session.no_turn:
         raise NoTurn(session.no_turn)
     return NightlyResult(steps, session.report)

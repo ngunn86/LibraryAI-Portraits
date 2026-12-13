@@ -9,8 +9,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-# the workstation's jobs that come before the tool on the worker card
-HIGHER = ("sermon", "music", "library")
+# the workstation's jobs that come before the tool on the worker card (the hand-off's list)
+HIGHER = ("sermon", "music", "library", "enlarge")
 OWN = "portraits"
 POLL_S = 30.0  # proposed: how often a wait looks at the markers again
 
@@ -110,6 +110,16 @@ def wait_for_turn(ctx: Any, *, stopping: Callable[[], bool] = lambda: False) -> 
                 f"{waited / 60:.0f} minutes (worker_card.max_wait_minutes)"
             )
         ctx.clock.sleep(min(POLL_S, limit - waited))
+
+
+def release_turn(ctx: Any) -> None:
+    """Give the card back mid-run: remove `busy.d/portraits` if it is ours."""
+    _remove_own(busy_dir(ctx) / OWN)
+
+
+def take_turn(ctx: Any) -> None:
+    """Hold the card again after giving it back: write `busy.d/portraits` (our process id)."""
+    _write_marker(busy_dir(ctx) / OWN)
 
 
 @contextmanager
