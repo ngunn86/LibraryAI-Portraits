@@ -128,14 +128,27 @@ def test_c2_commons_a_small_cc_file_without_a_link_gets_no_preview_link(tmp_path
     assert transport.unexpected == []
 
 
-def test_c2_commons_an_untitled_cc_file_from_an_owner_link_is_refused(tmp_path):
-    """Neon R2-10 (Commons): an owner's link to a CC BY file with no title (and no teacher's
-    name to credit it by) can't be credited, so it is refused, not left at tier 2."""
+def test_c2_commons_an_untitled_cc_file_from_an_owner_link_takes_its_title_from_the_file_name(
+        tmp_path):
+    """Neon R2-10 (Commons), as Neon 5.13 changed it (ruling 2026-12-12): an owner's link to a
+    CC BY file with no `ObjectName` takes its title from its file name, so it can be credited
+    and stays at tier 2, with a credit built with that title."""
     from portraits.sources import commons
+    from portraits.sources.credits import original_credit
 
     transport = h.Transport()
     c = commons.fetch_by_id(h.make_client(tmp_path, transport), UNTITLED)
-    _assert_refused_for_credit(c, UNTITLED)
+    assert c is not None
+    assert c.verdict == "tier2"
+    assert (c.licence_kind, c.licence_tier) == ("cc_by", 2)
+    assert c.title == "C2 untitled CC BY"
+    assert c.credit == original_credit({
+        "source": "commons", "title": c.title, "creator": c.creator, "date": c.date,
+        "licence": c.licence, "licence_kind": c.licence_kind, "licence_url": c.licence_url,
+        "item_url": c.item_url,
+    })
+    assert c.credit.startswith("C2 untitled CC BY")
+    assert c.preview_url is not None  # 1000 x 800: the file is its own preview
     assert transport.unexpected == []
 
 
@@ -258,12 +271,13 @@ def test_c2_wellcome_cc_by_with_its_link_still_comes_back_at_tier_2_with_a_credi
     assert transport.unexpected == []
 
 
-@pytest.mark.parametrize("title", [CC_NO_LINK, UNTITLED])
-def test_c2_the_survey_no_longer_counts_an_uncreditable_commons_file(tmp_path, title):
+@pytest.mark.parametrize(("title", "counted"), [(CC_NO_LINK, False), (UNTITLED, True)])
+def test_c2_the_survey_no_longer_counts_an_uncreditable_commons_file(tmp_path, title, counted):
     """Neon R2-10 (survey): the survey counts `tier1` and `tier2`; an uncreditable file now
-    comes back as neither."""
+    comes back as neither. The untitled file is creditable since Neon 5.13 (its title comes
+    from its file name; ruling 2026-12-12), so it is still counted."""
     from portraits.pipeline.survey import CANDIDATE_VERDICTS
     from portraits.sources import commons
 
     c = commons.fetch_by_id(h.make_client(tmp_path, h.Transport()), title)
-    assert c.verdict not in CANDIDATE_VERDICTS
+    assert (c.verdict in CANDIDATE_VERDICTS) is counted

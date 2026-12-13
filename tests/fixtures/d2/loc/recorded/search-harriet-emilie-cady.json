@@ -1,0 +1,29 @@
+{
+ "url": "https://www.loc.gov/photos/?q=Harriet Emilie Cady&fo=json&c=25&fa=partof:prints and photographs division",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "results": [
+   {
+    "id": "http://www.loc.gov/item/9990002002/",
+    "url": "https://www.loc.gov/item/9990002002/",
+    "title": "H. Emilie Cady, seated"
+   },
+   {
+    "id": "http://www.loc.gov/item/9990002001/",
+    "url": "https://www.loc.gov/item/9990002001/",
+    "title": "H. Emilie Cady, head-and-shoulders portrait"
+   }
+  ],
+  "pagination": {
+   "current": 1,
+   "next": null,
+   "previous": null,
+   "total": 2,
+   "of": 1,
+   "perpage": 25
+  }
+ }
+}

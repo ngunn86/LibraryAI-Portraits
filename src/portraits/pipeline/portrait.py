@@ -8,6 +8,7 @@ import importlib.resources
 import io
 import json
 import sqlite3
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -15,11 +16,13 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from portraits.config import RECIPE_VERSION, recipe_hash
+from portraits.config import RECIPE_VERSION, SETTINGS, recipe_hash
 from portraits.db.store import utc_iso
 from portraits.delivery.contract import check_against_contract
 from portraits.files import portrait_path, record_path
+from portraits.imaging.io import FORMATS as DECODER_FORMATS
 from portraits.imaging.io import encode_png, viewing_copy
+from portraits.sources.commons import title_from_file_name
 from portraits.sources.credits import adaptation_credit
 from portraits.sources.licences import LicenceVerdict, adaptation_licence
 
@@ -38,7 +41,10 @@ SOURCE_FIELDS = (
 ORIGINAL_FORMATS = {
     "JPEG": ("jpeg", "jpg"), "PNG": ("png", "png"), "TIFF": ("tiff", "tif"),
     "GIF": ("gif", "gif"), "WEBP": ("webp", "webp"),
+    "MPO": ("jpeg", "jpg"),  # a camera JPEG with extra frames: Pillow names it MPO
 }
+EXIF_ORIENTATION = 0x0112
+TURNED = (5, 6, 7, 8)  # EXIF orientations that turn the picture a quarter: width and height swap
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -128,11 +134,10 @@ def _reserve(ctx: Any, draft: Draft, photograph_id: str | None) -> str:
 def _check_draft(draft: Draft) -> tuple[str, str]:
     """Plain mistakes in a draft (the caller's bugs, not a bad record) raise ValueError.
     Returns the original's format word and extension."""
-    with Image.open(io.BytesIO(draft.original)) as im:
-        if im.format not in ORIGINAL_FORMATS:
-            raise ValueError(f"the original's format isn't one the contract allows: {im.format}")
-        fmt, ext = ORIGINAL_FORMATS[im.format]
-        width, height = im.size
+    pil_format, width, height = _upright(draft.original)
+    if pil_format not in ORIGINAL_FORMATS:
+        raise ValueError(f"the original's format isn't one the contract allows: {pil_format}")
+    fmt, ext = ORIGINAL_FORMATS[pil_format]
     if set(draft.images) != set(VERSIONS):
         raise ValueError(f"a draft needs the images {sorted(VERSIONS)}, got {sorted(draft.images)}")
     for name, side in VERSIONS.items():
@@ -187,9 +192,31 @@ def _encode(draft: Draft, ext: str) -> dict[str, tuple[str, bytes]]:
     return out
 
 
-def _size(data: bytes) -> tuple[int, int]:
-    with Image.open(io.BytesIO(data)) as im:
-        return im.size
+def _upright(data: bytes, *, orientation: bool = True) -> tuple[str, int, int]:
+    """A file's Pillow format and its upright width and height, from its header, read the way
+    `decode_image` reads it (Neon 5.4): its format list, its size limit and the EXIF
+    orientation. The size is checked before the EXIF is read (a PNG's may need decoding).
+    `orientation=False` (the tool's own PNGs, which carry none) reads the header only. The
+    bytes themselves are never changed."""
+    limit = float(SETTINGS.value("max_decode_megapixels"))
+    turn = None
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data), formats=DECODER_FORMATS) as im:
+                pil_format, (width, height) = im.format, im.size
+                if width <= 0 or height <= 0:
+                    raise ValueError(f"the picture has no pixels ({width} x {height})")
+                if width * height > limit * 1e6:
+                    raise ValueError(f"the picture is {width} x {height}, over the limit of "
+                                     f"{limit:g} megapixels")
+                if orientation:
+                    turn = im.getexif().get(EXIF_ORIENTATION)
+    except Image.DecompressionBombError as e:
+        raise ValueError(f"the picture is too large to decode ({e})") from None
+    if turn in TURNED:
+        width, height = height, width
+    return str(pil_format), width, height
 
 
 # --- the record -------------------------------------------------------------------------------
@@ -210,7 +237,23 @@ def _candidate(db: sqlite3.Connection, candidate_id: str) -> sqlite3.Row:
 
 
 def _source(cand: sqlite3.Row) -> dict:
-    return {k: cand[k] for k in SOURCE_FIELDS}
+    source = {k: cand[k] for k in SOURCE_FIELDS}
+    source["title"] = _title(cand)
+    return source
+
+
+def _title(cand: sqlite3.Row) -> str | None:
+    """The source's title, never empty (Neon 5.13): a missing one falls back to the file name
+    (Commons, cleaned) or the source's id."""
+    title = cand["title"]
+    if isinstance(title, str) and title.strip():
+        return title
+    source_id = cand["source_id"]
+    if not (isinstance(source_id, str) and source_id.strip()):
+        return title  # nothing to fall back on: the contract check refuses the record
+    if cand["source"] == "commons":
+        return title_from_file_name(source_id) or source_id.strip()
+    return source_id.strip()
 
 
 def _file_entries(cand: sqlite3.Row, encoded: dict[str, tuple[str, bytes]], fmt: str) -> list:
@@ -232,7 +275,7 @@ def _file_entries(cand: sqlite3.Row, encoded: dict[str, tuple[str, bytes]], fmt:
         if role not in encoded:
             continue
         name, data = encoded[role]
-        width, height = _size(data)
+        width, height = _upright(data, orientation=role == "original")[1:]
         if role in AS_GIVEN:
             licence = (source["licence"], source["licence_kind"], source["licence_url"])
         else:

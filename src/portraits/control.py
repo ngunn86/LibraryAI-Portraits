@@ -18,6 +18,7 @@ from portraits.pipeline.turns import OWN, busy_dir, marker_live
 STUCK_MINUTES = 60  # claude: a running job not heard from for this long is listed as stuck
 SUMMARY_LISTS = ("teachers_done", "portraits", "set_aside", "skipped", "packages", "errors")
 MASK = "[secret]"
+RUN_KINDS = "('run', 'nightly')"  # the runs status reports: `run` and `run --nightly` (5.3)
 PROC_LOCKS = Path("/proc/locks")  # Linux's table of the locks held
 
 
@@ -98,8 +99,8 @@ def _running(ctx: Any) -> dict | None:
     if not _lock_held(ctx.paths.work_dir):
         return None
     db = ctx.db
-    run = db.execute("SELECT run_id, started FROM runs WHERE kind = 'run' AND ended IS NULL"
-                     " ORDER BY run_id DESC LIMIT 1").fetchone()
+    run = db.execute("SELECT run_id, started FROM runs WHERE kind IN " + RUN_KINDS +
+                     " AND ended IS NULL ORDER BY run_id DESC LIMIT 1").fetchone()
     job = db.execute("SELECT params, step FROM jobs WHERE status = 'running'"
                      " ORDER BY heartbeat_at DESC, job_id DESC LIMIT 1").fetchone()
     # The lock without an open run row: `deliver`, or the nightly's steps before its run.
@@ -113,9 +114,10 @@ def _running(ctx: Any) -> dict | None:
 
 
 def _last_run(db: Any) -> tuple[dict | None, list]:
-    """The newest finished run (never a survey), and its report's row problems (IN-02)."""
+    """The newest finished run or nightly (never a survey), and its report's row problems
+    (IN-02)."""
     row = db.execute("SELECT run_id, started, ended, stopped_by, report FROM runs"
-                     " WHERE kind = 'run' AND ended IS NOT NULL"
+                     " WHERE kind IN " + RUN_KINDS + " AND ended IS NOT NULL"
                      " ORDER BY ended DESC, run_id DESC LIMIT 1").fetchone()
     if row is None:
         return None, []
@@ -187,25 +189,39 @@ def _packages(db: Any) -> dict:
 
 
 def _teachers_to_identify(db: Any) -> list[dict]:
-    """IN-13, IN-04: on the list with a suggestion, or with no Wikidata id, no LoC id and not
-    both years."""
+    """IN-13, IN-04, SRC-06a: on the list with a suggestion, with refused list ids (never
+    searched, so even with both years), or with no Wikidata id, no LoC id and not both years."""
     rows = db.execute(
         "SELECT teacher_id, name, suggestion FROM teachers WHERE on_list = 1 AND ("
-        " suggestion IS NOT NULL OR (wikidata_qid IS NULL AND lcnaf_id IS NULL"
-        " AND (born IS NULL OR died IS NULL))) ORDER BY teacher_id")
+        " suggestion IS NOT NULL OR ids_from = 'refused' OR (wikidata_qid IS NULL"
+        " AND lcnaf_id IS NULL AND (born IS NULL OR died IS NULL))) ORDER BY teacher_id")
     return [{"teacher_id": r["teacher_id"], "name": r["name"],
              "suggestion": _json(r["suggestion"])} for r in rows]
 
 
 def _stuck_jobs(db: Any, now: Any) -> list[dict]:
-    """Failed jobs, and running ones not heard from for over STUCK_MINUTES."""
+    """Failed jobs no newer done job of the same kind and target resolved (5.14), and running
+    ones not heard from for over STUCK_MINUTES."""
     cutoff = utc_iso(now - timedelta(minutes=STUCK_MINUTES))
+    newest_done: dict[tuple[str, str], int] = {}
+    for r in db.execute("SELECT job_id, kind, params FROM jobs WHERE status = 'done'"):
+        target = _target_of(r["kind"], r["params"])
+        if target is not None:
+            key = (r["kind"], target)
+            newest_done[key] = max(newest_done.get(key, 0), r["job_id"])
     rows = db.execute(
         "SELECT job_id, kind, status, params, error FROM jobs WHERE status = 'failed'"
         " OR (status = 'running' AND COALESCE(heartbeat_at, created) < ?) ORDER BY job_id",
         (cutoff,))
-    return [{"job_id": r["job_id"], "kind": r["kind"], "status": r["status"],
-             "teacher_id": _teacher_of(r["params"]), "error": r["error"]} for r in rows]
+    stuck = []
+    for r in rows:
+        target = _target_of(r["kind"], r["params"])
+        if (r["status"] == "failed" and target is not None
+                and newest_done.get((r["kind"], target), 0) > r["job_id"]):
+            continue  # resolved by a newer done job
+        stuck.append({"job_id": r["job_id"], "kind": r["kind"], "status": r["status"],
+                      "teacher_id": _teacher_of(r["params"]), "error": r["error"]})
+    return stuck
 
 
 def _outbox(db: Any) -> list[dict]:
@@ -219,11 +235,19 @@ def _outbox(db: Any) -> list[dict]:
 
 
 def _packages_not_made(db: Any) -> list[dict]:
-    """The `changes` entries after F-58's cursor: a package the validator refused stays here."""
+    """The `changes` entries after F-58's cursor whose package or answer wasn't made: a package
+    the validator refused stays here, while later entries made behind a held cursor don't
+    (5.14). A portrait's change counts as made by a package made at or after it."""
     row = db.execute("SELECT value FROM app_settings WHERE key = 'deliver_cursor'").fetchone()
     cursor = int(row[0]) if row and row[0] else 0
-    rows = db.execute("SELECT change_id, kind, portrait_id, item_id FROM changes"
-                      " WHERE change_id > ? ORDER BY change_id", (cursor,))
+    rows = db.execute(
+        "SELECT c.change_id, c.kind, c.portrait_id, c.item_id FROM changes c"
+        " WHERE c.change_id > ?"
+        " AND NOT (c.kind = 'published' AND EXISTS (SELECT 1 FROM packages p"
+        "  WHERE p.kind = 'package' AND p.portrait_id = c.portrait_id AND p.made >= c.at))"
+        " AND NOT (c.kind = 'answered' AND EXISTS (SELECT 1 FROM packages p"
+        "  WHERE p.kind = 'answer' AND p.item_id = c.item_id))"
+        " ORDER BY c.change_id", (cursor,))
     return [{"change_id": r["change_id"], "kind": r["kind"], "portrait_id": r["portrait_id"],
              "item_id": r["item_id"]} for r in rows]
 
@@ -261,6 +285,15 @@ def _teacher_of(params: Any) -> str | None:
     value = _json(params)
     teacher = value.get("teacher_id") if isinstance(value, dict) else None
     return teacher if isinstance(teacher, str) else None
+
+
+def _target_of(kind: Any, params: Any) -> str | None:
+    """What a job works on: its request for a `request` job, otherwise its teacher."""
+    value = _json(params)
+    if not isinstance(value, dict):
+        return None
+    target = value.get("request_id" if kind == "request" else "teacher_id")
+    return target if isinstance(target, str) else None
 
 
 def _mask(value: Any, secrets: list[str]) -> Any:
