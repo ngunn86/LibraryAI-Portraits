@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import hashlib
-import io
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-import cv2
 import numpy as np
-from PIL import Image
 
 from portraits.db.store import utc_iso
 from portraits.files import portrait_path
+from portraits.imaging.io import decode_preview
 from portraits.imaging.same_photo import group_by_photograph
 from portraits.models.same_photo_check import unclear_resolver
 from portraits.net.client import HttpStatusError
@@ -136,19 +134,6 @@ def _entry(teacher_id: str, cand: FoundCandidate, seen_at: Any, **extra: Any) ->
     )
 
 
-def _decode(data: bytes, max_px: int) -> np.ndarray:
-    """A preview's bytes as a uint8 grey or RGB array, at most `max_px` on the long side."""
-    with Image.open(io.BytesIO(data)) as im:
-        im = im.convert("L") if im.mode in ("1", "L", "I;16", "I") else im.convert("RGB")
-        a = np.asarray(im, dtype=np.uint8)
-    h, w = a.shape[:2]
-    if max(h, w) > max_px:
-        s = max_px / max(h, w)
-        size = (max(1, round(w * s)), max(1, round(h * s)))
-        a = cv2.resize(np.ascontiguousarray(a), size, interpolation=cv2.INTER_AREA)
-    return np.ascontiguousarray(a)
-
-
 def _fetch_preview(ctx: Any, cand: FoundCandidate) -> bytes | None:
     """The preview's bytes from the source's sized-image link, or None when it can't be had."""
     if not cand.preview_url:
@@ -211,11 +196,14 @@ def _photograph_ids(ctx: Any, teacher_id: str, groups: list[list[Copy]]) -> list
     return out
 
 
-def gather_photographs(ctx: Any, teacher: Any) -> list[Photograph]:
+def gather_photographs(
+    ctx: Any, teacher: Any, *, run_id: int | None = None
+) -> list[Photograph]:
     """The teacher's photographs, each with its copies in SRC-07's order (PIP-21, steps 1-3).
 
     Only previews are fetched, kept in memory; set-aside photographs are left out. Never reads
-    the teacher's notes (IN-05)."""
+    the teacher's notes (IN-05). An unclear pair's `same_photo` check carries `run_id` and the
+    teacher (Neon 5.6), so its spend and worker time are the run's."""
     teacher_id = teacher.teacher_id
     now = ctx.clock.now()
 
@@ -241,13 +229,14 @@ def gather_photographs(ctx: Any, teacher: Any) -> list[Photograph]:
     # 2. previews for the first `max_candidates_per_teacher`, by rule then size
     cap = int(ctx.settings.value("max_candidates_per_teacher"))
     max_px = int(ctx.settings.value("preview_px"))
+    max_mp = ctx.settings.value("max_decode_megapixels")
     copies: list[Copy] = []
     for i, cand in enumerate(merged):
         data = _fetch_preview(ctx, cand) if i < cap else None
         image = None
         if data is not None:
             try:
-                image = _decode(data, max_px)
+                image = decode_preview(data, max_px, max_mp)
             except Exception as exc:
                 ctx.log.warning("preview of %s:%s unreadable: %s", cand.source, cand.source_id, exc)
         digest = None if image is None else hashlib.sha256(data).hexdigest()
@@ -274,7 +263,9 @@ def gather_photographs(ctx: Any, teacher: Any) -> list[Photograph]:
     # 3. group copies into photographs and order each photograph's copies.
     #    Only this run's previews are compared: a new candidate isn't compared with a set-aside
     #    photograph whose copies aren't among them (ruled: deferred to F-48, later runs).
-    groups = group_by_photograph(copies, unclear_resolver(ctx))
+    groups = group_by_photograph(
+        copies, unclear_resolver(ctx, run_id=run_id, teacher_id=teacher_id)
+    )
     ordered = [
         sorted(
             g.members,
@@ -316,7 +307,12 @@ def _extension(data: bytes) -> str:
         return "png"
     if data[:4] in (b"II*\x00", b"MM\x00*"):
         return "tif"
-    raise ValueError("the original is not a JPEG, PNG or TIFF file")
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    # JPEG 2000 isn't an original (Neon 5.8, claude): the package contract has no jp2
+    raise ValueError("the original is not a JPEG, PNG, TIFF, GIF or WebP file")
 
 
 def download_original(ctx: Any, copy: Copy, portrait_id: str) -> StoredOriginal:
