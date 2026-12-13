@@ -258,7 +258,12 @@ def _settings_and_env(read_only: bool) -> tuple[Settings, Env]:
     except ConfigError as error:
         if not read_only:
             raise
-        settings = _settings_without_secrets()  # the settings' own error, if theirs
+        try:
+            settings = _settings_without_secrets()
+        except ConfigError:
+            # load_settings' error names the real problem (an empty secrets file can fail
+            # checks of its own, such as the cloud key's)
+            raise error from None
         try:
             read_env(secrets_path(settings))
         except ConfigError:
