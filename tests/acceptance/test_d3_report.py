@@ -18,7 +18,7 @@ The accepted fix (triage, D3), fixed here:
 The request's work runs through F-45's real job kind and `handle_request`; only the request
 kind's worker (`portraits.pipeline.requests._KINDS["try_again"]`) is replaced by a stand-in that
 does what the real ones do: a model call, a refusal (`requests._Refused`), or a raise. The
-nightly's `make_packages` is replaced where `nightly.py` and `delivery/package.py` name it, by
+nightly's `make_packages` is replaced only where `nightly.py` looks it up (its module's name), by
 one that returns F-58's `DeliverReport` with one package made.
 """
 
@@ -77,7 +77,6 @@ def test_d3_the_nightly_report_lists_the_packages_its_deliver_step_made(
     tmp_path, monkeypatch, capsys
 ):
     """Neon 5.10: `report.packages` lists the packages the nightly's deliver step made."""
-    from portraits.delivery import package as package_mod
     from portraits.delivery.package import DeliverReport
     from portraits.pipeline import nightly as nightly_mod
 
@@ -88,8 +87,9 @@ def test_d3_the_nightly_report_lists_the_packages_its_deliver_step_made(
         made.append(True)
         return DeliverReport(made=[name])
 
-    monkeypatch.setattr(nightly_mod, "make_packages", make_packages, raising=False)
-    monkeypatch.setattr(package_mod, "make_packages", make_packages)
+    # only nightly.py's name: `deliver` (cli/commands/deliver.py) keeps the real one, whatever
+    # order the tests import it in (ruling 2026-12-12)
+    monkeypatch.setattr(nightly_mod, "make_packages", make_packages)
     world = h.make_world(tmp_path, monkeypatch)
     h.install_teacher(monkeypatch, d.D3Teacher())
 

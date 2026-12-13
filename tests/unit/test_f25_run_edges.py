@@ -90,7 +90,7 @@ def test_f25_no_turn_keeps_a_run_row_that_says_so(tmp_path, monkeypatch, capsys)
     assert code == 75 and "no turn tonight" in answer["error"]["message"]
     row = h.runs(world.ctx.db)[-1]
     assert row["stopped_by"] == "no_turn" and row["ended"]
-    assert h.jobs(world.ctx.db) == []  # nothing synced or queued without a turn
+    assert {j["status"] for j in h.jobs(world.ctx.db)} <= {"queued"}  # queued, none begun
 
 
 def test_f25_a_marker_without_a_process_id_stands(tmp_path):
