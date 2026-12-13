@@ -18,6 +18,7 @@ from portraits.pipeline.turns import OWN, busy_dir, marker_live
 STUCK_MINUTES = 60  # claude: a running job not heard from for this long is listed as stuck
 SUMMARY_LISTS = ("teachers_done", "portraits", "set_aside", "skipped", "packages", "errors")
 MASK = "[secret]"
+RUN_KINDS = "('run', 'nightly')"  # the runs status reports: `run` and `run --nightly` (5.3)
 PROC_LOCKS = Path("/proc/locks")  # Linux's table of the locks held
 
 
@@ -98,8 +99,8 @@ def _running(ctx: Any) -> dict | None:
     if not _lock_held(ctx.paths.work_dir):
         return None
     db = ctx.db
-    run = db.execute("SELECT run_id, started FROM runs WHERE kind = 'run' AND ended IS NULL"
-                     " ORDER BY run_id DESC LIMIT 1").fetchone()
+    run = db.execute("SELECT run_id, started FROM runs WHERE kind IN " + RUN_KINDS +
+                     " AND ended IS NULL ORDER BY run_id DESC LIMIT 1").fetchone()
     job = db.execute("SELECT params, step FROM jobs WHERE status = 'running'"
                      " ORDER BY heartbeat_at DESC, job_id DESC LIMIT 1").fetchone()
     # The lock without an open run row: `deliver`, or the nightly's steps before its run.
@@ -113,9 +114,10 @@ def _running(ctx: Any) -> dict | None:
 
 
 def _last_run(db: Any) -> tuple[dict | None, list]:
-    """The newest finished run (never a survey), and its report's row problems (IN-02)."""
+    """The newest finished run or nightly (never a survey), and its report's row problems
+    (IN-02)."""
     row = db.execute("SELECT run_id, started, ended, stopped_by, report FROM runs"
-                     " WHERE kind = 'run' AND ended IS NOT NULL"
+                     " WHERE kind IN " + RUN_KINDS + " AND ended IS NOT NULL"
                      " ORDER BY ended DESC, run_id DESC LIMIT 1").fetchone()
     if row is None:
         return None, []
