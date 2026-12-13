@@ -261,7 +261,8 @@ def _files(data: dict) -> tuple[list[dict], str | None]:
     """The image files of `resources[0].files[0]` and the IIIF `info` link, if any. An entry
     with an `info` link (the IIIF service) and its own size is a file like any; an unsized one
     counts only when there is no other file, so sized files never need `info.json` (Neon 2.5).
-    JPEG 2000 masters are left out (Neon 5.8): an item with only a JP2 has no usable file."""
+    JPEG 2000 masters are left out (Neon 5.8): an item with only a JP2 has no usable file; an
+    IIIF entry naming a JP2 gives the service's full-size JPEG instead."""
     try:
         entries = data["resources"][0]["files"][0]
     except (KeyError, IndexError, TypeError):
@@ -277,11 +278,14 @@ def _files(data: dict) -> tuple[list[dict], str | None]:
         if entry.get("info"):
             info = str(entry["info"])
             info_url = info_url or info
-            if url.lower().endswith(".jp2"):
-                continue  # a JPEG 2000 master: its service still gives the preview
-            url = url or info.removesuffix("/info.json") + "/full/max/0/default.jpg"
+            master = url.lower().endswith(".jp2")
+            if not url or master:
+                # no file named, or a JPEG 2000 master: the service's full-size JPEG instead
+                url = info.removesuffix("/info.json") + "/full/max/0/default.jpg"
             # the IIIF service serves its pictures as JPEG, whatever master it reads
             f = _file(entry, url, mime if mime in FORMATS else "image/jpeg")
+            if master:
+                f["size"] = None  # the master's bytes, not the JPEG's
             # a sized IIIF entry competes with the plain files (they may be thumbnails)
             (files if f["width"] and f["height"] else iiif).append(f)
         elif mime in FORMATS and url:

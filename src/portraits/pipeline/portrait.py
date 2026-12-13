@@ -41,6 +41,7 @@ SOURCE_FIELDS = (
 ORIGINAL_FORMATS = {
     "JPEG": ("jpeg", "jpg"), "PNG": ("png", "png"), "TIFF": ("tiff", "tif"),
     "GIF": ("gif", "gif"), "WEBP": ("webp", "webp"),
+    "MPO": ("jpeg", "jpg"),  # a camera JPEG with extra frames: Pillow names it MPO
 }
 EXIF_ORIENTATION = 0x0112
 TURNED = (5, 6, 7, 8)  # EXIF orientations that turn the picture a quarter: width and height swap
@@ -191,32 +192,31 @@ def _encode(draft: Draft, ext: str) -> dict[str, tuple[str, bytes]]:
     return out
 
 
-def _upright(data: bytes) -> tuple[str, int, int]:
+def _upright(data: bytes, *, orientation: bool = True) -> tuple[str, int, int]:
     """A file's Pillow format and its upright width and height, from its header, read the way
     `decode_image` reads it (Neon 5.4): its format list, its size limit and the EXIF
-    orientation. The bytes themselves are never changed."""
+    orientation. The size is checked before the EXIF is read (a PNG's may need decoding).
+    `orientation=False` (the tool's own PNGs, which carry none) reads the header only. The
+    bytes themselves are never changed."""
     limit = float(SETTINGS.value("max_decode_megapixels"))
+    turn = None
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(data), formats=DECODER_FORMATS) as im:
                 pil_format, (width, height) = im.format, im.size
-                orientation = im.getexif().get(EXIF_ORIENTATION)
+                if width <= 0 or height <= 0:
+                    raise ValueError(f"the picture has no pixels ({width} x {height})")
+                if width * height > limit * 1e6:
+                    raise ValueError(f"the picture is {width} x {height}, over the limit of "
+                                     f"{limit:g} megapixels")
+                if orientation:
+                    turn = im.getexif().get(EXIF_ORIENTATION)
     except Image.DecompressionBombError as e:
         raise ValueError(f"the picture is too large to decode ({e})") from None
-    if width <= 0 or height <= 0:
-        raise ValueError(f"the picture has no pixels ({width} x {height})")
-    if width * height > limit * 1e6:
-        raise ValueError(f"the picture is {width} x {height}, over the limit of {limit:g} "
-                         "megapixels")
-    if orientation in TURNED:
+    if turn in TURNED:
         width, height = height, width
     return str(pil_format), width, height
-
-
-def _size(data: bytes) -> tuple[int, int]:
-    """A file's upright width and height."""
-    return _upright(data)[1:]
 
 
 # --- the record -------------------------------------------------------------------------------
@@ -275,7 +275,7 @@ def _file_entries(cand: sqlite3.Row, encoded: dict[str, tuple[str, bytes]], fmt:
         if role not in encoded:
             continue
         name, data = encoded[role]
-        width, height = _size(data)
+        width, height = _upright(data, orientation=role == "original")[1:]
         if role in AS_GIVEN:
             licence = (source["licence"], source["licence_kind"], source["licence_url"])
         else:
