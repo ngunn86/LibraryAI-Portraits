@@ -6,27 +6,26 @@ from __future__ import annotations
 import copy
 import dataclasses
 import hashlib
-import io
 import json
+import signal
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import cv2
 import numpy as np
-from PIL import Image
 
 from portraits.db.store import utc_iso
 from portraits.files import trial_path
-from portraits.imaging.io import decode_image
+from portraits.imaging.io import decode_image, decode_preview
 from portraits.imaging.same_photo import DEFAULT_SETTINGS, compare_photos
 from portraits.models.client import CapReached, ModelAnswerInvalid, ModelUnavailable
 from portraits.models.draft_check import CRITERIA, DraftCheckOptions, DraftVerdict, draft_check
-from portraits.models.ledger import TimeBudgetReached
+from portraits.models.ledger import TimeBudgetReached, _night_window
 from portraits.models.precheck import PrecheckVerdict, precheck
 from portraits.pipeline.board import RESULT, on_page_png, page_rgb, write_board, write_json
+from portraits.pipeline.run import RunOptions, RunSession, RunStopped, run_lock
 from portraits.pipeline.survey import survey_teachers
 from portraits.pipeline.teacher import DraftFailed, DraftOptions, UnusablePhoto, make_draft
 from portraits.pipeline.trial_set import (
@@ -35,7 +34,7 @@ from portraits.pipeline.trial_set import (
     load_examples,
     pick_trial_set,
 )
-from portraits.pipeline.turns import worker_card_turn
+from portraits.pipeline.turns import NoTurn
 from portraits.sources.registry import load_sources
 from portraits.sources.rights_log import candidate_id_for
 
@@ -54,7 +53,10 @@ CLOUD_ROUTE = "cloud_edit"
 GENERATIVE = ("edit_fallback", "cloud_edit")
 WITHIN = 0.95  # TRI-04: "within 5% of the best total score"
 # what stops a trial or side-by-side cleanly: what's done is kept, the files are still written
+# (RunStopped, the run's checkpoint: a SIGTERM or no turn, is a kind of TimeBudgetReached)
 STOPS = (CapReached, TimeBudgetReached, ModelUnavailable)
+# what makes one item's picture unusable: decode_image's refusals (PIP-22, Neon 5.12)
+UNREADABLE = (OSError, ValueError)
 
 
 class NoSurvey(Exception):
@@ -126,13 +128,56 @@ def choose_winner(scores: Sequence[Any]) -> Winner | None:
 # --- shared with the side-by-side -----------------------------------------------------------
 
 
+class TrialSession(RunSession):
+    """The run's stops for a trial or side-by-side (RUN-15, Neon 5.7), with no `runs` row and
+    no report of its own: its SIGTERM handler, `on_card` (the turn on the worker card) and
+    `checkpoint` (a stop; giving the card back while a call is on or a higher job holds it;
+    `no_turn` past the wait limit), all F-25's."""
+
+    def __init__(self, ctx: Any) -> None:
+        super().__init__(ctx, RunOptions(), kind="trial")
+        self.until_at = None
+
+    def __enter__(self) -> TrialSession:
+        try:
+            self._old_handler = signal.signal(signal.SIGTERM, self._on_sigterm)
+            self._handler_set = True
+        except ValueError:  # not the main thread: no handler of our own
+            pass
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> bool:
+        if self._handler_set:
+            signal.signal(signal.SIGTERM, self._old_handler
+                          if self._old_handler is not None else signal.SIG_DFL)
+            self._handler_set = False
+        return False
+
+
+def card_time_used(ctx: Any) -> tuple[float, float]:
+    """The worker-card seconds booked in the night window holding now, by any run or trial
+    (every backend but `cloud` and `cpu`, as F-17's `check_time` counts them), and the night's
+    limit (`worker_card.max_minutes_per_night`). A trial books its time with no run id."""
+    limit = float(ctx.settings.value("worker_card.max_minutes_per_night")) * 60.0
+    start, end = _night_window(ctx.db, ctx.settings, None, ctx.clock.now())
+    row = ctx.db.execute(
+        "SELECT COALESCE(SUM(seconds), 0) FROM worker_time WHERE at >= ? AND at < ?"
+        " AND backend NOT IN ('cloud', 'cpu')", (start, end)).fetchone()
+    return float(row[0]), limit
+
+
 class Budgeted:
     """`ctx.models` with every request's budget named and no run id (TRI-07, TRI-09). It keeps
-    the last request of each step, so a draft the check failed can still be shown."""
+    the last request of each step, so a draft the check failed can still be shown. With a
+    session, every request and every worker-card step (F-19's `need_card`) first passes the
+    session's checkpoint and, when it uses the card, the night's worker-card time (Neon 5.7)."""
 
-    def __init__(self, inner: Any, budget: str) -> None:
+    def __init__(self, inner: Any, budget: str, *, ctx: Any = None,
+                 session: TrialSession | None = None) -> None:
         self._inner = inner
         self.budget = budget
+        self._ctx = ctx
+        self._session = session
         self.last: dict[str, Any] = {}
 
     def _named(self, request: Any) -> Any:
@@ -140,10 +185,34 @@ class Budgeted:
         self.last[named.step] = named
         return named
 
+    def _local(self, request: Any) -> bool:
+        """Whether a JSON request goes to the local model server (F-17's routing)."""
+        s = self._ctx.settings
+        block = s.value("models.steps").get(request.step) or {}
+        return not (s.value("models.cloud.enabled") is True and request.route != "local"
+                    and block.get("route", "local") == "cloud")
+
+    def _check(self, on_card: bool) -> None:
+        if self._session is None:
+            return
+        self._session.checkpoint()
+        if on_card:
+            used, limit = card_time_used(self._ctx)
+            if used >= limit:
+                raise TimeBudgetReached(
+                    f"the night's worker-card time is used: {used:.0f} s of {limit:.0f} s"
+                    " (worker_card.max_minutes_per_night)")
+
+    def checkpoint(self) -> None:
+        """Before worker-card work that isn't a model call (F-19's chain and edit fallback)."""
+        self._check(on_card=True)
+
     def call_json(self, request: Any) -> Any:
+        self._check(on_card=self._session is not None and self._local(request))
         return self._inner.call_json(self._named(request))
 
     def call_image(self, request: Any) -> Any:
+        self._check(on_card=False)  # the cloud image model only
         return self._inner.call_image(self._named(request))
 
     def __getattr__(self, name: str) -> Any:
@@ -194,6 +263,8 @@ def end_run(ctx: Any, trial_run_id: str) -> None:
 
 
 def stop_name(e: BaseException) -> str:
+    if isinstance(e, RunStopped):  # the checkpoint's: stop (SIGTERM), no_turn
+        return e.reason
     if isinstance(e, CapReached):
         return e.cap or "cap"
     if isinstance(e, TimeBudgetReached):
@@ -310,16 +381,11 @@ def original_for(ctx: Any, item: TrialItem, got: Fetched, verdict: PrecheckVerdi
     )
 
 
-def preview_array(data: bytes, max_px: int) -> np.ndarray:
-    """A preview as uint8 RGB at most `max_px` on its long side (as F-11 compares them)."""
-    with Image.open(io.BytesIO(data)) as im:
-        a = np.asarray(im.convert("RGB"), np.uint8)
-    h, w = a.shape[:2]
-    if max(h, w) > max_px:
-        s = max_px / max(h, w)
-        a = cv2.resize(a, (max(1, round(w * s)), max(1, round(h * s))),
-                       interpolation=cv2.INTER_AREA)
-    return np.ascontiguousarray(a)
+def preview_array(ctx: Any, data: bytes) -> np.ndarray:
+    """A preview as F-11 compares them, through the hardened decoder (D5's `decode_preview`):
+    uint8 RGB at most `preview_px` on its long side. Raises one of `UNREADABLE`."""
+    return decode_preview(data, int(ctx.settings.value("preview_px")),
+                          ctx.settings.value("max_decode_megapixels"))
 
 
 def score_of(verdict: DraftVerdict | None) -> int:
@@ -463,8 +529,11 @@ class _Trial:
         if isinstance(got, str):
             rec["outcome"] = got
             return
-        self.previews[item.label] = preview_array(
-            got.preview, int(self.ctx.settings.value("preview_px")))
+        try:
+            self.previews[item.label] = preview_array(self.ctx, got.preview)
+        except UNREADABLE as e:
+            rec["outcome"] = f"the preview can't be read: {type(e).__name__}: {e}"
+            return
         try:
             verdict = precheck_item(self.ctx, item, got)
         except ModelAnswerInvalid as e:
@@ -475,7 +544,11 @@ class _Trial:
         if not verdict.passed:
             rec["outcome"] = "refused at pre-check: " + "; ".join(verdict.reasons)
             return
-        original = original_for(self.ctx, item, got, verdict)
+        try:
+            original = original_for(self.ctx, item, got, verdict)
+        except UNREADABLE as e:
+            rec["outcome"] = f"the original can't be read: {type(e).__name__}: {e}"
+            return
         for route in self.routes:
             copy_part = (0.0, 0.0)
             for blend in (True, False):
@@ -528,17 +601,31 @@ def trial_items(ctx: Any, opts: TrialOptions) -> list[TrialItem]:
     return pick_trial_set(report, load_examples(), size=size)
 
 
+def on_card_session(ctx: Any, work: Any) -> Any:
+    """`work(session)` under the run lock (`RunBusy` when a run or trial holds it), the
+    session's SIGTERM handler and a turn on the worker card (Neon 5.7). With no turn at the
+    start, or a stop while waiting for it, raises `NoTurn` before anything is written."""
+    with run_lock(ctx), TrialSession(ctx) as session:
+        out = session.on_card(lambda: work(session))
+    if out is None:
+        raise NoTurn(session.no_turn or "stopped while waiting for the worker card",
+                     stopped=session.no_turn is None)
+    return out
+
+
 def run_trial(ctx: Any, opts: TrialOptions) -> TrialResult:
-    """The recipe trial; see this module's docstring. Holds the worker card for all its work:
-    with no turn, `NoTurn` is raised before anything is written or spent."""
+    """The recipe trial; see this module's docstring. Takes the run lock and holds the worker
+    card for all its work; a SIGTERM, a higher job past the wait, the night's worker-card time
+    or a cap stops it cleanly, with the partial result and board written (Neon 5.7)."""
     from portraits.config import RECIPE_VERSION
 
     kind = "examples" if opts.examples else "trial"
     budget = "trial_examples" if opts.examples else "trial"
-    items = trial_items(ctx, opts)
-    with worker_card_turn(ctx):
+
+    def work(session: TrialSession) -> TrialResult:
+        items = trial_items(ctx, opts)
         trial_run_id = start_run(ctx, kind)
-        tctx = with_models(ctx, Budgeted(ctx.models, budget))
+        tctx = with_models(ctx, Budgeted(ctx.models, budget, ctx=ctx, session=session))
         mark = ledger_mark(ctx.db)
         trial = _Trial(tctx, items, kind, trial_run_id)
         records = trial.run()
@@ -561,7 +648,9 @@ def run_trial(ctx: Any, opts: TrialOptions) -> TrialResult:
         result_json = write_json(ctx, trial_run_id, RESULT, result)
         board_json = write_board(ctx, trial_run_id)
         end_run(ctx, trial_run_id)
-    return TrialResult(trial_run_id, trial.stopped, winner, kind, result_json, board_json)
+        return TrialResult(trial_run_id, trial.stopped, winner, kind, result_json, board_json)
+
+    return on_card_session(ctx, work)
 
 
 def sha256_hex(data: bytes) -> str:

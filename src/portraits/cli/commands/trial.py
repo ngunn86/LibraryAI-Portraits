@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 
 from portraits.cli.__main__ import EXIT_BUSY, EXIT_USAGE, Command, CommandError, CtxFactory
+from portraits.pipeline.run import RunBusy
 from portraits.pipeline.side_by_side import run_side_by_side
 from portraits.pipeline.trial import NoSurvey, TrialOptions, run_trial
 from portraits.pipeline.turns import NoTurn
@@ -40,6 +41,8 @@ def _run(args: argparse.Namespace, ctx_factory: CtxFactory) -> dict:
     ctx = ctx_factory()
     try:
         out = run_side_by_side(ctx, opts) if opts.side_by_side else run_trial(ctx, opts)
+    except RunBusy as e:  # a run or another trial holds the run lock (Neon 5.7)
+        raise CommandError("busy", str(e), EXIT_BUSY) from None
     except NoTurn as e:
         raise CommandError("no_turn", str(e), EXIT_BUSY) from None
     except NoSurvey as e:

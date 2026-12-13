@@ -19,18 +19,22 @@ from portraits.models.draft_check import DraftCheckOptions, draft_check
 from portraits.models.note_kind import classify_note
 from portraits.models.same_photo_check import same_photo_check
 from portraits.pipeline.board import RESULT, on_page_png, page_rgb, write_board, write_json
+from portraits.pipeline.run import run_lock
 from portraits.pipeline.trial import (
     STOPS,
+    UNREADABLE,
     Budgeted,
     DraftTry,
     Fetched,
     Fetcher,
     TrialOptions,
+    TrialSession,
     end_run,
     failed_draft_image,
     latest_survey_report,
     ledger_mark,
     ledger_since,
+    on_card_session,
     original_for,
     precheck_item,
     preview_array,
@@ -42,7 +46,6 @@ from portraits.pipeline.trial import (
     with_models,
 )
 from portraits.pipeline.trial_set import TrialItem, load_examples, pick_trial_set
-from portraits.pipeline.turns import worker_card_turn
 
 __all__ = ["SAMPLE_NOTES", "STEPS", "SideBySideResult", "run_side_by_side"]
 
@@ -111,22 +114,26 @@ def _summaries(found: dict[str, list[dict]], *, stopped: bool = False) -> dict:
     return out
 
 
-def _routed(ctx: Any, route: str) -> Any:
-    """`ctx` with every check routed to `route`, and its own F-17 client under the budget."""
+def _routed(ctx: Any, route: str, session: TrialSession) -> Any:
+    """`ctx` with every check routed to `route`, and its own F-17 client under the budget and
+    the session's checkpoint."""
     data = ctx.settings.as_dict()
     for step in CHECKS:
         data["models"]["steps"][step]["route"] = route
     sub = with_models(ctx, None, Settings(data))
-    sub.models = Budgeted(make_model_client(sub), BUDGET)
+    sub.models = Budgeted(make_model_client(sub), BUDGET, ctx=sub, session=session)
     return sub
 
 
 class _SideBySide:
-    def __init__(self, ctx: Any, items: list[TrialItem], trial_run_id: str) -> None:
+    def __init__(self, ctx: Any, items: list[TrialItem], trial_run_id: str,
+                 session: TrialSession) -> None:
         self.ctx, self.items, self.id = ctx, items, trial_run_id
-        self.local, self.cloud = _routed(ctx, "local"), _routed(ctx, "cloud")
+        self.local = _routed(ctx, "local", session)
+        self.cloud = _routed(ctx, "cloud", session)
         self.found: dict[str, list[dict]] = {}
         self.fetched: dict[str, Fetched] = {}
+        self.previews: dict[str, Any] = {}  # label -> the decoded preview
         self.passed: dict[str, Any] = {}  # label -> the local pre-check's verdict (passed)
         self.local_drafts: dict[str, dict] = {}
         self.page = page_rgb(ctx)
@@ -157,6 +164,12 @@ class _SideBySide:
             if isinstance(got, str):
                 self.ctx.log.warning("side-by-side: %s left out: %s", item.label, got)
                 continue
+            try:
+                self.previews[item.label] = preview_array(self.ctx, got.preview)
+            except UNREADABLE as e:
+                self.ctx.log.warning("side-by-side: %s left out: its preview can't be read: %s",
+                                     item.label, e)
+                continue
             self.fetched[item.label] = got
             try:
                 lv = precheck_item(self.local, item, got)
@@ -173,12 +186,10 @@ class _SideBySide:
         for item in self.items:
             if item.pair is not None and item.label in self.fetched:
                 pairs.setdefault(item.pair, []).append(item)
-        max_px = int(self.ctx.settings.value("preview_px"))
 
         def side(item: TrialItem) -> Any:
-            data = self.fetched[item.label].preview
-            return SimpleNamespace(image=preview_array(data, max_px),
-                                   preview_sha256=sha256_hex(data))
+            return SimpleNamespace(image=self.previews[item.label],
+                                   preview_sha256=sha256_hex(self.fetched[item.label].preview))
 
         for a, b in (p for p in pairs.values() if len(p) == 2):
             sa, sb = side(a), side(b)
@@ -209,7 +220,12 @@ class _SideBySide:
         for item in self.items:
             if item.label not in self.passed:
                 continue
-            original = self._original(item)
+            try:
+                original = self._original(item)
+            except UNREADABLE as e:
+                self.ctx.log.warning("side-by-side: %s left out of the drafts: its original"
+                                     " can't be read: %s", item.label, e)
+                continue
             t = try_draft(self.local, original, "local_chain", True)
             shown = self._shown(t)
             self.local_drafts[item.label] = {
@@ -269,23 +285,25 @@ def run_side_by_side(ctx: Any, opts: TrialOptions) -> SideBySideResult:
     key, nothing is compared and every step stays local."""
     cloud_on = ctx.settings.value("models.cloud.enabled") is True
     if not (cloud_on and ctx.env.get("OPENROUTER_API_KEY")):
-        trial_run_id = start_run(ctx, KIND)
-        steps = _summaries({})
-        reason = ("models.cloud.enabled is off or OPENROUTER_API_KEY is missing: nothing to "
-                  "compare, so every step stays local")
-        result = {"kind": KIND, "trial_run_id": trial_run_id, "stopped_by": None,
-                  "compared": False, "reason": reason, "steps": steps, "spend_usd": 0.0,
-                  "worker_seconds": 0.0}
-        paths = _finish(ctx, trial_run_id, result)
+        with run_lock(ctx):  # nothing sent, but a run or trial in progress still comes first
+            trial_run_id = start_run(ctx, KIND)
+            steps = _summaries({})
+            reason = ("models.cloud.enabled is off or OPENROUTER_API_KEY is missing: nothing to"
+                      " compare, so every step stays local")
+            result = {"kind": KIND, "trial_run_id": trial_run_id, "stopped_by": None,
+                      "compared": False, "reason": reason, "steps": steps, "spend_usd": 0.0,
+                      "worker_seconds": 0.0}
+            paths = _finish(ctx, trial_run_id, result)
         return SideBySideResult(trial_run_id, None, steps, False, KIND, *paths)
 
     report = opts.survey_report if opts.survey_report is not None else latest_survey_report(ctx)
     count = opts.count if opts.count is not None else DEFAULT_COUNT
     items = pick_trial_set(report, load_examples(), size=count)
-    with worker_card_turn(ctx):
+
+    def work(session: TrialSession) -> SideBySideResult:
         trial_run_id = start_run(ctx, KIND)
         mark = ledger_mark(ctx.db)
-        sbs = _SideBySide(ctx, items, trial_run_id)
+        sbs = _SideBySide(ctx, items, trial_run_id, session)
         stopped = None
         try:
             sbs.run()
@@ -298,4 +316,6 @@ def run_side_by_side(ctx: Any, opts: TrialOptions) -> SideBySideResult:
                   "compared": True, "reason": None, "steps": steps,
                   "spend_usd": round(used.dollars, 6), "worker_seconds": round(used.seconds, 3)}
         paths = _finish(ctx, trial_run_id, result)
-    return SideBySideResult(trial_run_id, stopped, steps, True, KIND, *paths)
+        return SideBySideResult(trial_run_id, stopped, steps, True, KIND, *paths)
+
+    return on_card_session(ctx, work)
