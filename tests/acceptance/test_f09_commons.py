@@ -263,8 +263,11 @@ def test_f09_each_depicts_tagged_file_becomes_a_commons_p180_candidate(commons, 
 
     farm = by_id[FARM]
     assert (farm.licence_kind, farm.licence_tier) == ("cc0", 1)
-    assert farm.title is None  # no ObjectName: the credit uses the teacher's name
-    assert farm.credit.startswith("Charles Fillmore. Unknown author. Wikimedia Commons.")
+    # no ObjectName: the title is the cleaned file name (Neon 5.13, ruling 2026-12-12), and the
+    # credit is built with it
+    assert farm.title == "Charles Fillmore at Unity Farm"
+    assert farm.credit.startswith(
+        "Charles Fillmore at Unity Farm. Unknown author. Wikimedia Commons.")
 
     assert by_id[SMALL].format == "png"
 
