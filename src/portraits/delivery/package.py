@@ -81,7 +81,9 @@ def make_packages(ctx: Any) -> DeliverReport:
     done; done again next time, they make nothing). Then every sealed package is checked.
 
     An `answered` entry whose item isn't settled yet (F-45 writes the entry only after settling
-    it) is skipped and the cursor passes it: it's never answered by a later deliver."""
+    it) is skipped and the cursor passes it: it's never answered by a later deliver. A portrait
+    published for a request that isn't settled yet is held like a refused one (Neon 5.11): no
+    package, and the cursor stops before it, so it's packaged, from the settled record, later."""
     report = DeliverReport()
     held = False
     entries = ctx.db.execute(
@@ -91,8 +93,12 @@ def make_packages(ctx: Any) -> DeliverReport:
         try:
             if kind == "published":
                 reason = _not_deliverable(ctx.db, portrait_id)
+                waiting = None if reason else _request_unsettled(ctx.db, portrait_id)
                 if reason:
                     report.skipped.append({"portrait_id": portrait_id, "reason": reason})
+                elif waiting:
+                    report.skipped.append({"portrait_id": portrait_id, "reason": waiting})
+                    held = True
                 else:
                     folder, made = _package(ctx, portrait_id)
                     if made:
@@ -158,6 +164,18 @@ def _not_deliverable(db: Any, portrait_id: str | None) -> str | None:
     return None
 
 
+def _request_unsettled(db: Any, portrait_id: str) -> str | None:
+    """Why the portrait waits for its request (F-45 settles it after publishing, and may still
+    write the takeover or the library's corrections), or None. A request id the tool has no
+    row for isn't waited on."""
+    row = db.execute(
+        "SELECT r.request_id, r.status FROM portraits p JOIN requests r"
+        " ON r.request_id = p.request_id WHERE p.portrait_id = ?", (portrait_id,)).fetchone()
+    if row is None or row[1] in OUTCOMES:
+        return None
+    return f"held: request {row[0]} isn't settled yet (status {row[1]})"
+
+
 def write_package(ctx: Any, portrait_id: str) -> Path:
     """The portrait's package folder: the latest one if it already says the same, the
     unfinished one finished, or a new version. Raises `ValueError` for a portrait that isn't
@@ -199,7 +217,7 @@ def _sha(data: bytes) -> str:
 
 
 def _package(ctx: Any, portrait_id: str) -> tuple[Path, bool]:
-    reason = _not_deliverable(ctx.db, portrait_id)
+    reason = _not_deliverable(ctx.db, portrait_id) or _request_unsettled(ctx.db, portrait_id)
     if reason:
         raise ValueError(f"{portrait_id}: {reason}")
     record = portrait_record(ctx.db, portrait_id)
