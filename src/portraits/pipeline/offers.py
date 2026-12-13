@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
-import cv2
 import numpy as np
 from PIL import Image
 
+from portraits.imaging.io import decode_preview
 from portraits.imaging.same_photo import group_by_photograph
 from portraits.models.precheck import precheck
 from portraits.models.same_photo_check import unclear_resolver
@@ -134,19 +134,6 @@ def _candidate(db: Any, candidate_id: str | None) -> dict | None:
 # --- previews and pre-checks -------------------------------------------------------------------
 
 
-def _decode_preview(data: bytes, max_px: int) -> np.ndarray:
-    """A preview as F-11 keeps it: grey or RGB uint8, at most `max_px` on the long side."""
-    with Image.open(io.BytesIO(data)) as im:
-        im = im.convert("L") if im.mode in ("1", "L", "I;16", "I") else im.convert("RGB")
-        a = np.asarray(im, dtype=np.uint8)
-    h, w = a.shape[:2]
-    if max(h, w) > max_px:
-        s = max_px / max(h, w)
-        a = cv2.resize(np.ascontiguousarray(a), (max(1, round(w * s)), max(1, round(h * s))),
-                       interpolation=cv2.INTER_AREA)
-    return np.ascontiguousarray(a)
-
-
 def _copy_from_row(ctx: Any, row: dict, best_known: bool) -> Copy | None:
     """A rights-log row as F-11's `Copy`, its preview fetched again; None when it can't be had
     (a copy of a set-aside photograph isn't among what F-11 hands back)."""
@@ -156,7 +143,8 @@ def _copy_from_row(ctx: Any, row: dict, best_known: bool) -> Copy | None:
         resp = ctx.http.get(row["preview_url"])
         if not resp.ok:
             return None
-        image = _decode_preview(resp.body, int(ctx.settings.value("preview_px")))
+        image = decode_preview(resp.body, int(ctx.settings.value("preview_px")),
+                               ctx.settings.value("max_decode_megapixels"))
     except Exception as exc:  # one preview that can't be had leaves only that copy out
         ctx.log.warning("preview of %s not fetched again: %s", row["candidate_id"], exc)
         return None
