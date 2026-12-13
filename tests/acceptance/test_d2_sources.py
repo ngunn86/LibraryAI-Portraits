@@ -118,7 +118,7 @@ def test_d2_loc_search_leaves_out_the_jp2_only_item_and_no_candidate_is_jp2(tmp_
     assert all(c.format != "jp2" and c.mime != "image/jp2" for c in found)
     # both items were read once each; nothing else was asked for
     items = [u for u in transport.urls() if urlsplit(u).path.startswith("/item/")]
-    assert sorted(urlsplit(u).path for u in items) == [f"/item/{JP2_ONLY}/", f"/item/{MIXED}/"]
+    assert sorted(urlsplit(u).path for u in items) == [f"/item/{MIXED}/", f"/item/{JP2_ONLY}/"]
     assert transport.unmatched == []
 
 
