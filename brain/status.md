@@ -1,6 +1,6 @@
 # Status
 
-**Phase 5 (pipeline, delivery and the app) is built** (2026-12-12) on `phase/5-pipeline`: twelve cards and the gate, full suite 2,377 passed. Its milestone pull request is open, waiting for Gemini Neon's audit and the owner's merge; then the workstation install and Phase 6. Last updated 2026-12-12 by Claude.
+**Phase 5 (pipeline, delivery and the app) is built and audited** (2026-12-12) on `phase/5-pipeline`: twelve cards and the gate, then Gemini Neon's 20 findings fixed in six batches (D1–D6, one left for later); full suite **2,510 passed**. Its milestone pull request (#6) waits for the owner's merge; then the workstation install and Phase 6. The owner's requests for the app's Portraits section (browsing, versions, preferred versions, downloads, adding teachers, identity checks) are being planned. Last updated 2026-12-12 by Claude.
 
 **Where planning is:**
 - **New direction, 2026-12-09 (D-74..D-79):** Claude builds the tool card by card with Library-AI Rev1's process; the Coding Harness is no longer involved. The tool runs **locally on the owner's AI workstation**, in **Python**, from a **Portraits section in the nexus-ai app**; portraits go to the library as **delivery packages** through the same intake bucket as the books, and the library's decisions come back by **the tool polling** an outbox. Checks and the enhance step use **local models first** (cloud only as a switched-on fallback).
@@ -34,6 +34,7 @@
 | 3 Imaging | `phase/3-imaging` | F-39, F-14, F-12, F-42, F-13, F-15, F-30, F-56, F-41, gate F-16 | 513 passed | [notes](reviews/phase-3-notes.md), [packet](reviews/phase-3.md) |
 | 4 Models | `phase/4-models` (holds Phases 1–3 too) | F-17, F-57, F-43, F-18, F-21, F-19, gate F-55 | 1,174 passed; 1,238 with every phase merged | [notes](reviews/phase-4-notes.md), [packet](reviews/phase-4.md) |
 | 5 Pipeline, delivery and the app | `phase/5-pipeline` | F-11, F-24, F-23, F-25, F-58, F-05, F-28, F-48, F-45, F-59, F-22, gate F-26 | **2,377 passed** | [notes](reviews/phase-5-notes.md), [packet](reviews/phase-5.md), [JSON samples](reviews/phase-5-json-samples.md) |
+| Neon's Phase 5 fixes | `phase/5-pipeline` | 6 batches (D1–D6) | **2,510 passed** | [triage and how it went](reviews/phase-5-gemini-triage.md) |
 | Neon's fixes | all four branches | 14 batches (F-62 folded into B4c) | phase/1 346, phase/2 969, phase/3 731, phase/4 **1,681 passed** | [triage and how it went](reviews/phases-1-4-gemini-triage.md) |
 
 - F-62 (Phase 4 cleanup) was built inside batch B4c of Neon's fixes.
