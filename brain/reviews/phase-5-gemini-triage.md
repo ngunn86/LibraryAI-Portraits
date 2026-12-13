@@ -42,4 +42,24 @@ The fixes are built as **6 batches (D1–D6)** on `phase/5-pipeline`, so pull re
 
 ## How it went
 
-*(Filled in after the merges.)*
+All six batches are merged into `phase/5-pipeline` (2026-12-12), so milestone PR #6 carries them. Each batch went through Rev1's steps: tests first by a fresh test author, a fresh builder, a fresh reviewer (and a second reviewer on any fix commits), then the full suite in a clean venv before the merge.
+
+| Batch | Merge | Review | Full suite at the merge |
+|---|---|---|---|
+| D6 | `3afa8ef` | signed off (nits below) | 2,394 passed |
+| D1 | `98a773f` | one should-fix (an unreadable secrets file was reported as a missing cloud key), fixed in `dd58b81`, second look signed off | passed |
+| D3 | `77906e7` | one should-fix (the models wrapper skipped a teacher on the first malformed answer, before the retry), fixed in `7a3418f` with `--until` rechecked after a wait; second look signed off | passed |
+| D2 | `197b7a0` | one should-fix (an MPO photograph, a JPEG with a preview inside, was refused) plus nits, fixed in `811e8d1` (MPO taken as JPEG, the size limit checked before EXIF, a `.jp2` IIIF entry fetched as its JPEG preview); second look signed off | passed |
+| D5 | `a7fe296` | signed off (nits below) | 2,497 passed |
+| D4 | `16a5aa8` | signed off (nits below) | **2,510 passed** |
+
+**What the tests and reviews caught along the way:**
+- Four batches stopped on a locked test that the finding made wrong (D2, D3, D4, D6). Each was ruled on, the test's own author changed it, and the builder carried on. The rulings are in [../rulings.md](../rulings.md), under "Phase 5 audit rulings".
+- **F-13's memory test was measuring the wrong thing.** It read 1.78 GB in the full suite and 0.42 GB alone, because on Linux a child process's peak-memory figure (`ru_maxrss`) carries over the parent's peak across exec. It passed before only because the suite's peak stayed under the limit; D5's tests pushed it over. The fixture now reads the child's own peak (`VmHWM`), with the 1.5 GB limit unchanged (ruling; gotcha in [../gotchas/testing.md](../gotchas/testing.md)).
+
+**Left for later (none blocks Phase 6):**
+- Secret scrubbers: three small copies, each tested (5.19).
+- `ModelUnavailable` has the same early-skip pattern D3 fixed for malformed answers: a teacher is skipped when the model server is down, and stays due, so it is retried the next night.
+- A request left `working` after an unexpected crash is never put back in the queue, so its package stays held. `status` lists it as a stuck job, so the owner sees it.
+- `status` with no database yet gives a general error rather than a named one.
+- Review nits: a public `night_window` in the ledger (the trial imports the private one); a stop check before each trial item's download; a retried request's draft cost leaves out its stored pre-check; a failed `try_link` overwrites a set-aside reason; `status` loads done jobs into Python to filter them; `doctor` names the alternate model for the cloud family too.
