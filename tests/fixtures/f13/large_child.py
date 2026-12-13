@@ -2,19 +2,33 @@
 
 Run as `python large_child.py` with the recipe settings as JSON on stdin. It builds the
 4,000 x 5,000 synthetic screened original (not timed), then times F-12's `working_region` plus
-`grey` plus F-13's `descreen`, and prints one JSON line: `elapsed_s`, `max_rss_bytes` (the whole
-process's peak, the original and the imports included), the region's shape and the `ScreenInfo`.
+`grey` plus F-13's `descreen`, and prints one JSON line: `elapsed_s`, `max_rss_bytes` (this
+process's own peak, the original and the imports included: VmHWM, which unlike `ru_maxrss` is not
+inherited across exec from the pytest parent), the region's shape and the `ScreenInfo`.
 """
 
 from __future__ import annotations
 
 import json
-import resource
 import sys
 import time
 
 import numpy as np
 from f13_helpers import large_screened_original
+
+
+def _peak_rss_bytes() -> int:
+    """This process's own peak resident memory: VmHWM on Linux, `ru_maxrss` elsewhere."""
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
 
 
 def main() -> None:
@@ -45,7 +59,7 @@ def main() -> None:
         json.dumps(
             dict(
                 elapsed_s=elapsed,
-                max_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
+                max_rss_bytes=_peak_rss_bytes(),
                 region_shape=list(rgb.shape),
                 out_shape=list(out.shape),
                 out_finite=bool(np.isfinite(out).all()),
