@@ -133,7 +133,8 @@ config.py            settings: SETTINGS (frozen; the recipe block, the models bl
 context.py           Ctx (db, env, settings, paths, clock, log; ports http, models, store), SystemClock, FakeClock,
                      make_test_ctx() (F-04)
 db/schema/*.sql      numbered SQL migrations: 0001_init.sql (F-04), 0100_f17_worker_time.sql (F-17),
-                     0101_f58_packages.sql (F-58), 0102_f28_side_by_side.sql (F-28)
+                     0101_f58_packages.sql (F-58), 0102_f28_side_by_side.sql (F-28),
+                     0103_f64_added_teachers.sql (F-64), 0104_f65_preferences.sql (F-65)
 db/store.py          open_db (WAL, foreign keys, busy timeout), migrate (schema_migrations), open_test_db,
                      backup_db (SQLite's backup API, for the nightly copy) (F-04)
 db/queue.py          enqueue, claim (priority, then oldest, BEGIN IMMEDIATE), heartbeat, set_step, finish, fail,
@@ -159,6 +160,10 @@ teachers/authors.py  parse_authors, parse_dates: authors.csv and its row checks 
 teachers/github.py   fetch_authors_csv: authors.csv through the GitHub API (IN-12) (F-31)
 teachers/sync.py     sync_teachers: added, renamed, left the list (F-31; F-35 adds the enrich step)
 teachers/enrich.py   enrich_teacher, export_suggestions_csv: Wikidata with the LoC name authority (IN-13) (F-35)
+teachers/added.py    the owner's added teachers: add, edit, remove, import (IN-14, IN-15) (F-64)
+preferences.py       the owner's preferred portrait per use; preferred.json (RUN-17) (F-65)
+browse.py            teachers_list, teacher_detail, download_name: what the app browses (RUN-18) (F-66)
+pipeline/owner_queue.py  queue_teachers, queued_teachers, unqueue: the owner's "tonight" (RUN-19) (F-67)
 sources/licences.py  classify_licence, adaptation_licence (SRC-02) (F-07)
 sources/credits.py   original_credit, adaptation_credit (SRC-11) (F-07)
 sources/rights_log.py   record_original, find_refusal, list_held, export_rights_csv (SRC-12) (F-32)
@@ -310,6 +315,8 @@ SQLite at `/fast/db/portraits/portraits.db`, WAL mode, `foreign_keys = ON`, a bu
 - `jobs` (the queue)
 - `step_cache`, keyed on the SHA-256s of the images sent, the step, the model, the prompt version, any note and the attempt (RUN-03); never on the recipe version
 - `trial_runs` and `trial_items` (TRI-09), and `side_by_side_items` (F-28's migration `0102_f28_side_by_side.sql`): never written into `portraits`, `candidates`, `changes` or `packages`
+- `added_teachers`: the owner's own teachers (IN-14), with the authors list's fields, `status` (`active` or `removed`), when added and the `teacher_id` it became (F-64's migration `0103_f64_added_teachers.sql`, which also records on `teachers` which lists each is on)
+- `preferences`: one row per teacher and use (`original`, `halftone`, `cutout`): the preferred portrait and when it was set (RUN-17; F-65's migration `0104_f65_preferences.sql`)
 - `app_settings`: small stored values: `first_pass_state` (`not_started`, `active`, `done`; RUN-04), `outbox_cursor` (OUT-16) and `deliver_cursor` (OUT-15)
 
 Withdrawn with v2: `api_keys`, `sessions`. Each step's route is a setting in `config.py`, not a stored value (see *Models*).
