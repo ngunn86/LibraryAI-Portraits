@@ -30,6 +30,9 @@ ANSWER_CONTRACT = "nexus portraits answer 1"
 CURSOR_KEY = "deliver_cursor"
 NOT_DELIVERABLE = ("making", "failed")  # an id reserved part-way, or a refused record (D-13)
 OUTCOMES = ("done", "refused", "conflict")
+# the teachers table's provenance words -> the contract's (Neon 5.2); a missing value is "none"
+IDS_FROM = {"refused": "none"}  # a list Q-id SRC-06a refused: no Q-id is kept
+DATES_FROM = {"resolved_by_tool": "wikidata_and_loc"}  # IN-13's enrichment
 _TEMP = re.compile(r"\..+\.tmp")  # the store's temporary names, left by a process that died
 
 
@@ -168,8 +171,9 @@ def _teacher(db: Any, teacher_id: str) -> dict:
         raise DeliveryRefused("teacher", f"no teachers row for {teacher_id!r}")
     block = {k: row[k] for k in ("teacher_id", "name", "born", "died", "wikidata_qid",
                                  "lcnaf_id", "ids_from", "dates_from")}
-    for k in ("ids_from", "dates_from"):  # a missing value is "none", as F-24 has it
-        block[k] = block[k] or "none"
+    for k, words in (("ids_from", IDS_FROM), ("dates_from", DATES_FROM)):
+        value = block[k] or "none"  # a missing value is "none", as F-24 has it
+        block[k] = words.get(value, value)
     if row["aliases"] is not None:
         block["aliases"] = json.loads(row["aliases"])
     return block
