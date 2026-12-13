@@ -24,7 +24,15 @@ from portraits.models.ledger import CapReached, TimeBudgetReached, check_time
 from portraits.pipeline.jobs import load_kinds
 from portraits.pipeline.jobs import request as request_job
 from portraits.pipeline.jobs import teacher as teacher_job
-from portraits.pipeline.turns import NoTurn, should_pause, worker_card_turn
+from portraits.pipeline.turns import (
+    NoTurn,
+    holder,
+    release_turn,
+    should_pause,
+    take_turn,
+    wait_for_turn,
+    worker_card_turn,
+)
 
 FULL_SLOTS = 3  # portraits per teacher (PIP-14)
 PAUSE_POLL_S = 15.0  # proposed: how often a paused run looks at the call marker again
@@ -287,7 +295,8 @@ class _RunModels:
 
     def checkpoint(self) -> None:
         """The run's checks before worker-card work that isn't a model call (F-19's chain and
-        edit fallback): a stop, `--until`, and a pause while a call is on."""
+        edit fallback): a stop, `--until`, and giving the card back while a call is on or a
+        higher job holds it."""
         self._session.checkpoint()
 
     def __getattr__(self, name: str) -> Any:
@@ -350,6 +359,7 @@ class RunSession:
         self.paused: list[dict] = []
         self.report: RunReport | None = None
         self._stop_asked = False
+        self._on_card = False  # holding busy.d/portraits (inside `on_card`)
         self._job_halted = False
         self._job_skip: str | None = None
         self._handler_set = False
@@ -396,6 +406,20 @@ class RunSession:
         """A stop asked (SIGTERM) or already made."""
         return self._stop_asked or self.stopped_by == "stop"
 
+    def on_card(self, work: Callable[[], Any]) -> Any:
+        """Do `work` holding a turn on the worker card (RUN-15); with no turn, note it
+        (`gave_way`) and return None."""
+        try:
+            with worker_card_turn(self.ctx, stopping=self.stopping):
+                self._on_card = True
+                try:
+                    return work()
+                finally:
+                    self._on_card = False
+        except NoTurn as e:
+            self.gave_way(e)
+            return None
+
     def gave_way(self, e: NoTurn) -> None:
         """No turn on the worker card: stopped while waiting, or no turn tonight."""
         if e.stopped:
@@ -435,22 +459,50 @@ class RunSession:
 
     def checkpoint(self, estimate: float | None = None) -> None:
         """Before each step: raise `RunStopped` after a SIGTERM, at `--until`, or when a cloud
-        call costing up to `estimate` would pass `--max-usd`; wait while a call is on."""
+        call costing up to `estimate` would pass `--max-usd`; give the card back and wait while
+        a call is on or a higher job holds it (RUN-15), and stop (`no_turn`) when a higher job
+        holds it past `worker_card.max_wait_minutes`."""
         reason = self._stop_reason()
         if reason is None and estimate is not None and self.opts.max_usd is not None:
             if self._spent() + estimate > self.opts.max_usd + 1e-9:
                 reason = "max_usd"
-        why = should_pause(self.ctx) if reason is None else None
-        if why is not None:
-            began = self.ctx.clock.now()
-            while reason is None and should_pause(self.ctx) is not None:
-                self.ctx.clock.sleep(PAUSE_POLL_S)
-                reason = self._stop_reason()
-            self.paused.append({"reason": why, "at": utc_iso(began),
-                                "seconds": (self.ctx.clock.now() - began).total_seconds()})
+        if reason is None:
+            reason = self._give_way()
         if reason is not None:
             self.halt(reason)
             raise RunStopped(reason, f"the run stops: {reason}")
+
+    def _give_way(self) -> str | None:
+        """While a call is on or (holding the card) a higher job holds it, remove our marker
+        and wait; write it again once both are clear. Returns a stop reason, or None."""
+        ctx = self.ctx
+        if should_pause(ctx) is None and not (self._on_card and holder(ctx) is not None):
+            return None
+        if self._on_card:
+            release_turn(ctx)
+        while True:
+            why = should_pause(ctx)
+            if why is not None:
+                began = ctx.clock.now()
+                reason = None
+                while reason is None and should_pause(ctx) is not None:
+                    ctx.clock.sleep(PAUSE_POLL_S)
+                    reason = self._stop_reason()
+                self.paused.append({"reason": why, "at": utc_iso(began),
+                                    "seconds": (ctx.clock.now() - began).total_seconds()})
+                if reason is not None:
+                    return reason
+            elif self._on_card and holder(ctx) is not None:
+                try:
+                    wait_for_turn(ctx, stopping=self.stopping)
+                except NoTurn as e:
+                    self.gave_way(e)
+                    return self.stopped_by
+            else:
+                break
+        if self._on_card:
+            take_turn(ctx)
+        return None
 
     # -- the work -----------------------------------------------------------------------------
 
@@ -668,12 +720,12 @@ def run_queue(ctx: Any, opts: RunOptions | None = None) -> RunReport:
             except Exception as e:  # noqa: BLE001 - the run goes on without new items
                 ctx.log.exception("the poll failed: %s", e)
                 session.errors.append({"step": "poll", "error": f"{type(e).__name__}: {e}"})
-            try:
-                with worker_card_turn(ctx, stopping=session.stopping):
-                    session.queue_named()
-                    session.work()
-            except NoTurn as e:
-                session.gave_way(e)
+
+            def queue_and_work() -> None:
+                session.queue_named()
+                session.work()
+
+            session.on_card(queue_and_work)
     if session.no_turn:
         raise NoTurn(session.no_turn)
     return session.report
