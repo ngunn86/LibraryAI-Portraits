@@ -64,7 +64,7 @@
         "--until"
       ],
       "schema": "run.schema.json",
-      "describe": "make portraits: the queue, then packages; teachers or a count, a spend limit, an end time (UTC HH:MM)"
+      "describe": "make portraits from the queue (packages come from deliver afterward; the nightly does both); teachers or a count, a spend limit, an end time (UTC HH:MM)"
     },
     {
       "name": "run-stop",
