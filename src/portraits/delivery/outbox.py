@@ -284,11 +284,15 @@ def _decision_conflict(tx: _Tx, item: dict) -> str | None:
     if kind == "approve":
         if status != "waiting":
             return f"approve on a {status} portrait"
-        version = int(item["package"].rsplit("-v", 1)[1])
+        named, version = item["package"].rsplit("-v", 1)
+        if named != p["portrait_id"]:
+            return f"approve names {item['package']}, not one of {p['portrait_id']}'s packages"
         newest = db.execute("SELECT MAX(version) FROM packages WHERE kind = 'package'"
                             " AND portrait_id = ?", (p["portrait_id"],)).fetchone()[0]
-        if newest is not None and newest > version:
-            return f"approve names {item['package']}, but v{newest} was sent since"
+        if newest is None:
+            return f"approve names {item['package']}, but no package of it was sent"
+        if int(version) != newest:  # an approve is only of the newest version sent (5.16)
+            return f"approve names {item['package']}, but the newest sent is v{newest}"
     elif kind == "set_main" and status != "approved":
         return f"set_main on a {status} portrait"
     elif kind in ("turn_down", "correct") and status not in LIVE:

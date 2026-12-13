@@ -192,9 +192,8 @@ def test_f59_control_status_on_a_fixture_database_answers_every_field_and_valida
     assert w["row_problems"] == h.ROW_PROBLEMS_NEW  # the last run's, never an older run's
 
     stuck = {j["job_id"]: j for j in w["stuck_jobs"]}
-    assert set(stuck) == {x.failed_job, x.stale_job}
-    assert stuck[x.failed_job]["status"] == "failed"
-    assert stuck[x.failed_job]["teacher_id"] == "dot-years"
+    # dot-years' failed job was resolved by a newer done job (Neon 5.14, ruling 2026-12-12)
+    assert set(stuck) == {x.stale_job}
     assert stuck[x.stale_job]["status"] == "running"
     assert stuck[x.stale_job]["kind"] == "teacher"
 
@@ -419,5 +418,6 @@ def test_f59_no_secret_and_no_fake_secret_appears_in_the_status_answer(fixture_w
 
     for name, value in secrets.items():
         assert value not in text, f"the status answer holds {name}'s value"
-    # the job whose error quoted a key is still shown; only the key is gone
-    assert x.failed_job in {j["job_id"] for j in s["waiting"]["stuck_jobs"]}
+    # the job whose error quoted a key was resolved by a newer done job, so it isn't shown
+    # (Neon 5.14, ruling 2026-12-12)
+    assert x.failed_job not in {j["job_id"] for j in s["waiting"]["stuck_jobs"]}
