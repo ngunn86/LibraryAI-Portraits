@@ -189,6 +189,12 @@ def _requeue(db: sqlite3.Connection, job_id: int) -> None:
     db.commit()
 
 
+def _request_status(db: sqlite3.Connection, request_id: str | None) -> str | None:
+    row = db.execute("SELECT status FROM requests WHERE request_id = ?",
+                     (request_id,)).fetchone()
+    return row[0] if row else None
+
+
 def _request_teacher(db: sqlite3.Connection, request_id: str | None) -> str | None:
     row = db.execute("SELECT teacher_id FROM requests WHERE request_id = ?",
                      (request_id,)).fetchone()
@@ -330,9 +336,6 @@ class _RunModels:
             raise
         except ModelUnavailable as e:
             session.skip(str(e))
-            raise
-        except ModelAnswerInvalid as e:  # two bad answers: skipped, so the teacher stays due
-            session.skip(f"model_answer_invalid: {e}")
             raise
 
 
@@ -500,6 +503,9 @@ class RunSession:
                     return self.stopped_by
             else:
                 break
+        reason = self._stop_reason()  # a stop or --until that came during the wait
+        if reason is not None:
+            return reason
         if self._on_card:
             take_turn(ctx)
         return None
@@ -564,8 +570,11 @@ class RunSession:
         self._job_skip = None
         teacher_id = job.params.get("teacher_id")
         request_id = job.params.get("request_id")
-        if job.kind == request_job.KIND and teacher_id is None:
-            teacher_id = _request_teacher(db, request_id)
+        was_settled = False
+        if job.kind == request_job.KIND:
+            if teacher_id is None:
+                teacher_id = _request_teacher(db, request_id)
+            was_settled = _request_status(db, request_id) in ("done", "refused")
         module = kinds.get(job.kind)
         error = None
         settled = False
@@ -574,7 +583,7 @@ class RunSession:
         else:
             try:
                 result = module.run(self.run_ctx, job)
-                settled = self._settled_request(job, result)
+                settled = self._settled_request(job, result, already=was_settled)
                 self._after_job(result)
             except CapReached as e:
                 self.cap_reached(e)
@@ -607,14 +616,15 @@ class RunSession:
             if job.kind == teacher_job.KIND:
                 self.teachers_done.append(teacher_id)
 
-    def _settled_request(self, job: Any, result: Any) -> bool:
-        """Whether a `request` job's request ended (`done` or `refused`, F-45); a refusal joins
+    def _settled_request(self, job: Any, result: Any, *, already: bool = False) -> bool:
+        """Whether a `request` job's request ended (`done` or `refused`, F-45); a refusal made
+        in this job (not `already` settled before it ran, as after a crash) joins
         `requests_refused`. A cap noted during it was the request's: only a run-wide cap's halt
         stays, to stop the rest of the run."""
         if job.kind != request_job.KIND or getattr(result, "status", None) not in ("done",
                                                                                  "refused"):
             return False
-        if result.status == "refused":
+        if result.status == "refused" and not already:
             self.requests_refused.append({"item_id": result.request_id, "kind": "request",
                                           "outcome": "refused",
                                           "reason": result.refused_reason})
