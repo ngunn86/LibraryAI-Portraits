@@ -1,0 +1,53 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url|size|mime|extmetadata&titles=File:Emma Curtis Hopkins in 1890.jpeg&redirects=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "pages": {
+    "99201": {
+     "pageid": 99201,
+     "ns": 6,
+     "title": "File:Emma Curtis Hopkins in 1890.jpeg",
+     "imagerepository": "local",
+     "imageinfo": [
+      {
+       "size": 412000,
+       "width": 1200,
+       "height": 1500,
+       "url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Emma_Curtis_Hopkins_in_1890.jpeg",
+       "descriptionurl": "https://commons.wikimedia.org/wiki/File:Emma_Curtis_Hopkins_in_1890.jpeg",
+       "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=99201",
+       "mime": "image/jpeg",
+       "extmetadata": {
+        "ObjectName": {
+         "value": "  <span></span> ",
+         "source": "commons-desc-page"
+        },
+        "Artist": {
+         "value": "Unknown author",
+         "source": "commons-desc-page"
+        },
+        "LicenseShortName": {
+         "value": "Public domain",
+         "source": "commons-desc-page"
+        },
+        "License": {
+         "value": "pd",
+         "source": "commons-desc-page"
+        },
+        "Copyrighted": {
+         "value": "False",
+         "source": "commons-desc-page"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
