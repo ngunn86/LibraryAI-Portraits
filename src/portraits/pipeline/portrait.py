@@ -22,6 +22,7 @@ from portraits.delivery.contract import check_against_contract
 from portraits.files import portrait_path, record_path
 from portraits.imaging.io import FORMATS as DECODER_FORMATS
 from portraits.imaging.io import encode_png, viewing_copy
+from portraits.sources.commons import title_from_file_name
 from portraits.sources.credits import adaptation_credit
 from portraits.sources.licences import LicenceVerdict, adaptation_licence
 
@@ -236,7 +237,23 @@ def _candidate(db: sqlite3.Connection, candidate_id: str) -> sqlite3.Row:
 
 
 def _source(cand: sqlite3.Row) -> dict:
-    return {k: cand[k] for k in SOURCE_FIELDS}
+    source = {k: cand[k] for k in SOURCE_FIELDS}
+    source["title"] = _title(cand)
+    return source
+
+
+def _title(cand: sqlite3.Row) -> str | None:
+    """The source's title, never empty (Neon 5.13): a missing one falls back to the file name
+    (Commons, cleaned) or the source's id."""
+    title = cand["title"]
+    if isinstance(title, str) and title.strip():
+        return title
+    source_id = cand["source_id"]
+    if not (isinstance(source_id, str) and source_id.strip()):
+        return title  # nothing to fall back on: the contract check refuses the record
+    if cand["source"] == "commons":
+        return title_from_file_name(source_id) or source_id.strip()
+    return source_id.strip()
 
 
 def _file_entries(cand: sqlite3.Row, encoded: dict[str, tuple[str, bytes]], fmt: str) -> list:
