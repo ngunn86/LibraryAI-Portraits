@@ -34,7 +34,6 @@ the tool  ◄──────────── GET /api/v2/portraits/outbox?a
       original-view.png                  its viewing copy, at most 1,600 px (OUT-05)
       white-1000.png  white-500.png      the white version (the master) and its small copy
       bw-1000.png     bw-500.png         the black-and-white version and its small copy
-      cutout-1000.png cutout-500.png     the cut-out photo and its small copy (STY-10, D-85)
       enhanced.png                       the enhanced copy (missing only when it couldn't be made)
       mask.png                           the cut-out mask
       manifest.json                      written LAST: a folder without it isn't finished
@@ -42,7 +41,7 @@ the tool  ◄──────────── GET /api/v2/portraits/outbox?a
     lib-out-000188.json                  the tool's answer to one outbox item
 ```
 
-- **Required files:** the original and the four versions. The viewing copy, the cut-out photo (added 2026-12-12, D-85: optional roles `cutout-1000` and `cutout-500`, which the tool always includes), the enhanced copy and the mask come as OUT-11 lists them.
+- **Required files:** the original and the four versions. The viewing copy, the enhanced copy and the mask come as OUT-11 lists them.
 - **In the intake bucket** the same layout sits under `portraits/`: `portraits/<teacher_id>/<portrait_id>-v<N>/…` and `portraits/_answers/<item_id>.json`. The underscore can't start a teacher slug, so the two never collide.
 - **Write order:** the files, then `manifest.json` (a temporary name, then renamed). The ship account copies files first and manifests last, and never overwrites.
 

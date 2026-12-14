@@ -18,7 +18,7 @@ Conventions are in [../README.md](../README.md).
 > - Setting names: the recipe's values keep the Python prototype's `snake_case` names (for example `enhance_blend`), under `recipe.`; every other setting has a dotted name (`library.api_base`, `models.cloud.enabled`, `models.steps.<step>.route`, `worker_card.max_minutes_per_night`, `restore.edit_fallback.damage_threshold`, `models.steps.draft_check.alternate`). The settings module is `src/portraits/config.py`; see [architecture.md](architecture.md), *Settings*.
 > - Reconciled the same day with the cards of features draft 6 (each *Verify:* names live cards only).
 >
-> **2026-12-12, the owner's view (D-85..D-89, T-28):** new STY-10 (the cut-out photo), IN-14 and IN-15 (the tool's own added teachers and importing them), RUN-17..RUN-19 (preferred versions, browsing, the queue); amended IN-01, OUT-11, OUT-15 and RUN-14. Built in Phase 5b (F-63..F-69).
+> **2026-12-12, the owner's view (D-85..D-89, T-28):** new STY-10 (the cut-out photo, kept on the workstation only), IN-14 and IN-15 (the tool's own added teachers and importing them), RUN-17..RUN-19 (preferred versions, browsing, the queue); amended IN-01, OUT-11, OUT-15 and RUN-14. Built in Phase 5b (F-63..F-69).
 >
 > **Consolidated 2026-10-20** after tracker topics T-01..T-23 (D-31..D-57), with the owner's two calls of the consistency pass (D-58, D-59) and Argon's review merged (PIP-21..PIP-23, TRI-09; D-60, D-61). The history of each change is in [../decisions.md](../decisions.md) and in git.
 >
@@ -910,12 +910,12 @@ Each portrait's id is `<teacher_id>-<n>` (for example `charles-fillmore-1`). `n`
 | `original-view.png` | Its viewing copy (OUT-05), since a TIFF original can't be shown in a browser | optional (included) |
 | `white-1000.png`, `white-500.png` | The master (STY-06) and its small copy (STY-09) | yes |
 | `bw-1000.png`, `bw-500.png` | The black-and-white version (STY-08) and its small copy | yes |
-| `cutout-1000.png`, `cutout-500.png` | The cut-out photo (STY-10, D-85) and its small copy | optional (included) |
+| `cutout-1000.png`, `cutout-500.png` | The cut-out photo (STY-10, D-85) and its small copy | yes |
 | `enhanced.png` | The enhanced copy as its route returned it, kept even if refused (PIP-13) | optional (included when present) |
 | `mask.png` | The cut-out mask: 8-bit grey, white is the person, mapped back onto the original's size and position through the alignment (PIP-03) | optional (included) |
 
 - Nine are always present on the archive drive (seven before D-85). `enhanced.png` is missing only when no enhanced copy could be made at all; `enhanced_used` is then false, and the history says why.
-- **In the package** (OUT-15): the contract requires `original.<ext>` and the four versions; `original-view.png`, `cutout-1000.png`, `cutout-500.png`, `enhanced.png` and `mask.png` are optional there. The tool includes every file the portrait has, as D-39 offered all of them to the library (and D-85 the cut-out).
+- **In the package** (OUT-15): the contract requires `original.<ext>` and the four versions; `original-view.png`, `enhanced.png` and `mask.png` are optional there. The tool includes every file the portrait has, as D-39 offered all of them to the library, **except the cut-out photo, which stays on the workstation** (D-85, owner 2026-12-13).
 - Download names for people read like `Charles Fillmore - portrait 1 - white 1000.png` (`- cut-out 1000.png` for the cut-out, `- original.jpg` for the original); the browse commands give each file's download name (RUN-18).
 
 *Verify:* the fixture run produces every file per portrait, each passing its own check, and a fixture whose enhance step failed has the other seven (F-24); each package holds the portrait's files, the five required ones always (F-58).
@@ -941,7 +941,7 @@ Each portrait's id is `<teacher_id>-<n>` (for example `charles-fillmore-1`). `n`
 
 **OUT-15 · Delivery packages** *fixed* · D-76; contract *proposed* · C
 - **Each published portrait becomes a package:** a folder `/archive/portraits/Outgoing/<teacher_id>/<portrait_id>-v<N>/`, where `N` (1, 2, …) counts the re-issues of the same portrait. It isn't a file's hash, because a re-issue with a corrected record can keep the same files.
-- **It holds** the portrait's files (OUT-11): always `original.<ext>`, `white-1000.png`, `white-500.png`, `bw-1000.png` and `bw-500.png`; and `original-view.png`, `cutout-1000.png`, `cutout-500.png`, `enhanced.png` and `mask.png` when present. And `manifest.json`.
+- **It holds** the portrait's files (OUT-11): always `original.<ext>`, `white-1000.png`, `white-500.png`, `bw-1000.png` and `bw-500.png`; and `original-view.png`, `enhanced.png` and `mask.png` when present. And `manifest.json`. Never the cut-out photo (D-85).
 - **The manifest is written last** (to a temporary name, then renamed), so a half-made folder is never taken.
 - **The manifest** follows the contract `"nexus portraits package 1"` in [../contracts/](../contracts/README.md), modelled on library-pipeline's package contract (draft 1). It carries:
   - `contract`, `package`, `portrait_id`, `teacher_id`, `made`;

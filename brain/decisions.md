@@ -767,9 +767,9 @@ The owner asked, after Neon's Phase 5 audit, for the nexus-ai app's Portraits se
 
 **D-85 · 2026-12-12 · A cut-out photo version** · owner ("Add the cut out version")
 - Every portrait also gets a **cut-out photo**: the photograph itself in the halftones' square crop, cut out along the figure, on transparency, with no dots and no line, at 1,000 and 500 px (`cutout-1000.png`, `cutout-500.png`). It is made by code from what the draft already has (the restored copy, or the original, and the matte), with no model call and no new recipe setting (STY-10).
-- **It goes to the library too** (*proposed*, Claude): the package contract lists the two files as optional roles, and the tool includes them, as D-39 offered every version. Rev1 hasn't built its intake yet, so the contract changes in place (`handoffs/library-api.md`). The owner can say no.
+- ~~It goes to the library too~~ (Claude's proposal, 2026-12-12) → **kept on the workstation only** (owner, 2026-12-13: "I don't see any use for the cut out portraits in the library at this point. Save them on the workstation for now until we need them later."). The cut-out is never packaged; the package contract is unchanged. Sending it later is an additive change to the contract, agreed with Rev1 then.
 - No portraits exist yet (nothing is installed), so there is nothing to back-fill.
-→ STY-10, OUT-11, OUT-15, the package contract, F-63
+→ STY-10, OUT-11, OUT-15, F-63
 
 **D-86 · 2026-12-12 · The tool keeps its own list of added teachers** · owner ("The tool would have it's own list suppliment")
 - Beside library-pipeline's `authors.csv` (still read-only, IN-12), the tool keeps the owner's **added teachers** in its database: added one at a time from the app, or imported from a CSV in `authors.csv`'s own columns. Both lists make one set of teachers; a person on both is one teacher, and `authors.csv`'s row wins for its fields (IN-14, IN-15).

@@ -1371,30 +1371,29 @@ Each phase ends with a **gate card** (F-53, F-54, F-16, F-55, F-26, F-47), where
 
 Added 2026-12-12 at the owner's request (D-85..D-89, T-28): the cut-out photo, the tool's own added teachers and their import, preferred versions, browsing and downloads, and queueing teachers for tonight, all for the nexus-ai app's Portraits section. Built on `phase/5b-owners-view` (from `phase/5-pipeline`'s tip, with `main` merged in for these notes), by the same process as Phase 5, before the workstation install (D-89).
 
-**Order:** F-63, F-64, F-65 and F-67 share no files and are built side by side; **F-63 merges first** (it brings the packaged copy of the package contract in line with `brain/contracts/`, which F-03's check compares). Then F-66, F-68 and the gate F-69.
+**Order:** F-63, F-64, F-65 and F-67 share no files and are built side by side, then F-66, F-68 and the gate F-69.
 
 **Expected rulings.** Adding two files to every portrait (D-85) makes some locked tests of earlier cards wrong where they count a portrait's files or a draft's images (seven files, four versions). Those are D-85's consequence: the conductor rules them, and each card's test author changes its test, as in Neon's rounds.
 
 ### F-63: The cut-out photo
 - Phase: 5b
-- Goal: Every portrait gets a cut-out photo beside its halftones (STY-10). Main example: `render_portrait` on Phase 3's fixture with a usable enhanced copy returns six images, the four versions unchanged byte for byte and `cutout-1000` and `cutout-500`, whose alpha is the master's figure and whose pixels come from the copy; `publish_portrait` stores ten files, and the package carries the two new ones and validates. Failure example: a cut-out with any opacity where the master's figure is zero fails `check_cutout`, and the portrait isn't published (as F-41's checks do). It creates:
+- Goal: Every portrait gets a cut-out photo beside its halftones (STY-10). Main example: `render_portrait` on Phase 3's fixture with a usable enhanced copy returns six images, the four versions unchanged byte for byte and `cutout-1000` and `cutout-500`, whose alpha is the master's figure and whose pixels come from the copy; `publish_portrait` stores ten files, and the package leaves the two new ones out (they stay on the workstation, D-85) and validates as before. Failure example: a cut-out with any opacity where the master's figure is zero fails `check_cutout`, and the portrait isn't published (as F-41's checks do). It creates:
   - in `src/portraits/imaging/versions.py`: `cutout_version(frame_rgb, figure) -> np.ndarray` (1,000 px RGBA, alpha from the figure) and `check_cutout(rgba, master) -> list[str]`; the 500 px copy by the existing `small()`;
   - in `src/portraits/imaging/blend.py`: a colour sampling of the enhanced copy into the frame through its alignment, beside `copy_in_frame` (no blur: a photograph, not a tone layer);
   - in `src/portraits/imaging/recipe.py`: `render_portrait` adds `cutout-1000` and `cutout-500` to `images`, with the source STY-10 names: the copy when the blend used it, else the original in colour, else (a printed screen found and no copy) the descreened grey;
   - in `src/portraits/pipeline/portrait.py`: `VERSIONS` and `ROLES` gain the two; their file entries carry the original's licence and credit like the other versions (SRC-11);
-  - `src/portraits/contracts/portraits-package.schema.json`: copied byte for byte from `brain/contracts/` (the two optional roles, D-85).
+  - in `src/portraits/delivery/package.py`: the package's files leave out the cut-out roles (OUT-15); the package contract is unchanged.
 - Covers: STY-10, OUT-11, OUT-15
 - Defers: none
 - Depends on: F-26
 - Owner input: none
-- Owns: `src/portraits/imaging/versions.py`, `src/portraits/imaging/blend.py`, `src/portraits/imaging/recipe.py`, `src/portraits/pipeline/portrait.py`, `src/portraits/delivery/package.py`, `src/portraits/contracts/portraits-package.schema.json`
+- Owns: `src/portraits/imaging/versions.py`, `src/portraits/imaging/blend.py`, `src/portraits/imaging/recipe.py`, `src/portraits/pipeline/portrait.py`, `src/portraits/delivery/package.py`
 - Reads: `brain/spec/requirements.md` STY-03, STY-06, STY-09, STY-10, PIP-05, PIP-13, OUT-11, OUT-15, SRC-11; `brain/contracts/portraits-package.md`; `brain/decisions.md` D-85
 - Checks:
   - blocking: F-63 `check_cutout` passes on the cut-out of each Phase 3 fixture, at 1,000 and 500 px: transparent wherever the master's figure is zero (the corners included), opaque inside the face box, the master's size
   - blocking: F-63 with the enhanced copy used, the cut-out's pixels inside the figure match the copy sampled into the frame (a stub copy of one known colour); with no copy, they match the original in the frame; with a screened original and no copy, every visible pixel is grey (R = G = B)
   - blocking: F-63 the four versions are byte for byte what they were before this card on the same inputs, `RECIPE_VERSION` and the recipe hash are unchanged, and F-16's parity checks still pass
-  - blocking: F-63 `publish_portrait` stores ten files (nine when no enhanced copy could be made), each listed in the record with its licence and credit; `make_packages` includes both cut-out files, the manifest validates against the contract, and F-05's stand-in takes the package
-  - blocking: F-63 the packaged contract is byte for byte `brain/contracts/portraits-package.schema.json` (F-03's check), and the contract's samples still validate
+  - blocking: F-63 `publish_portrait` stores ten files (nine when no enhanced copy could be made), each listed in the record with its licence and credit; `make_packages` leaves both cut-out files out, the manifest validates against the unchanged contract, and F-05's stand-in takes the package
 - Test data: Phase 3's fixtures and F-56's stub chain (read-only); F-24's and F-58's fixtures (read-only)
 - Side effects: none
 - Parkable: no
@@ -1518,8 +1517,8 @@ Added 2026-12-12 at the owner's request (D-85..D-89, T-28): the cut-out photo, t
 
 ### F-69: Phase 5b gate
 - Phase: 5b
-- Goal: Prove it: the owner's view works end to end, offline. Main example: a fixture `authors.csv` with four teachers syncs; a CSV of three teachers previews and imports (one new, one matching an author, one refused by row); one more is added by hand; the two added teachers are queued for tonight; the nightly works them first and publishes portraits with all their files, cut-outs included; their packages carry the cut-outs and the stand-in takes them; the owner prefers a portrait per use; the stand-in's `try_again` on a preferred waiting portrait moves the preference to its replacement, and its turn-down of another clears that one, which the status lists. Failure example: a fake secret in any file, package, `preferred.json` or `--json` answer the story made fails the card. This is Phase 5b's gate card; the verifier adds its tests here. It creates nothing: it's a gate.
-- Covers: AC-01, AC-02 (with the cut-out, D-85)
+- Goal: Prove it: the owner's view works end to end, offline. Main example: a fixture `authors.csv` with four teachers syncs; a CSV of three teachers previews and imports (one new, one matching an author, one refused by row); one more is added by hand; the two added teachers are queued for tonight; the nightly works them first and publishes portraits with all their files, cut-outs included; their packages leave the cut-outs out and the stand-in takes them; the owner prefers a portrait per use; the stand-in's `try_again` on a preferred waiting portrait moves the preference to its replacement, and its turn-down of another clears that one, which the status lists. Failure example: a fake secret in any file, package, `preferred.json` or `--json` answer the story made fails the card. This is Phase 5b's gate card; the verifier adds its tests here. It creates nothing: it's a gate.
+- Covers: AC-01, AC-02 (the cut-out kept on the workstation, D-85)
 - Defers: none
 - Depends on: F-68
 - Owner input: none
