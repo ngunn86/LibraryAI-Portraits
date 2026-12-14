@@ -790,3 +790,6 @@ The owner asked, after Neon's Phase 5 audit, for the nexus-ai app's Portraits se
 - The work is **Phase 5b, "The owner's view"**: seven cards (F-63..F-69) with a gate, built with the same process as Phase 5, on `phase/5b-owners-view`, from `phase/5-pipeline`'s tip, so it doesn't wait for pull request #6. Its milestone is its own pull request, after Neon's audit.
 - The workstation install starts after Phase 5b's milestone merges, so it installs both, and the app's planning builds the Portraits section once, from the updated hand-off (§6).
 → `plan/build-plan.md`, `plan/features.md`, `handoffs/workstation.md`
+
+**D-90 · 2026-12-13 · Phase 5's milestone merged by Claude** · owner ("Merge, then tell me what else we have to do to get this running.")
+- Claude merged pull request #6 (`phase/5-pipeline`, with Neon's Phase 5 fixes D1–D6; 2,510 tests passing) into `main`, as the owner asked, as for D-83 and D-84. The cut-out photo stays on the workstation (D-85, amended the same day).
