@@ -50,6 +50,22 @@ def open_db(path: str | os.PathLike, *, check_same_thread: bool = True) -> sqlit
     return conn
 
 
+def open_db_read_only(path: str | os.PathLike) -> sqlite3.Connection:
+    """Open an existing database strictly read-only (`status` and `doctor`, RUN-12, RUN-14):
+    every write raises `sqlite3.OperationalError`; the journal mode isn't changed, and a missing
+    file is an error, never made. (A reader of a WAL database may make SQLite's own `-shm` and
+    `-wal` files beside it; they hold none of the tool's data.)"""
+    uri = Path(path).absolute().as_uri() + "?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=BUSY_TIMEOUT_S)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute(f"PRAGMA busy_timeout = {int(BUSY_TIMEOUT_S * 1000)}")
+    except BaseException:
+        conn.close()
+        raise
+    return conn
+
+
 def _switch_to_wal(conn: sqlite3.Connection) -> None:
     """`PRAGMA journal_mode = WAL`, retried while another connection holds the file.
 

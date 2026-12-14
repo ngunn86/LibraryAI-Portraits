@@ -1,0 +1,20 @@
+{
+ "url": "https://api.wellcomecollection.org/catalogue/v2/images?pageSize=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "type": "ResultList",
+  "pageSize": 1,
+  "totalPages": 1,
+  "totalResults": 1,
+  "results": [
+   {
+    "id": "f22aaaaa",
+    "type": "Image",
+    "locations": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "doctor.schema.json",
+  "title": "portraits doctor --json: result",
+  "description": "The install's health (F-22, RUN-12): status ok only when every check passed; failed names each failed check. Names only, never a secret's value.",
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "ok",
+        "failed"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "ok",
+          "detail"
+        ]
+      }
+    },
+    "failed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "type": "string"
+    },
+    "commit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "status",
+    "checks",
+    "failed",
+    "version",
+    "commit"
+  ]
+}

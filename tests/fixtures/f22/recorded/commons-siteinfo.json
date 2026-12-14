@@ -1,0 +1,17 @@
+{
+ "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&meta=siteinfo",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "json": {
+  "batchcomplete": "",
+  "query": {
+   "general": {
+    "sitename": "Wikimedia Commons",
+    "base": "https://commons.wikimedia.org/wiki/Main_Page",
+    "generator": "MediaWiki 1.46.0-wmf.5"
+   }
+  }
+ }
+}

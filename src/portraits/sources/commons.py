@@ -85,6 +85,16 @@ def file_title(name: str) -> str:
     return f"File:{title}"
 
 
+def title_from_file_name(name: str) -> str | None:
+    """A title from a file's name: without its `File:` namespace and its extension, underscores
+    as spaces (`File:Charles_Fillmore.jpg` -> `Charles Fillmore`); None when nothing is left."""
+    stem = file_title(name).removeprefix("File:")
+    base, dot, ext = stem.rpartition(".")
+    if dot and base.strip() and ext.isalnum() and len(ext) <= 5:
+        stem = base
+    return _SPACES.sub(" ", stem).strip() or None
+
+
 def fits_as_preview(width: int, height: int) -> bool:
     """A file within 1,600 x 1,600 is its own preview."""
     return max(width, height) <= PREVIEW_MAX
@@ -209,8 +219,10 @@ def _candidate(
         # Commons' own flags outrank the short name: a non-free or restricted file is refused
         verdict = LicenceVerdict(status="refused", tier=None, licence=None, licence_kind=None,
                                  reason=restricted, raw=verdict.raw)
+    source_id = page.get("title") or title
     fields: dict[str, Any] = {
-        "title": _text(meta, "ObjectName"),
+        # no ObjectName (common on real files): the file name, cleaned (Neon 5.13)
+        "title": _text(meta, "ObjectName") or title_from_file_name(source_id),
         "creator": _text(meta, "Artist"),
         "date": _text(meta, "DateTimeOriginal"),
         "item_url": info.get("descriptionurl"),
@@ -238,7 +250,6 @@ def _candidate(
 
     width, height = _int(info.get("width")), _int(info.get("height"))
     file_url = info.get("url")
-    source_id = page.get("title") or title
     preview: tuple[str | None, int | None, int | None] = (None, None, None)
     if allowed and width and height:
         if fits_as_preview(width, height):
